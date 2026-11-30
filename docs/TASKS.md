@@ -21,7 +21,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
 - [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
-- [ ] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md`
+- [~] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — *Dependabot alerts + security fixes on; SECURITY.md done; GitHub secret scanning unavailable on private repo → add **gitleaks** to CI (also pre-commit)*
 - [ ] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed): Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
 - [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
 - [ ] **P0-14** **`impeccable init`** — design context, brand tokens, logos, RTL/Arabic typography direction → `DESIGN.md`
