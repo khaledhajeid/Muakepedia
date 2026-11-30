@@ -12,3 +12,11 @@ coverage/
 playwright-report/
 test-results/
 .claude/settings.local.json
+
+# Payload / Next
+*.tsbuildinfo
+next-env.d.ts
+/media
+/blob-report/
+/playwright/.cache/
+*.pem
