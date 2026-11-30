@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.woff2 binary
+pnpm-lock.yaml linguist-generated=true -diff
+src/payload-types.ts linguist-generated=true
+src/app/(payload)/admin/importMap.js linguist-generated=true
