@@ -13,15 +13,15 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-00** Confirm with project owner: do Concepts/Terms (MAC/MAT), Dossiers (MAD) and Research Units content already exist? → **No (2026-12-01): deferred to Phase 7; P2b dropped from MVP**
 - [-] **P0-01** Confirm production domain (and staging subdomain) — *deferred by owner; required before P6-03*
 - [x] **P0-02** `git init` (branch `main`), `.gitignore`, `CLAUDE.md`, `docs/PLAN.md`, `docs/TASKS.md`
-- [x] **P0-03** Create GitHub repository (private: `khaledhajeid/Muakepedia`), push `main`
+- [x] **P0-03** Create GitHub repository (`khaledhajeid/Muakepedia`, **public** since 2026-12-01), push `main`
 - [~] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — *ruleset `protect-main` active; add required status checks after P0-10*
 - [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
 - [x] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter — *Payload 3.94.2, Next 16.4.6, React 19.2, pnpm 11, Node 24 LTS; local Postgres 17 via compose*
-- [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc`
+- [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig ✓, `.nvmrc` ✓
 - [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
 - [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
-- [~] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — *Dependabot alerts + security fixes on; SECURITY.md done; GitHub secret scanning unavailable on private repo → add **gitleaks** to CI (also pre-commit)*
+- [x] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — *repo public (2026-12-01): secret scanning + push protection, private vulnerability reporting, Dependabot alerts/security updates + grouped version updates, CodeQL default setup (extended), read-only Actions token, fork-PR approval, tag ruleset, CoC, labels*
 - [ ] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed): Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
 - [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
 - [ ] **P0-14** **`impeccable init`** — design context, brand tokens, logos, RTL/Arabic typography direction → `DESIGN.md`
