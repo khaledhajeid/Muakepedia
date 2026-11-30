@@ -1,0 +1,38 @@
+name: Bug report
+description: Something is broken or behaves incorrectly
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to …
+        2. Click …
+        3. See error
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Public site, Admin / CMS, Search, Editor, Auth / permissions, Email / forms, Infrastructure]
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL / environment
+      placeholder: production / preview URL / local
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, logs, browser

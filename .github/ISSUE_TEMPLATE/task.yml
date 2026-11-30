@@ -1,0 +1,25 @@
+name: Task
+description: A tracked unit of work from docs/TASKS.md
+title: "P?-??: "
+labels: ["task"]
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: Task ID
+      placeholder: P1-04
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & acceptance criteria
+    validations:
+      required: true
+  - type: checkboxes
+    id: reviews
+    attributes:
+      label: Reviews required
+      options:
+        - label: Code review
+        - label: Security review
