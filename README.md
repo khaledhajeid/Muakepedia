@@ -37,4 +37,4 @@ tests/            Vitest integration (int/) and Playwright E2E (e2e/)
 ```
 
 ## License
-Source code: [MIT](LICENSE). The name, logo (`assets/brand/`), reference documents (`docs/reference/`) and encyclopedia content are **not** covered by the MIT license — all rights reserved unless stated otherwise.
+Source code: [MIT](LICENSE). The name, logo (`assets/brand/`), reference documents (`docs/reference/`) and encyclopedia content are **not** covered by the MIT license — see [NOTICE](NOTICE).
