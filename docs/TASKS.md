@@ -10,19 +10,19 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 
 ## Phase 0 — Foundations & Tooling
 
-- [ ] **P0-00** Confirm with project owner: do Concepts/Terms (MAC/MAT), Dossiers (MAD) and Research Units content already exist? → decides MVP scope for Phase 2b
-- [ ] **P0-01** Confirm production domain (and staging subdomain)
+- [x] **P0-00** Confirm with project owner: do Concepts/Terms (MAC/MAT), Dossiers (MAD) and Research Units content already exist? → **No (2026-12-01): deferred to Phase 7; P2b dropped from MVP**
+- [-] **P0-01** Confirm production domain (and staging subdomain) — *deferred by owner; required before P6-03*
 - [x] **P0-02** `git init` (branch `main`), `.gitignore`, `CLAUDE.md`, `docs/PLAN.md`, `docs/TASKS.md`
-- [ ] **P0-03** Create GitHub repository (visibility to confirm), push `main`
-- [ ] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches
-- [ ] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
+- [x] **P0-03** Create GitHub repository (private: `khaledhajeid/Muakepedia`), push `main`
+- [~] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — *ruleset `protect-main` active; add required status checks after P0-10*
+- [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
 - [ ] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter
 - [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc`
 - [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
 - [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
-- [ ] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md`
-- [ ] **P0-12** Infra accounts & envs: Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
+- [~] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — *Dependabot alerts + security fixes on; SECURITY.md done; GitHub secret scanning unavailable on private repo → add **gitleaks** to CI (also pre-commit)*
+- [ ] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed): Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
 - [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
 - [ ] **P0-14** **`impeccable init`** — design context, brand tokens, logos, RTL/Arabic typography direction → `DESIGN.md`
 - [ ] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font`
@@ -68,7 +68,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P2-14** Node Proposal workflow (12-field form, minor/major routing, 6 steps, decision + changelog)
 - [ ] **P2-15** Live preview of draft article in admin
 - [ ] **P2-16** 🔍 Phase-2 review → 🗜
-- [ ] **P2b** *(conditional on P0-00)* Concepts (MAC), Terms (MAT), Dossiers (MAD), Research Units, AxisValues + inline glossary-term node
+- [-] **P2b** *(dropped — no existing content per P0-00; see P7-01/P7-02)* Concepts (MAC), Terms (MAT), Dossiers (MAD), Research Units, AxisValues + inline glossary-term node
 
 ## Phase 3 — Public Site (impeccable for all UI)
 
