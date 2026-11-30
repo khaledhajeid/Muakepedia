@@ -1,0 +1,133 @@
+# Muakepedia — Task Tracker
+
+Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[-]` dropped/deferred
+Each task ID is referenced in branch names and PR titles (e.g. `feat/P1-04-access-control`).
+🔍 = run `/code-review` · 🛡 = run `/security-review` · 📚 = research best practice / Context7 first · 🗜 = good point to `/compact`
+
+Plan: [`docs/PLAN.md`](./PLAN.md)
+
+---
+
+## Phase 0 — Foundations & Tooling
+
+- [ ] **P0-00** Confirm with project owner: do Concepts/Terms (MAC/MAT), Dossiers (MAD) and Research Units content already exist? → decides MVP scope for Phase 2b
+- [ ] **P0-01** Confirm production domain (and staging subdomain)
+- [x] **P0-02** `git init` (branch `main`), `.gitignore`, `CLAUDE.md`, `docs/PLAN.md`, `docs/TASKS.md`
+- [ ] **P0-03** Create GitHub repository (visibility to confirm), push `main`
+- [ ] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches
+- [ ] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
+- [ ] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter
+- [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc`
+- [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
+- [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
+- [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
+- [ ] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md`
+- [ ] **P0-12** Infra accounts & envs: Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
+- [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
+- [ ] **P0-14** **`impeccable init`** — design context, brand tokens, logos, RTL/Arabic typography direction → `DESIGN.md`
+- [ ] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font`
+- [ ] **P0-16** 🔍 Phase-0 review → 🗜
+
+## Phase 1 — Data Model & Admin Core
+
+- [ ] **P1-01** 📚 Payload config: Arabic admin i18n (RTL), admin branding (logo, colors), localization off (Arabic-only, i18n-ready structure)
+- [ ] **P1-02** `Users` collection: roles (superAdmin / editor / reviewer), `scopeNodes[]`, `supervisor`, capabilities (`knowledgeEngineer`), active flag
+- [ ] **P1-03** 📚 Admin 2FA (TOTP) + strong password policy + login rate-limit + session settings
+- [ ] **P1-04** Access-control library: `isSuperAdmin`, `inEditorScope(node)`, `reviewerOfEditor`, subtree check via materialized path — unit-tested matrix
+- [ ] **P1-05** `ClassificationNodes` collection (full card fields, immutable `code`, level L1–L5, parent + relation type, path, status, activation) + validation of PDF rules (code format, no duplicates, level consistency)
+- [ ] **P1-06** `NodeRelations` collection (6 relation types) + integrity rules
+- [ ] **P1-07** `NodeChangeLog` + `TreeReleases`
+- [ ] **P1-08** Seed **tree v0.1 from PDF**: 7 domains, 23 fields, relations table 13, statuses/activation
+- [ ] **P1-09** `Authors` collection
+- [ ] **P1-10** `Media` collection: R2 storage, sharp sizes, mandatory alt/credit/license, reviewer uploads pending
+- [ ] **P1-11** `References` collection (CSL-JSON)
+- [ ] **P1-12** `Articles` collection: `MAA-######` generator, Arabic slug (auto + editable, unique), primaryNode, crossLinks, authors, summary, body placeholder, infobox, level A–D, featured (+order/expiry), reviewDueAt, SEO, archived; **versions + drafts + autosave + schedulePublish**
+- [ ] **P1-13** Article access rules: editors publish in scope; reviewers draft-only in supervisor scope; archive instead of delete; Super Admin hard delete
+- [ ] **P1-14** `Redirects` collection + auto-redirect on slug change/archive/merge
+- [ ] **P1-15** Editor-managed reviewer accounts: editor creates reviewer (auto-linked to self), invite email to set password, deactivate
+- [ ] **P1-16** `AuditLog` (hooks on all admin create/update/delete/publish/login)
+- [ ] **P1-17** Globals: SiteSettings (contacts, socials), Home config, About + TeamMembers, EditorialPolicy (versioned + PDF)
+- [ ] **P1-18** Integration tests for full permission matrix (PLAN §8)
+- [ ] **P1-19** 🔍 + 🛡 Phase-1 review (auth & access control) → 🗜
+
+## Phase 2 — Scientific Editor & Editorial Workflow
+
+- [ ] **P2-01** 📚 Lexical editor config: headings, lists, links, RTL defaults, paste cleanup (Word/Google Docs)
+- [ ] **P2-02** Inline **footnote** node (content + optional reference link), auto-numbering, Ibid./op. cit. support
+- [ ] **P2-03** **Citation-ref** inline node → References collection
+- [ ] **P2-04** **Figure** block (media, caption, auto-number, credit)
+- [ ] **P2-05** **Captioned table** block (title, rows, source line, auto-number)
+- [ ] **P2-06** **Math** (KaTeX inline/block) + **chemistry** (mhchem)
+- [ ] **P2-07** Callout, video embed, gallery, internal-article link, external authority link
+- [ ] **P2-08** Infobox templates per node type (configurable key/value schemas)
+- [ ] **P2-09** 📚 References import: DOI lookup (Crossref API), BibTeX/RIS paste; Chicago rendering via citation-js
+- [ ] **P2-10** Lexical → React renderer for public site (all custom nodes) + unit tests
+- [ ] **P2-11** `RevisionRequests`: reviewer submits draft → assigned editor queue
+- [ ] **P2-12** Revision review UI: side-by-side diff, comments, approve (publish) / request changes / reject; notifications (email + admin badge)
+- [ ] **P2-13** Admin dashboard widgets: my queue, pending revisions, feedback count, stale articles (review due), recent activity
+- [ ] **P2-14** Node Proposal workflow (12-field form, minor/major routing, 6 steps, decision + changelog)
+- [ ] **P2-15** Live preview of draft article in admin
+- [ ] **P2-16** 🔍 Phase-2 review → 🗜
+- [ ] **P2b** *(conditional on P0-00)* Concepts (MAC), Terms (MAT), Dossiers (MAD), Research Units, AxisValues + inline glossary-term node
+
+## Phase 3 — Public Site (impeccable for all UI)
+
+- [ ] **P3-01** impeccable: layout shell — header (logo, nav, search), RTL footer (socials, page links, newsletter, phone, email)
+- [ ] **P3-02** **Home**: intro/hero, search, 7 domains, featured articles, latest articles, A–Z teaser, newsletter
+- [ ] **P3-03** **Knowledge classification** page: expandable L1–L5 tree with codes, counts, in-tree filter, keyboard accessible
+- [ ] **P3-04** Classification node page: card (definition, scope, includes/excludes, typed links), child nodes, articles
+- [ ] **P3-05** **Article page** — header, breadcrumbs, byline + bio hover card, meta strip (ID, updated, reading time)
+- [ ] **P3-06** Article — action bar: suggest-edit modal (with selected text), cite modal (Chicago/APA/MLA/BibTeX/RIS + copy), share
+- [ ] **P3-07** Article — lead figure, infobox, summary block (reading time + word count)
+- [ ] **P3-08** Article — sticky TOC + scroll-spy, reading-progress bar
+- [ ] **P3-09** Article — footnote popovers w/ copy, back-links, Footnotes + References sections
+- [ ] **P3-10** Article — cross-links panel by relation type, related articles, level/review badges, codes, "cite this version"
+- [ ] **P3-11** Article — font-size/contrast controls, print stylesheet, PDF export
+- [ ] **P3-12** 📚 Meilisearch: index schema, Arabic normalization/synonyms, sync hooks, reindex script
+- [ ] **P3-13** Search page (facets: domain, field, level) + header autocomplete
+- [ ] **P3-14** A–Z index page (Arabic alphabet)
+- [ ] **P3-15** Author pages
+- [ ] **P3-16** About page + team grid (protected emails)
+- [ ] **P3-17** Editorial policy page (HTML + PDF download + version)
+- [ ] **P3-18** Contact page (form + official email/phone)
+- [ ] **P3-19** 404/500 pages with search; archived-article tombstone
+- [ ] **P3-20** ISR + on-demand revalidation on publish
+- [ ] **P3-21** impeccable critique/polish pass across all pages 🔍 → 🗜
+
+## Phase 4 — Feedback & Communications
+
+- [ ] **P4-01** Feedback endpoint: validation (zod), Turnstile, rate limit, routing to scope editors
+- [ ] **P4-02** Feedback inbox in admin (statuses, assignment, notes)
+- [ ] **P4-03** Contact endpoint + `ContactMessages` inbox + auto-reply
+- [ ] **P4-04** 📚 Resend: transactional templates (Arabic RTL email), invite, notifications
+- [ ] **P4-05** Newsletter: double opt-in via Resend Audiences, unsubscribe
+- [ ] **P4-06** 🛡 Forms & email security review
+
+## Phase 5 — Hardening
+
+- [ ] **P5-01** SEO: metadata API, JSON-LD (ScholarlyArticle, BreadcrumbList, DefinedTerm, Organization), OG images, sitemap, RSS, robots, canonical
+- [ ] **P5-02** Performance budgets + Lighthouse CI (LCP, CLS, INP), image/font optimization
+- [ ] **P5-03** Accessibility WCAG 2.2 AA audit (axe + manual screen reader in Arabic)
+- [ ] **P5-04** Playwright E2E for every role path (super admin, editor, reviewer, public)
+- [ ] **P5-05** Security headers (CSP, HSTS, etc.), dependency audit, upload validation
+- [ ] **P5-06** Backups: Neon PITR verified + nightly `pg_dump` to R2 + restore drill
+- [ ] **P5-07** Sentry, uptime monitor, analytics wired
+- [ ] **P5-08** 🔍 full review + 🛡 full security review → 🗜
+
+## Phase 6 — Launch
+
+- [ ] **P6-01** Content import tooling (articles/authors/references from existing sources)
+- [ ] **P6-02** Create real admin accounts, scopes, reviewers
+- [ ] **P6-03** Domain + DNS (Cloudflare) + Vercel production
+- [ ] **P6-04** Staging UAT with editors; fix list
+- [ ] **P6-05** Editor & reviewer guide (Arabic)
+- [ ] **P6-06** Go-live + post-launch monitoring
+
+## Phase 7 — Post-launch
+
+- [ ] **P7-01** Concepts/Terms registries (if not in MVP)
+- [ ] **P7-02** Dossiers & Research Units (if not in MVP)
+- [ ] **P7-03** Subject & Area axis browsing (ISO 3166-1)
+- [ ] **P7-04** Cross-link graph view
+- [ ] **P7-05** Crossref DOI registration
+- [ ] **P7-06** English UI
