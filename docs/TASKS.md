@@ -16,7 +16,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-03** Create GitHub repository (private: `khaledhajeid/Muakepedia`), push `main`
 - [~] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — *ruleset `protect-main` active; add required status checks after P0-10*
 - [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
-- [ ] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter
+- [x] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter — *Payload 3.94.2, Next 16.4.6, React 19.2, pnpm 11, Node 24 LTS; local Postgres 17 via compose*
 - [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc`
 - [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
