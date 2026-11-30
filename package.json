@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Muakepedia — Arabic scientific encyclopedia (Next.js + Payload CMS)",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.14.0",
   "scripts": {
