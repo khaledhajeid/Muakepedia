@@ -41,6 +41,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Keep local Postgres on the same major as production (Neon); bump deliberately.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
     labels: [dependencies]
     commit-message:
       prefix: build

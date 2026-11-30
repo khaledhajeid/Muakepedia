@@ -3,3 +3,10 @@ allowBuilds:
   esbuild: true
   sharp: true
   unrs-resolver: true
+
+# Security overrides for vulnerable transitive deps (remove once upstream catches up).
+overrides:
+  # GHSA: happy-dom <=21.0.3 (via @lexical/headless ^20) — SSRF / code execution
+  happy-dom: ^21.0.4
+  # esbuild <=0.24.2 dev-server CORS issue (via drizzle-kit > @esbuild-kit/core-utils)
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
