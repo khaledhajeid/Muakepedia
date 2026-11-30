@@ -1,6 +1,6 @@
 # Muakepedia — موسوعة مُواكب عربي العلمية
 
-Arabic scientific encyclopedia. Plan: `docs/PLAN.md` · Tasks: `docs/TASKS.md` · Classification reference: `03-منهجية-التصنيف-المعرفي-وهندسة-الشجرة-الموسوعية.pdf`.
+Arabic scientific encyclopedia. Plan: `docs/PLAN.md` · Tasks: `docs/TASKS.md` · Classification reference: `docs/reference/classification-methodology.pdf` (منهجية التصنيف المعرفي وهندسة الشجرة الموسوعية). Brand assets: `assets/brand/`.
 
 ## Stack
 Next.js (App Router, TS strict) + Payload CMS 3 (admin at `/admin`) · PostgreSQL (Neon) · Meilisearch · Cloudflare R2 · Resend · Tailwind v4 · pnpm · Vercel.

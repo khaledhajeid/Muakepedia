@@ -20,3 +20,6 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 *.pem
+
+# Tool caches
+.impeccable/*.cache.json
