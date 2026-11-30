@@ -4,7 +4,7 @@
 - **Status:** Approved — 2026-12-01
 - **Public name (Arabic):** موسوعة مُواكب عربي العلمية (pronounced *Muwākib*, damma on the meem)
 - **Latin/product name:** **Muakepedia**
-- **Foundational reference:** `03-منهجية-التصنيف-المعرفي-وهندسة-الشجرة-الموسوعية.pdf` (Foundational Document No. 3, v0.1)
+- **Foundational reference:** `docs/reference/classification-methodology.pdf` — «منهجية التصنيف المعرفي وهندسة الشجرة الموسوعية» (Foundational Document No. 3, v0.1)
 - **Article page reference:** https://arabica.dohainstitute.org/pages/biochemical-antagonism.aspx
 - **Task tracker:** [`docs/TASKS.md`](./TASKS.md)
 
@@ -112,7 +112,7 @@ colors: {
   slateBg: '#F8F9FA'
 }
 ```
-Logos: `Logos/` (Group 2–5, png/jpg).
+Logos: `assets/brand/` (see its README for variants).
 
 ---
 
