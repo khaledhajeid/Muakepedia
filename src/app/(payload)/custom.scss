@@ -1,0 +1,122 @@
+/*
+ * Muakepedia admin branding. Payload's own styles sit in @layer payload-default,
+ * so these unlayered rules win without !important. Keep overrides to tokens and
+ * our own graphics; Payload's components stay stock for predictable upgrades.
+ */
+
+:root {
+  --mk-brand: #5c1d3a;
+  --mk-brand-light: #7a284e;
+  --mk-brand-soft: #fbf5f7;
+  --mk-brand-border: #e8d5dd;
+
+  /* Neutral ramp from slate-white to the brand charcoal, keeping its cool tint.
+     base-500 on white is 4.7:1; base-400 on charcoal (dark muted text) is 5.3:1. */
+  --color-base-0: #ffffff;
+  --color-base-50: #f8f9fa;
+  --color-base-100: #e9eaec;
+  --color-base-150: #dadbdd;
+  --color-base-200: #cccccf;
+  --color-base-250: #bdbdc1;
+  --color-base-300: #aeafb2;
+  --color-base-350: #9fa0a4;
+  --color-base-400: #919196;
+  --color-base-450: #828287;
+  --color-base-500: #737379;
+  --color-base-550: #68686e;
+  --color-base-600: #5e5e64;
+  --color-base-650: #535359;
+  --color-base-700: #48484e;
+  --color-base-750: #3e3e44;
+  --color-base-800: #333339;
+  --color-base-850: #29292f;
+  --color-base-900: #1e1e24;
+  --color-base-950: #141418;
+  --color-base-1000: #0a0a0d;
+
+  --accessibility-outline: 2px solid var(--mk-brand-light);
+}
+
+html[data-theme='dark'] {
+  --accessibility-outline: 2px solid var(--mk-brand-border);
+}
+
+/* Primary action in the brand maroon (light text 8.7:1 or better in both states). */
+.btn--style-primary:not(.btn--disabled) {
+  --bg-color: var(--mk-brand);
+  --hover-bg: var(--mk-brand-light);
+  --color: var(--mk-brand-soft);
+  --hover-color: var(--mk-brand-soft);
+}
+
+html[data-theme='dark'] .btn--style-primary:not(.btn--disabled) {
+  --bg-color: var(--mk-brand-light);
+  --hover-bg: #8f3360;
+}
+
+::selection {
+  background: var(--mk-brand-border);
+  color: var(--color-base-900);
+}
+
+html[data-theme='dark'] ::selection {
+  background: var(--mk-brand-light);
+  color: var(--mk-brand-soft);
+}
+
+/* Brand graphics: the light mark replaces the maroon one in the dark theme. */
+.mk-on-dark {
+  display: none;
+}
+
+html[data-theme='dark'] {
+  .mk-on-light {
+    display: none;
+  }
+
+  .mk-on-dark {
+    display: block;
+  }
+}
+
+.mk-admin-icon {
+  display: inline-grid;
+
+  img {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+.mk-admin-logo {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  text-align: center;
+
+  img {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}
+
+.mk-admin-logo__mark {
+  margin-block-end: 0.5rem;
+}
+
+.mk-admin-logo__name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--mk-brand);
+  text-wrap: balance;
+}
+
+html[data-theme='dark'] .mk-admin-logo__name {
+  color: var(--mk-brand-border);
+}
+
+.mk-admin-logo__panel {
+  font-size: 0.9375rem;
+  color: var(--theme-elevation-500);
+}

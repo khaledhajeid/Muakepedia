@@ -22,6 +22,6 @@ export async function login({ page, serverURL = '', user }: LoginOptions): Promi
 
   await page.waitForURL(/\/admin$/)
 
-  const dashboardArtifact = page.locator('span[title="Dashboard"]')
+  const dashboardArtifact = page.locator('span[title="لوحة التّحكّم"]')
   await expect(dashboardArtifact).toBeVisible()
 }

@@ -23,17 +23,25 @@ test.describe('Admin Panel', () => {
     await cleanupTestUser()
   })
 
+  test('admin is Arabic, right-to-left and branded', async () => {
+    await page.goto('/admin')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
+    await expect(page.locator('html')).toHaveAttribute('dir', /^rtl$/i)
+    await expect(page).toHaveTitle(/لوحة تحرير موسوعة مُواكب/)
+    await expect(page.locator('.mk-admin-icon').first()).toBeAttached()
+  })
+
   test('can navigate to dashboard', async () => {
     await page.goto('/admin')
     await expect(page).toHaveURL(/\/admin$/)
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
+    const dashboardArtifact = page.locator('span[title="لوحة التّحكّم"]').first()
     await expect(dashboardArtifact).toBeVisible()
   })
 
   test('can navigate to list view', async () => {
     await page.goto('/admin/collections/users')
     await expect(page).toHaveURL(/\/admin\/collections\/users(\?.*)?$/)
-    const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
+    const listViewArtifact = page.locator('h1', { hasText: 'المستخدمون' }).first()
     await expect(listViewArtifact).toBeVisible()
   })
 

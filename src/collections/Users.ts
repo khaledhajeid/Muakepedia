@@ -9,6 +9,7 @@ const signedIn: Access = ({ req }) => Boolean(req.user)
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  labels: { singular: 'مستخدم', plural: 'المستخدمون' },
   admin: {
     useAsTitle: 'email',
   },
