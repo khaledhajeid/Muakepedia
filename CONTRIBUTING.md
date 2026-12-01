@@ -27,3 +27,10 @@
 - Classification and article codes (`MAK-`, `MAA-`, `MAD-`, `MAC-`, `MAT-`) are immutable; archive instead of delete.
 
 See [`docs/PLAN.md`](docs/PLAN.md) for architecture and scope.
+
+## Git hooks
+
+`pnpm install` enables Husky hooks automatically:
+
+- **pre-commit** — ESLint `--fix` + Prettier on staged files; `gitleaks` secret scan if installed (`brew install gitleaks`).
+- **commit-msg** — commitlint (Conventional Commits).

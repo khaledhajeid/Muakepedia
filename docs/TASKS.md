@@ -17,7 +17,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [~] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — _ruleset `protect-main` active; add required status checks after P0-10_
 - [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
 - [x] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter — _Payload 3.94.2, Next 16.4.6, React 19.2, pnpm 11, Node 24 LTS; local Postgres 17 via compose_
-- [ ] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig ✓, `.nvmrc` ✓
+- [x] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc` — _pre-commit: lint-staged + gitleaks (if installed); commit-msg: commitlint_
 - [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
 - [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
