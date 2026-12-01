@@ -25,7 +25,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [~] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed) — _done: Vercel project + Neon (Vercel Marketplace, free); rest pending_: Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
 - [x] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline — _`vercel-build` runs `payload migrate`; Neon (fra1) connected, per-preview DB branches on, production on main branch_
 - [x] **P0-14** **`impeccable init`** — product context captured in `PRODUCT.md` (readers, positioning, constraints, brand commitments); visual world + `DESIGN.md` are created in P0-15 via impeccable new-work
-- [ ] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font`
+- [x] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font` — _world "Critical Edition Apparatus" (DESIGN.md + `.impeccable/design.json`); Tailwind 4.3 tokens, light + dark (system + toggle); Amiri + Noto Sans Arabic; home + `/بحث` placeholder; Arabic URLs via rewrites (vercel/next.js#10084); axe gate on_
 - [ ] **P0-16** 🔍 Phase-0 review → 🗜
 
 ## Phase 1 — Data Model & Admin Core

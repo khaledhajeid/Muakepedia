@@ -23,3 +23,7 @@ next-env.d.ts
 
 # Tool caches
 .impeccable/*.cache.json
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/questions/
