@@ -1,0 +1,270 @@
+---
+name: Muakepedia
+description: An Arabic scientific encyclopedia set like a modern critical edition — quiet text, rubricated headings, visible apparatus.
+colors:
+  paper: '#f8f9fa'
+  ink: '#1e1e24'
+  ink-muted: '#55555f'
+  rubric: '#5c1d3a'
+  rubric-hover: '#7a284e'
+  rule: '#e8d5dd'
+  rule-strong: '#1e1e24'
+  paper-night: '#1e1e24'
+  ink-night: '#fbf5f7'
+  ink-muted-night: '#a9a3ac'
+  rubric-night: '#d2a6b6'
+  rubric-night-hover: '#e8c8d4'
+  rule-night: '#3a3440'
+  rule-strong-night: '#fbf5f7'
+typography:
+  display:
+    fontFamily: "Amiri, 'Noto Naskh Arabic', serif"
+    fontSize: 'clamp(2.5rem, 7vw, 4.75rem)'
+    fontWeight: 700
+    lineHeight: 1.35
+  headline:
+    fontFamily: "Amiri, 'Noto Naskh Arabic', serif"
+    fontSize: '2.25rem'
+    fontWeight: 700
+    lineHeight: 1.11
+  title:
+    fontFamily: "Amiri, 'Noto Naskh Arabic', serif"
+    fontSize: '1.875rem'
+    fontWeight: 700
+    lineHeight: 1.2
+  lead:
+    fontFamily: "Amiri, 'Noto Naskh Arabic', serif"
+    fontSize: '1.25rem'
+    fontWeight: 400
+    lineHeight: 2
+  body:
+    fontFamily: "Amiri, 'Noto Naskh Arabic', serif"
+    fontSize: '1.1875rem'
+    fontWeight: 400
+    lineHeight: 1.95
+    fontFeature: "'kern', 'liga', 'calt'"
+  label:
+    fontFamily: "'Noto Sans Arabic', system-ui, sans-serif"
+    fontSize: '0.875rem'
+    fontWeight: 400
+    lineHeight: 1.43
+  code:
+    fontFamily: "'Noto Sans Arabic', system-ui, sans-serif"
+    fontSize: '0.75rem'
+    fontWeight: 400
+    letterSpacing: '0.08em'
+    fontFeature: "'tnum'"
+rounded:
+  none: '0px'
+spacing:
+  gutter-mobile: '1.25rem'
+  gutter: '2rem'
+  stack-sm: '1.5rem'
+  stack-md: '2.5rem'
+  stack-lg: '3rem'
+  section: '4rem'
+  section-wide: '6rem'
+  measure: '40rem'
+  page: '72rem'
+components:
+  link:
+    textColor: '{colors.rubric}'
+  link-hover:
+    textColor: '{colors.rubric-hover}'
+  search-field:
+    textColor: '{colors.ink}'
+    typography: '{typography.lead}'
+    rounded: '{rounded.none}'
+    width: '{spacing.measure}'
+  search-submit:
+    textColor: '{colors.rubric}'
+    typography: '{typography.label}'
+    rounded: '{rounded.none}'
+    height: '44px'
+  search-submit-hover:
+    textColor: '{colors.rubric-hover}'
+  icon-button:
+    textColor: '{colors.ink-muted}'
+    rounded: '{rounded.none}'
+    size: '44px'
+  icon-button-hover:
+    textColor: '{colors.rubric}'
+  apparatus-row:
+    textColor: '{colors.ink}'
+    typography: '{typography.lead}'
+    padding: '16px 0'
+  provenance-strip:
+    textColor: '{colors.ink-muted}'
+    typography: '{typography.label}'
+    padding: '8px 0'
+    width: '{spacing.measure}'
+---
+
+# Design System: Muakepedia
+
+## Overview
+
+**Creative North Star: "The Critical Edition Apparatus"**
+
+Every page is set like a modern Arabic critical edition (كتاب محقَّق): a quiet Naskh text block on pale paper, headings rubricated in brand maroon, and the apparatus — codes, sources, provenance, structure — shown plainly beneath a hairline. Authority comes from typesetting discipline, not from decoration. The page is a printed leaf, not an application surface.
+
+Density is low and the rhythm is vertical: centered title blocks, generous section spacing, rows separated by hairlines rather than boxes. There are no cards, no shadows, no rounded tiles and no ornament; the only marks on the page are type, two weights of rule, the brand mark, and thin-stroke line icons. The system refuses the sidebar-plus-infobox wiki and the card-grid portal, and equally refuses ornamental heritage (arabesque, faux-manuscript texture), startup gloss (gradients, glass) and grey institutional stiffness.
+
+The world ships with two reading themes, light (slate paper, charcoal ink) and dark (charcoal paper, soft rose-white ink). Every component uses semantic tokens (`paper`, `ink`, `rubric`, `rule`) that resolve per theme; raw brand hex never appears in components.
+
+**Key Characteristics:**
+
+- Amiri (Naskh) for text and display; Noto Sans Arabic only for small apparatus labels and Latin runs.
+- Maroon is a rubric, not a fill: titles, headings, links, the search action.
+- Structure is drawn with rules: pink-grey hairlines for separation, full-ink rules for the masthead and the apparatus opening.
+- Square everything: zero radius, no elevation.
+- RTL-first, logical properties throughout; Latin runs are marked `lang="en" dir="ltr"`.
+
+## Colors
+
+A two-ink palette on paper: charcoal for text, maroon for rubrication, and a pink-grey hairline drawn from the brand border colour.
+
+### Primary
+
+- **Rubric Maroon** (`rubric`): the brand maroon, used as a rubric only — the site title, section headings, link text, the search submit label, focus outlines, caret and form accent. Never a background fill.
+- **Rubric Maroon, Lit** (`rubric-hover`): the brand light maroon; the hover state of every rubricated interactive element.
+- **Night Rubric Rose** (`rubric-night`): the dark-theme rubric, a low-chroma rose. Brand maroon fails contrast on charcoal, so the rubric shifts hue-family-true rather than staying literal.
+- **Night Rubric Rose, Lit** (`rubric-night-hover`): its hover state.
+
+### Neutral
+
+- **Slate Paper** (`paper`): the light ground, the brand slate background. Also the light `theme-color`.
+- **Charcoal Ink** (`ink`): body text and display text that is not rubricated; the brand charcoal.
+- **Muted Ink** (`ink-muted`): apparatus text — provenance, codes, Latin name, notes, footer, idle icons, placeholders.
+- **Rose Hairline** (`rule`): the brand border colour; every separating hairline, the idle link underline, light-theme text selection, the scrollbar thumb.
+- **Full-Ink Rule** (`rule-strong`): equal to ink. Reserved for structural rules: under the masthead, the short apparatus rule, the search field baseline.
+- **Charcoal Paper** (`paper-night`), **Soft Rose-White Ink** (`ink-night`, the brand soft tint), **Night Muted Ink** (`ink-muted-night`), **Night Hairline** (`rule-night`), **Night Full-Ink Rule** (`rule-strong-night`): the dark theme's counterparts. Dark-theme selection is brand maroon with rose-white ink.
+
+The brand dark maroon (#421429) is binding but not yet used anywhere in the build; keep it in reserve rather than inventing a role for it.
+
+### Named Rules
+
+**The Rubric-Only Rule.** Maroon colours text and lines, never surfaces. If a maroon area larger than a stroke or a glyph appears, it is off-system.
+
+**The Semantic-Token Rule.** Components reference `paper`, `ink`, `ink-muted`, `rubric`, `rubric-hover`, `rule`, `rule-strong` only. Theme switching happens at the token layer (`:root`, `prefers-color-scheme`, `data-theme`), never per component.
+
+## Typography
+
+**Display Font:** Amiri (with Noto Naskh Arabic, serif)
+**Body Font:** Amiri (with Noto Naskh Arabic, serif)
+**Label Font:** Noto Sans Arabic (with system-ui, sans-serif)
+
+**Character:** A book Naskh carries everything that is read — title, headings, body, list entries — at 400 and 700 only. A plain Arabic sans is the apparatus voice: small, muted, for labels, codes and provenance, the way a critical edition sets its sigla and notes apart from the text.
+
+### Hierarchy
+
+- **Display** (700, clamp(2.5rem, 7vw, 4.75rem), 1.35): the site name on the home title block, in rubric, centered. One per page.
+- **Headline** (700, 2.25rem, ~1.1): page titles on inner pages (search), rubric, centered.
+- **Title** (700, 1.875rem, 1.2): section headings, rubric, start-aligned, opened by the apparatus rule.
+- **Lead** (400, 1.25rem, 2): statement of purpose, apparatus-list entries, the search input.
+- **Body** (400, 1.1875rem ≈ 19px, 1.95; kern, liga, calt): base reading size set on `body`. Reading blocks are capped at the 40rem measure (~66 Arabic characters).
+- **Label** (Noto Sans Arabic 400, 0.875rem): provenance strip, section notes, footer, the search submit, the skip link.
+- **Code** (Noto Sans 400, 0.75rem, 0.08em tracking, tabular figures): classification codes (MAK-xxx), always `lang="en" dir="ltr"`, muted. The Latin wordmark under the display title uses the same tracked treatment at 1rem.
+
+### Named Rules
+
+**The Two-Voices Rule.** Amiri is the text; Noto Sans Arabic is the apparatus. Never set running text or headings in the sans, and never set codes, provenance or labels in Amiri.
+
+**The Latin-Run Rule.** Any Latin run (codes, English names, binomials) is wrapped with `lang="en" dir="ltr"`; the base stylesheet sets it in the label face automatically.
+
+**The Codes-Carry-Identity Rule.** In apparatus lists, the immutable classification code identifies an entry; do not add ordinal numerals to lists that already carry codes. Arabic-Indic digits are used for numerals that appear in Arabic text (e.g. "الإصدار ٠٫١").
+
+## Layout
+
+A single centered column system. The page container is 72rem (`page`) with a 1.25rem gutter on phones and 2rem from 640px up. Reading content — statement of purpose, provenance strip, search field, inner-page text — is capped at the 40rem measure (`measure`) and centered. The home's apparatus section sits in a wider 56rem block.
+
+Title blocks are centered with large vertical air (4rem top on phones, 6rem from 640px; 3.5–5rem below). Within a title block, elements stack at 1.5rem, the search field drops 3rem. Section headings and their notes sit on a shared baseline, start- and end-aligned, wrapping on narrow screens. The apparatus list is one column on phones and two columns from 640px, filled column-first (grid-flow column, 4 rows) with a 3rem column gap, so reading order runs down the first column before the second. The footer is separated by 6rem and a hairline.
+
+The masthead is a thin bar: mark and rubricated name at the start, icon actions pushed to the end with `margin-inline-start: auto`. No navigation links yet; links land only when their pages exist.
+
+**The Measure Rule.** No block of Arabic running text exceeds 40rem. Wider containers hold lists and structure, never prose.
+
+### Article reading column (later phase)
+
+The article page inherits this world. What the build already establishes for it: the 40rem `measure` token, the Amiri body at 1.1875rem / 1.95 with kern/liga/calt, rubricated bold headings, the short full-ink apparatus rule (6rem wide, 1px, `rule-strong`) as the opener for notes and apparatus, and Latin runs in the label face via `lang="en" dir="ltr"`. Not yet built and therefore not specified here: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, references, infobox, table of contents, figures and tables. Record those when the article page ships.
+
+## Elevation & Depth
+
+Flat. There is no shadow vocabulary and no tonal layering of surfaces; every element sits on the one paper. Depth and grouping are conveyed by rules: a hairline separates, a full-ink rule announces structure. The only `box-shadow` in the build is the search field's focus state, a 2px rubric line directly under its baseline — a thickened underline, not elevation.
+
+**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight.
+
+## Shapes
+
+Square. Radius is zero everywhere; the focus outline's 1px radius is the only softening. Shapes are drawn as horizontal lines: the 1px full-ink masthead rule, the 6rem apparatus rule, 1px rose hairlines bounding the provenance strip and separating list rows, the 1px full-ink search baseline. Icons are 20px line drawings at 1.5px stroke with round caps, in `currentColor`.
+
+**The Ruled-Not-Boxed Rule.** Group with a rule above, below, or between — never with a four-sided border or a filled panel.
+
+## Components
+
+### Links
+
+Rubricated text with a quiet underline.
+
+- **Rest:** `rubric` text, 1px underline in `rule` at 0.35em offset.
+- **Hover:** text to `rubric-hover`, underline to the text colour; 160ms colour transition, ease-out (cubic-bezier(0.16, 1, 0.3, 1)).
+- **Focus:** 2px `rubric` outline, 3px offset (global `:focus-visible`).
+
+### Search field (signature)
+
+A search box set as a ruled line rather than a boxed input.
+
+- **Style:** transparent input on paper, lead size, no border except a 1px `rule-strong` baseline under the whole row; placeholder in `ink-muted`. Width capped at the measure, centered.
+- **Submit:** text-plus-icon button in the label face, `rubric`, 44px minimum height, no fill and no border; hover to `rubric-hover`.
+- **Focus:** baseline turns `rubric` and thickens with a 2px rubric line beneath; a keyboard-focus outline (2px rubric, 4px offset) wraps the row.
+- **Behaviour:** plain GET form, works without JavaScript.
+
+### Icon buttons
+
+- **Style:** 44px square hit target, 20px line icon, `ink-muted`, no background.
+- **Hover:** icon to `rubric`, 150ms colour transition.
+- **Theme toggle:** moon in light theme, sun in dark; exposes state with `aria-pressed`.
+
+### Navigation (masthead)
+
+- **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.25rem, 1.5rem from 640px); search and theme icon buttons at the end.
+- **Mobile:** same structure, no collapse menu; there are no nav links to collapse.
+
+### Provenance strip
+
+Centered row of short facts (authorship, review, publisher) in the label face, `ink-muted`, bounded above and below by rose hairlines, 8px vertical padding, capped at the measure. Shows only facts that are true.
+
+### Apparatus list (signature)
+
+The entry list of the edition's apparatus.
+
+- **Row:** Arabic name in Amiri at lead size on the start side; the code in the tracked Latin code style, muted, on the end side; baseline-aligned; 16px vertical padding; 1px rose hairline below.
+- **Opening:** introduced by the short full-ink apparatus rule and a rubric title with a muted label note on the same baseline.
+- **State:** rows are inert text until node pages exist; when they become links they take the link treatment on the name only.
+
+### Footer
+
+Hairline-topped bar in the label face, `ink-muted`: publisher line at the start, Latin wordmark (`lang="en"`) at the end.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** rubricate headings and the site name in `rubric` bold Amiri; keep body and list text in `ink`.
+- **Do** separate with 1px `rule` hairlines and reserve `rule-strong` for structure (masthead, apparatus opener, search baseline).
+- **Do** open apparatus sections (lists, notes, sources) with the short 6rem full-ink rule.
+- **Do** cap running text at the 40rem measure and center title blocks.
+- **Do** set codes and Latin runs with `lang="en" dir="ltr"` in the tracked label style.
+- **Do** use logical properties (`ms-`, `start-`, `margin-inline`) so layout holds in RTL and a future LTR UI.
+- **Do** keep interactive targets at least 44px and give every control the 2px rubric focus outline.
+- **Do** define colour only through the semantic tokens so both reading themes stay correct.
+
+### Don't:
+
+- **Don't** fill surfaces with maroon or use it for large areas; it is a rubric.
+- **Don't** use cards, boxed panels, rounded tiles or four-sided borders to group content.
+- **Don't** use drop shadows or elevation; the search field's 2px focus underline is the only shadow and it is a line.
+- **Don't** add ornament: arabesque, faux-manuscript texture, gradients, glass.
+- **Don't** set running Arabic text or headings in the sans, or labels and codes in Amiri.
+- **Don't** add ordinal numerals to coded lists; the code is the identity.
+- **Don't** show navigation links, counts or facts for pages and data that do not exist yet.

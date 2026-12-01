@@ -3,6 +3,8 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { arabicRewrites } from './src/lib/arabicRoutes'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
@@ -11,6 +13,9 @@ const nextConfig: NextConfig = {
     localPatterns: [
       {
         pathname: '/api/media/file/**',
+      },
+      {
+        pathname: '/brand/**',
       },
     ],
   },
@@ -22,6 +27,9 @@ const nextConfig: NextConfig = {
     }
 
     return webpackConfig
+  },
+  async rewrites() {
+    return arabicRewrites()
   },
   turbopack: {
     root: path.resolve(dirname),

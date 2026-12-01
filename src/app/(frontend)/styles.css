@@ -1,164 +1,172 @@
+@import 'tailwindcss';
+
+/*
+ * Muakepedia public design tokens — "critical edition apparatus".
+ * Brand colours are binding (PRODUCT.md). Semantic tokens switch with the
+ * reading theme; components use the semantic names, never raw hex.
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  /* Brand palette (binding) */
+  --color-brand: #5c1d3a;
+  --color-brand-dark: #421429;
+  --color-brand-light: #7a284e;
+  --color-brand-soft: #fbf5f7;
+  --color-brand-border: #e8d5dd;
+  --color-charcoal: #1e1e24;
+  --color-slate: #f8f9fa;
+
+  /* Type */
+  --font-text: var(--font-amiri), 'Amiri', 'Noto Naskh Arabic', serif;
+  --font-label: var(--font-noto-sans-arabic), 'Noto Sans Arabic', system-ui, sans-serif;
+
+  /* Reading measure (~66 Arabic characters at body size) */
+  --container-measure: 40rem;
+  --container-page: 72rem;
+}
+
+/* Semantic tokens, resolved per theme */
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rubric: var(--rubric);
+  --color-rubric-hover: var(--rubric-hover);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+}
+
 :root {
-  --font-mono: 'Roboto Mono', monospace;
+  color-scheme: light;
+  --paper: #f8f9fa;
+  --ink: #1e1e24;
+  --ink-muted: #55555f;
+  --rubric: #5c1d3a;
+  --rubric-hover: #7a284e;
+  --rule: #e8d5dd;
+  --rule-strong: #1e1e24;
+  --selection: #e8d5dd;
+  --selection-ink: #1e1e24;
 }
 
-* {
-  box-sizing: border-box;
-}
-
-html {
-  font-size: 18px;
-  line-height: 32px;
-
-  background: rgb(0, 0, 0);
-  -webkit-font-smoothing: antialiased;
-}
-
-html,
-body,
-#app {
-  height: 100%;
-}
-
-body {
-  font-family: system-ui;
-  font-size: 18px;
-  line-height: 32px;
-
-  margin: 0;
-  color: rgb(1000, 1000, 1000);
-
-  @media (max-width: 1024px) {
-    font-size: 15px;
-    line-height: 24px;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #1e1e24;
+    --ink: #fbf5f7;
+    --ink-muted: #a9a3ac;
+    --rubric: #d2a6b6;
+    --rubric-hover: #e8c8d4;
+    --rule: #3a3440;
+    --rule-strong: #fbf5f7;
+    --selection: #5c1d3a;
+    --selection-ink: #fbf5f7;
   }
 }
 
-img {
-  max-width: 100%;
-  height: auto;
-  display: block;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1e1e24;
+  --ink: #fbf5f7;
+  --ink-muted: #a9a3ac;
+  --rubric: #d2a6b6;
+  --rubric-hover: #e8c8d4;
+  --rule: #3a3440;
+  --rule-strong: #fbf5f7;
+  --selection: #5c1d3a;
+  --selection-ink: #fbf5f7;
 }
 
-h1 {
-  margin: 40px 0;
-  font-size: 64px;
-  line-height: 70px;
-  font-weight: bold;
-
-  @media (max-width: 1024px) {
-    margin: 24px 0;
-    font-size: 42px;
-    line-height: 42px;
+@layer base {
+  html {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-text);
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scrollbar-color: var(--rule) var(--paper);
+    accent-color: var(--rubric);
+    caret-color: var(--rubric);
   }
 
-  @media (max-width: 768px) {
-    font-size: 38px;
-    line-height: 38px;
+  body {
+    font-size: 1.1875rem;
+    line-height: 1.95;
+    font-feature-settings: 'kern', 'liga', 'calt';
+    min-height: 100dvh;
   }
 
-  @media (max-width: 400px) {
-    font-size: 32px;
-    line-height: 32px;
-  }
-}
-
-p {
-  margin: 24px 0;
-
-  @media (max-width: 1024px) {
-    margin: calc(var(--base) * 0.75) 0;
-  }
-}
-
-a {
-  color: currentColor;
-
-  &:focus {
-    opacity: 0.8;
-    outline: none;
+  ::selection {
+    background: var(--selection);
+    color: var(--selection-ink);
   }
 
-  &:active {
-    opacity: 0.7;
-    outline: none;
+  a {
+    color: var(--rubric);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    text-decoration-color: var(--rule);
+    transition:
+      color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      text-decoration-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-}
-
-svg {
-  vertical-align: middle;
-}
-
-.home {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  height: 100vh;
-  padding: 45px;
-  max-width: 1024px;
-  margin: 0 auto;
-  overflow: hidden;
-
-  @media (max-width: 400px) {
-    padding: 24px;
+  a:hover {
+    color: var(--rubric-hover);
+    text-decoration-color: currentColor;
   }
 
-  .content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex-grow: 1;
+  :focus-visible {
+    outline: 2px solid var(--rubric);
+    outline-offset: 3px;
+    border-radius: 1px;
+  }
 
-    h1 {
-      text-align: center;
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /* Latin runs (codes, English names) */
+  [lang='en'] {
+    font-family: var(--font-label);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
     }
   }
+}
 
-  .links {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    a {
-      text-decoration: none;
-      padding: 0.25rem 0.5rem;
-      border-radius: 4px;
-    }
-
-    .admin {
-      color: rgb(0, 0, 0);
-      background: rgb(1000, 1000, 1000);
-      border: 1px solid rgb(0, 0, 0);
-    }
-
-    .docs {
-      color: rgb(1000, 1000, 1000);
-      background: rgb(0, 0, 0);
-      border: 1px solid rgb(1000, 1000, 1000);
-    }
+@layer components {
+  /* Show the brand mark variant that matches the active theme */
+  .theme-light-only {
+    display: block;
   }
-
-  .footer {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    @media (max-width: 1024px) {
-      flex-direction: column;
-      gap: 6px;
+  .theme-dark-only {
+    display: none;
+  }
+  :root[data-theme='dark'] .theme-light-only {
+    display: none;
+  }
+  :root[data-theme='dark'] .theme-dark-only {
+    display: block;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) .theme-light-only {
+      display: none;
     }
-
-    p {
-      margin: 0;
-    }
-
-    .codeLink {
-      text-decoration: none;
-      padding: 0 0.5rem;
-      background: rgb(60, 60, 60);
-      border-radius: 4px;
+    :root:not([data-theme='light']) .theme-dark-only {
+      display: block;
     }
   }
 }

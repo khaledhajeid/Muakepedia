@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:33:33+00:00",
+  "title": "Design System: Muakepedia",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Slate Paper",
+        "canonical": "oklch(98.2% 0.002 248)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#414243",
+          "#606162",
+          "#818283",
+          "#a4a5a6",
+          "#c8c9ca",
+          "#eeeeef"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Charcoal Ink",
+        "canonical": "oklch(23.8% 0.011 285)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252528",
+          "#414147",
+          "#606067",
+          "#818189",
+          "#a4a4aa",
+          "#c8c8ce",
+          "#eeeef2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(45.3% 0.016 286)",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#24242a",
+          "#414149",
+          "#60606a",
+          "#81818b",
+          "#a4a4ad",
+          "#c8c8d0",
+          "#eeeef3"
+        ]
+      },
+      "rubric": {
+        "role": "primary",
+        "displayName": "Rubric Maroon",
+        "canonical": "oklch(33.9% 0.098 355)",
+        "tonalRamp": [
+          "#19030c",
+          "#3b1726",
+          "#613044",
+          "#894a64",
+          "#ad6b85",
+          "#cc92a7",
+          "#eab9cb",
+          "#ffe3f0"
+        ]
+      },
+      "rubric-hover": {
+        "role": "primary",
+        "displayName": "Rubric Maroon, Lit",
+        "canonical": "oklch(41.2% 0.121 355)",
+        "tonalRamp": [
+          "#1c010c",
+          "#3f1227",
+          "#672a44",
+          "#914364",
+          "#b66486",
+          "#d48da8",
+          "#f1b6cb",
+          "#ffe0f0"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rose Hairline",
+        "canonical": "oklch(89.1% 0.023 350)",
+        "tonalRamp": [
+          "#0f090c",
+          "#2b2226",
+          "#4a3e43",
+          "#6b5c63",
+          "#8d7d84",
+          "#afa1a6",
+          "#d1c5ca",
+          "#f5ecef"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Full-Ink Rule",
+        "canonical": "oklch(23.8% 0.011 285)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252528",
+          "#414147",
+          "#606067",
+          "#818189",
+          "#a4a4aa",
+          "#c8c8ce",
+          "#eeeef2"
+        ]
+      },
+      "paper-night": {
+        "role": "neutral",
+        "displayName": "Charcoal Paper",
+        "canonical": "oklch(23.8% 0.011 285)",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252528",
+          "#414147",
+          "#606067",
+          "#818189",
+          "#a4a4aa",
+          "#c8c8ce",
+          "#eeeef2"
+        ]
+      },
+      "ink-night": {
+        "role": "neutral",
+        "displayName": "Soft Rose-White Ink",
+        "canonical": "oklch(97.5% 0.007 355)",
+        "tonalRamp": [
+          "#0c0b0b",
+          "#272425",
+          "#444142",
+          "#646061",
+          "#868182",
+          "#a8a4a5",
+          "#cbc8c9",
+          "#f0edee"
+        ]
+      },
+      "ink-muted-night": {
+        "role": "neutral",
+        "displayName": "Night Muted Ink",
+        "canonical": "oklch(72.3% 0.014 315)",
+        "tonalRamp": [
+          "#0c0a0d",
+          "#272428",
+          "#444046",
+          "#645f67",
+          "#858088",
+          "#a8a3aa",
+          "#cbc7cd",
+          "#f0edf2"
+        ]
+      },
+      "rubric-night": {
+        "role": "primary",
+        "displayName": "Night Rubric Rose",
+        "canonical": "oklch(77.0% 0.056 355)",
+        "tonalRamp": [
+          "#14070c",
+          "#321e26",
+          "#553843",
+          "#795563",
+          "#9c7684",
+          "#bc9aa6",
+          "#ddc0ca",
+          "#fee8ef"
+        ]
+      },
+      "rubric-night-hover": {
+        "role": "primary",
+        "displayName": "Night Rubric Rose, Lit",
+        "canonical": "oklch(86.3% 0.039 353)",
+        "tonalRamp": [
+          "#11080c",
+          "#2f2026",
+          "#4f3b43",
+          "#725963",
+          "#957a84",
+          "#b59ea6",
+          "#d7c3ca",
+          "#f9eaef"
+        ]
+      },
+      "rule-night": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "oklch(33.6% 0.022 308)",
+        "tonalRamp": [
+          "#0c0a0f",
+          "#27232a",
+          "#444049",
+          "#645e6a",
+          "#867f8c",
+          "#a8a2ae",
+          "#cbc7d0",
+          "#f0edf4"
+        ]
+      },
+      "rule-strong-night": {
+        "role": "neutral",
+        "displayName": "Night Full-Ink Rule",
+        "canonical": "oklch(97.5% 0.007 355)",
+        "tonalRamp": [
+          "#0c0b0b",
+          "#272425",
+          "#444142",
+          "#646061",
+          "#868182",
+          "#a8a4a5",
+          "#cbc8c9",
+          "#f0edee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Site name on the home title block; rubric, centered, one per page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Inner-page titles (search); rubric, centered."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings opened by the apparatus rule; rubric."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Statement of purpose, apparatus-list entries, search input."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base reading text, capped at the 40rem measure."
+      },
+      "label": {
+        "displayName": "Apparatus Label",
+        "purpose": "Provenance, notes, footer, search submit; Noto Sans Arabic, muted."
+      },
+      "code": {
+        "displayName": "Classification Code",
+        "purpose": "MAK-/MAA- codes and Latin runs; tracked, tabular, lang=en dir=ltr."
+      }
+    },
+    "shadows": [
+      {
+        "name": "search-focus-underline",
+        "value": "0 2px 0 0 var(--rubric)",
+        "purpose": "Not elevation: thickens the search field baseline to 3px rubric on focus. The only shadow in the system."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-link",
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Link colour and underline-colour transition."
+      },
+      {
+        "name": "ease-control",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Icon-button, search-submit colour and search-field focus transitions (Tailwind default easing)."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All transitions and animations collapse under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Rubric Link",
+      "kind": "custom",
+      "refersTo": "link",
+      "description": "Default link: rubric text with a quiet hairline underline that inks on hover.",
+      "html": "<p dir=\"rtl\" lang=\"ar\" class=\"ds-prose\">راجع <a class=\"ds-link\" href=\"#\">شجرة التصنيف المعرفي</a> للمزيد.</p>",
+      "css": ".ds-prose { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.1875rem; line-height: 1.95; color: var(--ink, #1e1e24); } .ds-link { color: var(--rubric, #5c1d3a); text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; text-decoration-color: var(--rule, #e8d5dd); transition: color 160ms cubic-bezier(0.16,1,0.3,1), text-decoration-color 160ms cubic-bezier(0.16,1,0.3,1); } .ds-link:hover { color: var(--rubric-hover, #7a284e); text-decoration-color: currentColor; } .ds-link:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; }"
+    },
+    {
+      "name": "Ruled Search Field",
+      "kind": "input",
+      "refersTo": "search-field",
+      "description": "Signature search: input and rubric submit sitting on a single full-ink baseline; focus turns the line rubric and thickens it.",
+      "html": "<form dir=\"rtl\" lang=\"ar\" role=\"search\" class=\"ds-search\"><div class=\"ds-search-row\"><input class=\"ds-search-input\" type=\"search\" placeholder=\"مصطلح، أو موضوع، أو رمز مقالة\" aria-label=\"ابحث في الموسوعة\"><button class=\"ds-search-submit\" type=\"submit\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m20 20-4.8-4.8\"/></svg>بحث</button></div></form>",
+      "css": ".ds-search { width: 100%; max-width: 40rem; margin-inline: auto; } .ds-search-row { display: flex; align-items: flex-end; gap: 1rem; border-bottom: 1px solid var(--rule-strong, #1e1e24); padding-bottom: 0.25rem; transition: box-shadow 150ms, border-color 150ms; } .ds-search-row:focus-within { border-color: var(--rubric, #5c1d3a); box-shadow: 0 2px 0 0 var(--rubric, #5c1d3a); } .ds-search-row:has(input:focus-visible) { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 4px; } .ds-search-input { flex: 1; min-width: 0; background: transparent; border: 0; padding: 0.5rem 0; font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.25rem; color: var(--ink, #1e1e24); } .ds-search-input::placeholder { color: var(--ink-muted, #55555f); } .ds-search-input:focus { outline: none; } .ds-search-submit { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.25rem; background: none; border: 0; cursor: pointer; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 1rem; color: var(--rubric, #5c1d3a); transition: color 150ms; } .ds-search-submit:hover { color: var(--rubric-hover, #7a284e); } .ds-search-submit:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; }"
+    },
+    {
+      "name": "Icon Button",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "Masthead action: 44px target, 20px line icon, muted at rest, rubric on hover.",
+      "html": "<button class=\"ds-icon-btn\" type=\"button\" aria-label=\"الوضع الداكن\" aria-pressed=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z\"/></svg></button>",
+      "css": ".ds-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; border-radius: 0; cursor: pointer; color: var(--ink-muted, #55555f); transition: color 150ms; } .ds-icon-btn:hover { color: var(--rubric, #5c1d3a); } .ds-icon-btn:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; }"
+    },
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "Thin masthead over a full-ink rule: rubricated name at the start, icon actions at the end. No nav links until their pages exist.",
+      "html": "<header dir=\"rtl\" lang=\"ar\" class=\"ds-masthead\"><a class=\"ds-masthead-home\" href=\"#\"><span>موسوعة مُواكب عربي العلمية</span></a><div class=\"ds-masthead-actions\"><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"البحث في الموسوعة\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m20 20-4.8-4.8\"/></svg></button><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"الوضع الداكن\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z\"/></svg></button></div></header>",
+      "css": ".ds-masthead { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--rule-strong, #1e1e24); background: var(--paper, #f8f9fa); } .ds-masthead-home { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--rubric, #5c1d3a); } .ds-masthead-home span { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-weight: 700; font-size: 1.5rem; } .ds-masthead-actions { margin-inline-start: auto; display: flex; gap: 0.25rem; } .ds-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; color: var(--ink-muted, #55555f); transition: color 150ms; } .ds-icon-btn:hover { color: var(--rubric, #5c1d3a); } .ds-masthead-home:focus-visible, .ds-icon-btn:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; }"
+    },
+    {
+      "name": "Provenance Strip",
+      "kind": "custom",
+      "refersTo": "provenance-strip",
+      "description": "True provenance facts in the apparatus voice, bounded by rose hairlines.",
+      "html": "<ul dir=\"rtl\" lang=\"ar\" class=\"ds-provenance\"><li>مقالات بأقلام متخصصين</li><li>مراجعة تحريرية</li><li>تصدر عن مُواكب عربي</li></ul>",
+      "css": ".ds-provenance { list-style: none; margin: 0 auto; max-width: 40rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem; padding: 0.5rem 0; border-block: 1px solid var(--rule, #e8d5dd); font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); }"
+    },
+    {
+      "name": "Apparatus List",
+      "kind": "custom",
+      "refersTo": "apparatus-row",
+      "description": "Signature list: short full-ink apparatus rule, rubric title with a muted note, then hairline-separated rows of Arabic name and Latin code.",
+      "html": "<section dir=\"rtl\" lang=\"ar\" class=\"ds-apparatus\"><hr class=\"ds-apparatus-rule\"><div class=\"ds-apparatus-head\"><h2>مجالات المعرفة</h2><p>شجرة التصنيف المعرفي، الإصدار ٠٫١</p></div><ul class=\"ds-apparatus-list\"><li><span>العلوم الرياضية والطبيعية</span><span lang=\"en\" dir=\"ltr\" class=\"ds-code\">MAK-NSC</span></li><li><span>العلوم الهندسية والتقنية</span><span lang=\"en\" dir=\"ltr\" class=\"ds-code\">MAK-ENG</span></li><li><span>علوم الحوسبة والمعلومات</span><span lang=\"en\" dir=\"ltr\" class=\"ds-code\">MAK-CIS</span></li></ul></section>",
+      "css": ".ds-apparatus { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); color: var(--ink, #1e1e24); } .ds-apparatus-rule { width: 6rem; margin: 0 0 2rem; border: 0; border-top: 1px solid var(--rule-strong, #1e1e24); } .ds-apparatus-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; } .ds-apparatus-head h2 { margin: 0; font-size: 1.875rem; line-height: 1.2; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-apparatus-head p { margin: 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-apparatus-list { list-style: none; margin: 1.5rem 0 0; padding: 0; } .ds-apparatus-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--rule, #e8d5dd); font-size: 1.25rem; } .ds-code { flex-shrink: 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.75rem; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--ink-muted, #55555f); }"
+    },
+    {
+      "name": "Footer",
+      "kind": "custom",
+      "refersTo": "footer",
+      "description": "Hairline-topped apparatus footer: publisher at the start, Latin wordmark at the end.",
+      "html": "<footer dir=\"rtl\" lang=\"ar\" class=\"ds-footer\"><p>تصدر عن مُواكب عربي</p><p lang=\"en\" dir=\"ltr\">Muakepedia</p></footer>",
+      "css": ".ds-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; padding: 2rem 1.25rem; border-top: 1px solid var(--rule, #e8d5dd); font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-footer p { margin: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Critical Edition Apparatus",
+    "overview": "**Creative North Star: \"The Critical Edition Apparatus\"**\n\nEvery page is set like a modern Arabic critical edition (كتاب محقَّق): a quiet Naskh text block on pale paper, headings rubricated in brand maroon, and the apparatus — codes, sources, provenance, structure — shown plainly beneath a hairline. Authority comes from typesetting discipline, not from decoration. The page is a printed leaf, not an application surface.\n\nDensity is low and the rhythm is vertical: centered title blocks, generous section spacing, rows separated by hairlines rather than boxes. There are no cards, no shadows, no rounded tiles and no ornament; the only marks on the page are type, two weights of rule, the brand mark, and thin-stroke line icons. The system refuses the sidebar-plus-infobox wiki and the card-grid portal, and equally refuses ornamental heritage (arabesque, faux-manuscript texture), startup gloss (gradients, glass) and grey institutional stiffness.\n\nThe world ships with two reading themes, light (slate paper, charcoal ink) and dark (charcoal paper, soft rose-white ink). Every component uses semantic tokens (`paper`, `ink`, `rubric`, `rule`) that resolve per theme; raw brand hex never appears in components.",
+    "keyCharacteristics": [
+      "Amiri (Naskh) for text and display; Noto Sans Arabic only for small apparatus labels and Latin runs.",
+      "Maroon is a rubric, not a fill: titles, headings, links, the search action.",
+      "Structure is drawn with rules: pink-grey hairlines for separation, full-ink rules for the masthead and the apparatus opening.",
+      "Square everything: zero radius, no elevation.",
+      "RTL-first, logical properties throughout; Latin runs are marked `lang=\"en\" dir=\"ltr\"`."
+    ],
+    "rules": [
+      {
+        "name": "The Rubric-Only Rule",
+        "body": "Maroon colours text and lines, never surfaces. If a maroon area larger than a stroke or a glyph appears, it is off-system.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic-Token Rule",
+        "body": "Components reference `paper`, `ink`, `ink-muted`, `rubric`, `rubric-hover`, `rule`, `rule-strong` only. Theme switching happens at the token layer (`:root`, `prefers-color-scheme`, `data-theme`), never per component.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Voices Rule",
+        "body": "Amiri is the text; Noto Sans Arabic is the apparatus. Never set running text or headings in the sans, and never set codes, provenance or labels in Amiri.",
+        "section": "typography"
+      },
+      {
+        "name": "The Latin-Run Rule",
+        "body": "Any Latin run (codes, English names, binomials) is wrapped with `lang=\"en\" dir=\"ltr\"`; the base stylesheet sets it in the label face automatically.",
+        "section": "typography"
+      },
+      {
+        "name": "The Codes-Carry-Identity Rule",
+        "body": "In apparatus lists, the immutable classification code identifies an entry; do not add ordinal numerals to lists that already carry codes. Arabic-Indic digits are used for numerals that appear in Arabic text (e.g. \"الإصدار ٠٫١\").",
+        "section": "typography"
+      },
+      {
+        "name": "The Measure Rule",
+        "body": "No block of Arabic running text exceeds 40rem. Wider containers hold lists and structure, never prose.",
+        "section": "layout"
+      },
+      {
+        "name": "The Printed-Leaf Rule",
+        "body": "Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Ruled-Not-Boxed Rule",
+        "body": "Group with a rule above, below, or between — never with a four-sided border or a filled panel.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do rubricate headings and the site name in `rubric` bold Amiri; keep body and list text in `ink`.",
+      "Do separate with 1px `rule` hairlines and reserve `rule-strong` for structure (masthead, apparatus opener, search baseline).",
+      "Do open apparatus sections (lists, notes, sources) with the short 6rem full-ink rule.",
+      "Do cap running text at the 40rem measure and center title blocks.",
+      "Do set codes and Latin runs with `lang=\"en\" dir=\"ltr\"` in the tracked label style.",
+      "Do use logical properties (`ms-`, `start-`, `margin-inline`) so layout holds in RTL and a future LTR UI.",
+      "Do keep interactive targets at least 44px and give every control the 2px rubric focus outline.",
+      "Do define colour only through the semantic tokens so both reading themes stay correct."
+    ],
+    "donts": [
+      "Don't fill surfaces with maroon or use it for large areas; it is a rubric.",
+      "Don't use cards, boxed panels, rounded tiles or four-sided borders to group content.",
+      "Don't use drop shadows or elevation; the search field's 2px focus underline is the only shadow and it is a line.",
+      "Don't add ornament: arabesque, faux-manuscript texture, gradients, glass.",
+      "Don't set running Arabic text or headings in the sans, or labels and codes in Amiri.",
+      "Don't add ordinal numerals to coded lists; the code is the identity.",
+      "Don't show navigation links, counts or facts for pages and data that do not exist yet."
+    ]
+  }
+}
