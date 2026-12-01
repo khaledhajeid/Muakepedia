@@ -34,7 +34,7 @@
     "@payloadcms/next": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/ui": "3.94.2",
-    "cross-env": "^7.0.3",
+    "cross-env": "^10.1.0",
     "dotenv": "16.4.7",
     "graphql": "^16.8.1",
     "next": "16.4.6",
