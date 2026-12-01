@@ -31,4 +31,10 @@ export const ar = {
     domainsHeading: 'مجالات المعرفة',
     domainsNote: 'شجرة التصنيف المعرفي، الإصدار ٠٫١',
   },
+  admin: {
+    shortName: 'موسوعة مُواكب',
+    titleSuffix: ' — لوحة تحرير موسوعة مُواكب',
+    description: 'لوحة التحرير لموسوعة مُواكب عربي العلمية.',
+    panelName: 'لوحة التحرير',
+  },
 } as const

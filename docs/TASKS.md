@@ -30,7 +30,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 
 ## Phase 1 — Data Model & Admin Core
 
-- [ ] **P1-01** 📚 Payload config: Arabic admin i18n (RTL), admin branding (logo, colors), localization off (Arabic-only, i18n-ready structure)
+- [x] **P1-01** 📚 Payload config: Arabic admin i18n (RTL), admin branding (logo, colors), localization off (Arabic-only, i18n-ready structure) — _`supportedLanguages: { ar }` (RTL automatic), brand Logo/Icon graphics, Noto Sans Arabic via provider, charcoal-tinted neutrals + maroon primary in `custom.scss`, Arabic collection labels, admin strings in `src/i18n/ar.ts`_
 - [ ] **P1-02** `Users` collection: roles (superAdmin / editor / reviewer), `scopeNodes[]`, `supervisor`, capabilities (`knowledgeEngineer`), active flag
 - [ ] **P1-03** 📚 Admin 2FA (TOTP) + strong password policy + login rate-limit + session settings
 - [ ] **P1-04** Access-control library: `isSuperAdmin`, `inEditorScope(node)`, `reviewerOfEditor`, subtree check via materialized path — unit-tested matrix
