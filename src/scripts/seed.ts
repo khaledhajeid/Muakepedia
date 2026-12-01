@@ -8,7 +8,7 @@ import config from '@payload-config'
 import { getPayload } from 'payload'
 
 async function seed(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
     throw new Error('Refusing to seed in production.')
   }
 

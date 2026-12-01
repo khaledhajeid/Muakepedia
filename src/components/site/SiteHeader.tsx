@@ -17,7 +17,6 @@ export function SiteHeader() {
             width={40}
             height={40}
             className="theme-light-only size-10"
-            priority
           />
           <Image
             src="/brand/mark-light.png"
@@ -25,7 +24,6 @@ export function SiteHeader() {
             width={40}
             height={40}
             className="theme-dark-only size-10"
-            priority
           />
           <span className="text-xl font-bold text-rubric sm:text-2xl">{ar.site.name}</span>
         </Link>

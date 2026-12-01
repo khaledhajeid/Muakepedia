@@ -26,7 +26,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline — _`vercel-build` runs `payload migrate`; Neon (fra1) connected, per-preview DB branches on, production on main branch_
 - [x] **P0-14** **`impeccable init`** — product context captured in `PRODUCT.md` (readers, positioning, constraints, brand commitments); visual world + `DESIGN.md` are created in P0-15 via impeccable new-work
 - [x] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font` — _world "Critical Edition Apparatus" (DESIGN.md + `.impeccable/design.json`); Tailwind 4.3 tokens, light + dark (system + toggle); Amiri + Noto Sans Arabic; home + `/بحث` placeholder; Arabic URLs via rewrites (vercel/next.js#10084); axe gate on_
-- [ ] **P0-16** 🔍 Phase-0 review → 🗜
+- [x] **P0-16** 🔍 Phase-0 review → 🗜 — _8 findings: Users access closed to signed-in staff (interim until P1-02), theme-color follows the toggle, metadataBase Vercel fallback, seed prod guard, admin E2E skips remote, logo preload, Node test; Media uploads on Vercel deferred to P1-10 (R2)_
 
 ## Phase 1 — Data Model & Admin Core
 
@@ -39,7 +39,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P1-07** `NodeChangeLog` + `TreeReleases`
 - [ ] **P1-08** Seed **tree v0.1 from PDF**: 7 domains, 23 fields, relations table 13, statuses/activation
 - [ ] **P1-09** `Authors` collection
-- [ ] **P1-10** `Media` collection: R2 storage, sharp sizes, mandatory alt/credit/license, reviewer uploads pending
+- [ ] **P1-10** `Media` collection (⚠ uploads fail on Vercel until this lands — read-only FS): R2 storage, sharp sizes, mandatory alt/credit/license, reviewer uploads pending
 - [ ] **P1-11** `References` collection (CSL-JSON)
 - [ ] **P1-12** `Articles` collection: `MAA-######` generator, Arabic slug (auto + editable, unique), primaryNode, crossLinks, authors, summary, body placeholder, infobox, level A–D, featured (+order/expiry), reviewDueAt, SEO, archived; **versions + drafts + autosave + schedulePublish**
 - [ ] **P1-13** Article access rules: editors publish in scope; reviewers draft-only in supervisor scope; archive instead of delete; Super Admin hard delete

@@ -28,8 +28,12 @@ test.describe('Public site', () => {
     await toggle.click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    for (const meta of await page.locator('meta[name="theme-color"]').all())
+      await expect(meta).toHaveAttribute('content', '#1e1e24')
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    for (const meta of await page.locator('meta[name="theme-color"]').all())
+      await expect(meta).toHaveAttribute('content', '#1e1e24')
   })
 
   for (const colorScheme of ['light', 'dark'] as const) {

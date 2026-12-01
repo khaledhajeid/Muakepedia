@@ -1,10 +1,10 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { ar } from '@/i18n/ar'
 
-const STORAGE_KEY = 'theme'
+import { THEME_COLORS, THEME_STORAGE_KEY, applyTheme } from './theme'
 
 function isDark(): boolean {
   const explicit = document.documentElement.dataset.theme
@@ -28,11 +28,17 @@ function subscribe(onChange: () => void) {
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDark, () => false)
 
+  // Metas rendered after the init script ran (streamed or hoisted) still need the explicit choice.
+  useEffect(() => {
+    const explicit = document.documentElement.dataset.theme
+    if (explicit === 'light' || explicit === 'dark') applyTheme(explicit, THEME_COLORS)
+  }, [])
+
   function toggle() {
     const next = isDark() ? 'light' : 'dark'
-    document.documentElement.dataset.theme = next
+    applyTheme(next, THEME_COLORS)
     try {
-      localStorage.setItem(STORAGE_KEY, next)
+      localStorage.setItem(THEME_STORAGE_KEY, next)
     } catch {
       // Storage unavailable (private mode): the choice lasts for this page only.
     }
@@ -73,6 +79,3 @@ export function ThemeToggle() {
     </button>
   )
 }
-
-/** Inline, render-blocking script that applies a stored theme before first paint. */
-export const themeInitScript = `(function(){try{var t=localStorage.getItem('${STORAGE_KEY}');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}})()`
