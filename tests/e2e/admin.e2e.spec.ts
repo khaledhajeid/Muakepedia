@@ -5,6 +5,8 @@ import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 test.describe('Admin Panel', () => {
   // Shares one seeded user and page. Desktop only (see playwright.config.ts).
   test.describe.configure({ mode: 'serial' })
+  // The seeded user is written to the local DATABASE_URL, so this suite only runs against a local server.
+  test.skip(Boolean(process.env.PLAYWRIGHT_BASE_URL), 'admin suite needs the local database')
 
   let page: Page
 
