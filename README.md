@@ -13,11 +13,14 @@ Arabic scientific encyclopedia built with **Next.js** + **Payload CMS 3** (admin
 ## Quick start
 
 ```bash
-cp .env.example .env              # set PAYLOAD_SECRET: openssl rand -hex 32
-docker compose up -d --wait       # local Postgres
-pnpm install
+cp .env.example .env              # set PAYLOAD_SECRET (openssl rand -hex 32) and SEED_ADMIN_PASSWORD
+pnpm install                      # also enables git hooks
+pnpm services:up                  # Postgres 17 + Meilisearch (docker compose)
+pnpm seed                         # creates the local admin user from .env (idempotent)
 pnpm dev                          # http://localhost:3000 · admin: /admin
 ```
+
+Local services: Postgres `127.0.0.1:5432`, Meilisearch `127.0.0.1:7700` (master key from `.env`). Stop with `pnpm services:down`.
 
 ## Scripts
 

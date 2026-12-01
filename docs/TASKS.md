@@ -18,7 +18,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
 - [x] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter — _Payload 3.94.2, Next 16.4.6, React 19.2, pnpm 11, Node 24 LTS; local Postgres 17 via compose_
 - [x] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc` — _pre-commit: lint-staged + gitleaks (if installed); commit-msg: commitlint_
-- [ ] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start
+- [x] **P0-08** Local dev: Docker Compose (Postgres + Meilisearch), `.env.example`, seed script skeleton, README quick-start — _Postgres 17, Meilisearch v1.59; `pnpm services:up`, `pnpm seed`_
 - [ ] **P0-09** Testing setup: Vitest (unit/integration), Playwright (E2E), axe-core
 - [ ] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching
 - [x] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — _repo public (2026-12-01): secret scanning + push protection, private vulnerability reporting, Dependabot alerts/security updates + grouped version updates, CodeQL default setup (extended), read-only Actions token, fork-PR approval, tag ruleset, CoC, labels_
