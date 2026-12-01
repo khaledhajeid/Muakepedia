@@ -11,7 +11,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 ## Phase 0 — Foundations & Tooling
 
 - [x] **P0-00** Confirm with project owner: do Concepts/Terms (MAC/MAT), Dossiers (MAD) and Research Units content already exist? → **No (2026-12-01): deferred to Phase 7; P2b dropped from MVP**
-- [-] **P0-01** Confirm production domain (and staging subdomain) — _deferred by owner; required before P6-03_
+- [-] **P0-01** Confirm production domain (and staging subdomain) — _deferred by owner; required before P6-03. Interim: https://muakepedia.vercel.app_
 - [x] **P0-02** `git init` (branch `main`), `.gitignore`, `CLAUDE.md`, `docs/PLAN.md`, `docs/TASKS.md`
 - [x] **P0-03** Create GitHub repository (`khaledhajeid/Muakepedia`, **public** since 2026-12-01), push `main`
 - [x] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — _rulesets `protect-main` (PR, linear, squash, CodeQL high+, required CI checks, up-to-date branch) + `protect-release-tags`_
@@ -23,7 +23,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-10** 📚 GitHub Actions CI: typecheck → lint → test → build; Playwright on PR; caching — _jobs `checks` + `test` (Postgres service, migrate, migration-drift check, int, build, E2E); SHA-pinned actions; initial migration added_
 - [x] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — _repo public (2026-12-01): secret scanning + push protection, private vulnerability reporting, Dependabot alerts/security updates + grouped version updates, CodeQL default setup (extended), read-only Actions token, fork-PR approval, tag ruleset, CoC, labels_
 - [ ] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed): Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
-- [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
+- [~] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline — _Git integration live (team feelink); `vercel-build` runs `payload migrate`; PAYLOAD_SECRET + NEXT_PUBLIC_SERVER_URL set; waiting on Neon `DATABASE_URL`_
 - [x] **P0-14** **`impeccable init`** — product context captured in `PRODUCT.md` (readers, positioning, constraints, brand commitments); visual world + `DESIGN.md` are created in P0-15 via impeccable new-work
 - [ ] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font`
 - [ ] **P0-16** 🔍 Phase-0 review → 🗜
