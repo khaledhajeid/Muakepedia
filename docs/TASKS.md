@@ -14,7 +14,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [-] **P0-01** Confirm production domain (and staging subdomain) — _deferred by owner; required before P6-03_
 - [x] **P0-02** `git init` (branch `main`), `.gitignore`, `CLAUDE.md`, `docs/PLAN.md`, `docs/TASKS.md`
 - [x] **P0-03** Create GitHub repository (`khaledhajeid/Muakepedia`, **public** since 2026-12-01), push `main`
-- [~] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — _ruleset `protect-main` active; add required status checks after P0-10_
+- [x] **P0-04** GitHub hygiene: branch protection on `main` (PR required, status checks, linear history, no force-push), squash-merge only, auto-delete branches — _rulesets `protect-main` (PR, linear, squash, CodeQL high+, required CI checks, up-to-date branch) + `protect-release-tags`_
 - [x] **P0-05** Repo templates: PR template, issue templates (bug / feature / task), `CODEOWNERS`, `CONTRIBUTING.md` (branching + Conventional Commits)
 - [x] **P0-06** 📚 Scaffold Next.js + Payload 3 (latest stable) with pnpm, TypeScript strict, Postgres adapter — _Payload 3.94.2, Next 16.4.6, React 19.2, pnpm 11, Node 24 LTS; local Postgres 17 via compose_
 - [x] **P0-07** Tooling: ESLint, Prettier, lint-staged + Husky, commitlint (Conventional Commits), EditorConfig, `.nvmrc` — _pre-commit: lint-staged + gitleaks (if installed); commit-msg: commitlint_
@@ -24,7 +24,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [x] **P0-11** Dependabot, CodeQL, secret scanning, `SECURITY.md` — _repo public (2026-12-01): secret scanning + push protection, private vulnerability reporting, Dependabot alerts/security updates + grouped version updates, CodeQL default setup (extended), read-only Actions token, fork-PR approval, tag ruleset, CoC, labels_
 - [ ] **P0-12** Infra accounts & envs (owner already has Vercel + Cloudflare; create others when needed): Vercel project (preview + prod), Neon (prod + staging branch), Cloudflare R2 bucket, Meilisearch Cloud, Resend, Sentry, Cloudflare Turnstile, analytics (Umami/Plausible)
 - [ ] **P0-13** Vercel ↔ GitHub: preview deploy per PR, prod on `main`; migrations step in pipeline
-- [ ] **P0-14** **`impeccable init`** — design context, brand tokens, logos, RTL/Arabic typography direction → `DESIGN.md`
+- [x] **P0-14** **`impeccable init`** — product context captured in `PRODUCT.md` (readers, positioning, constraints, brand commitments); visual world + `DESIGN.md` are created in P0-15 via impeccable new-work
 - [ ] **P0-15** Tailwind v4 + design tokens + RTL-first base (`dir="rtl"`, `lang="ar"`, logical properties), Arabic fonts self-hosted via `next/font`
 - [ ] **P0-16** 🔍 Phase-0 review → 🗜
 
