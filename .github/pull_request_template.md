@@ -1,14 +1,19 @@
 ## Task
+
 <!-- Task ID from docs/TASKS.md, e.g. P1-04 -->
-Closes: 
+
+Closes:
 
 ## What & why
+
 <!-- Short description of the change and the reason for it -->
 
 ## How to test
+
 <!-- Steps a reviewer can follow -->
 
 ## Checklist
+
 - [ ] PR title follows Conventional Commits (`type(scope): summary`) and includes the task ID
 - [ ] `docs/TASKS.md` status updated
 - [ ] Typecheck, lint and tests pass locally

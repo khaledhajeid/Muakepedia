@@ -21,7 +21,8 @@ updates:
       payload:
         patterns: ['payload', '@payloadcms/*']
       next-react:
-        patterns: ['next', 'eslint-config-next', 'react', 'react-dom', '@types/react', '@types/react-dom']
+        patterns:
+          ['next', 'eslint-config-next', 'react', 'react-dom', '@types/react', '@types/react-dom']
       dev-tooling:
         dependency-type: development
         update-types: [minor, patch]

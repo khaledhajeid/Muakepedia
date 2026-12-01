@@ -7,6 +7,7 @@ Please **do not** open public issues, discussions or pull requests for security 
 Report privately through GitHub: **Security → Advisories → [Report a vulnerability](https://github.com/khaledhajeid/Muakepedia/security/advisories/new)**.
 
 Include:
+
 - affected URL / component and version (commit SHA)
 - steps to reproduce or a proof of concept
 - impact as you understand it

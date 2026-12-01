@@ -1,0 +1,11 @@
+pnpm-lock.yaml
+.next/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+src/payload-types.ts
+src/app/(payload)/admin/importMap.js
+src/migrations/*.json
+docs/reference/
+assets/

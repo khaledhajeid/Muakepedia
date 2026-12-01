@@ -1,7 +1,7 @@
 name: Task
 description: A tracked unit of work from docs/TASKS.md
-title: "P?-??: "
-labels: ["task"]
+title: 'P?-??: '
+labels: ['task']
 body:
   - type: input
     id: task-id

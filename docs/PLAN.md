@@ -1,8 +1,9 @@
 # Muakepedia — موسوعة مُواكب عربي العلمية
+
 ## Approved Architecture & Execution Plan
 
 - **Status:** Approved — 2026-12-01
-- **Public name (Arabic):** موسوعة مُواكب عربي العلمية (pronounced *Muwākib*, damma on the meem)
+- **Public name (Arabic):** موسوعة مُواكب عربي العلمية (pronounced _Muwākib_, damma on the meem)
 - **Latin/product name:** **Muakepedia**
 - **Foundational reference:** `docs/reference/classification-methodology.pdf` — «منهجية التصنيف المعرفي وهندسة الشجرة الموسوعية» (Foundational Document No. 3, v0.1)
 - **Article page reference:** https://arabica.dohainstitute.org/pages/biochemical-antagonism.aspx
@@ -12,16 +13,16 @@
 
 ## 1. Approved decisions
 
-| Topic | Decision |
-|---|---|
-| Hosting | **Option A (managed):** Vercel + Neon Postgres + Cloudflare R2 + Meilisearch Cloud + Resend, Cloudflare DNS |
-| Name | **Muakepedia** (Latin); Arabic name above |
-| URL slugs | **Arabic slugs** (e.g. `/مقالة/التضاد-البيوكيميائي`); stable ID route `/a/MAA-000123` redirects to canonical slug |
-| Editor publishing | Editors publish directly **within their permitted subtree** — no second approval |
-| Concepts/Terms (MAC/MAT), Dossiers (MAD), Research Units | **In MVP if the content/data already exists; otherwise post-launch** (to confirm — see TASKS `P0-00`) |
-| UI language | **Arabic only at launch** (codebase kept i18n-ready, no English UI shipped) |
-| Frontend design | **impeccable** skill, starting with `impeccable init` |
-| Commits | **No AI/Claude signature or co-author lines** in commits or PRs |
+| Topic                                                    | Decision                                                                                                          |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Hosting                                                  | **Option A (managed):** Vercel + Neon Postgres + Cloudflare R2 + Meilisearch Cloud + Resend, Cloudflare DNS       |
+| Name                                                     | **Muakepedia** (Latin); Arabic name above                                                                         |
+| URL slugs                                                | **Arabic slugs** (e.g. `/مقالة/التضاد-البيوكيميائي`); stable ID route `/a/MAA-000123` redirects to canonical slug |
+| Editor publishing                                        | Editors publish directly **within their permitted subtree** — no second approval                                  |
+| Concepts/Terms (MAC/MAT), Dossiers (MAD), Research Units | **In MVP if the content/data already exists; otherwise post-launch** (to confirm — see TASKS `P0-00`)             |
+| UI language                                              | **Arabic only at launch** (codebase kept i18n-ready, no English UI shipped)                                       |
+| Frontend design                                          | **impeccable** skill, starting with `impeccable init`                                                             |
+| Commits                                                  | **No AI/Claude signature or co-author lines** in commits or PRs                                                   |
 
 ---
 
@@ -67,8 +68,9 @@
 ## 5. Article page specification
 
 ### 5.1 From the reference (Arabica) — all replicated
+
 1. **Header:** Arabic title + English title in parentheses; category breadcrumb chips (e.g. علوم وتكنولوجيا › الأحياء › النباتات); **author byline with hover bio card**; **meta strip** — digital identifier (DOI), last updated, total reading time.
-2. **Action bar:** **Suggest edit** (modal: name, email, suggestion, auto-captured *selected text*; also "select text then comment"), **Cite** (modal + copy), **Share**.
+2. **Action bar:** **Suggest edit** (modal: name, email, suggestion, auto-captured _selected text_; also "select text then comment"), **Cite** (modal + copy), **Share**.
 3. **Lead figure** (SVG/raster) with caption.
 4. **Infobox** key/value card (name, English name, narrower concept, scientific identifier linked to external authority e.g. MeSH, term coiner + year, scientific field, bulleted applications) — **template-driven per node type**.
 5. **Sticky table of contents** (محتوى الصفحة) with anchors incl. Footnotes & References.
@@ -81,30 +83,32 @@
 12. Full OG/Twitter meta, keywords, description.
 
 ### 5.2 Additions
+
 Reading-progress bar + TOC scroll-spy · font-size/contrast controls · figure numbering + lightbox · **cross-links panel grouped by relation type** · related articles · level & review-status badges · "cite this version" · print/PDF · JSON-LD · discreet classification codes (MAA-000123 · MAK-ELS).
 
 ---
 
 ## 6. Tech stack
 
-| Layer | Choice |
-|---|---|
-| App | **Next.js** (latest stable, App Router, TypeScript strict), SSG/ISR with on-demand revalidation |
+| Layer              | Choice                                                                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App                | **Next.js** (latest stable, App Router, TypeScript strict), SSG/ISR with on-demand revalidation                                                                                                                             |
 | CMS / Admin / Auth | **Payload CMS 3** embedded in the Next.js app at `/admin`: drafts, versions, autosave, scheduled publish, version diff, field/doc-level access control (query constraints), Arabic admin with automatic RTL, Lexical editor |
-| Database | **PostgreSQL** (Neon) via Payload Postgres adapter (Drizzle); materialized path for subtree queries |
-| Rich text | Lexical + custom nodes: footnote, citation-ref, figure, captioned table, math (KaTeX), chem (mhchem), callout, video, gallery, glossary-term link, internal article link |
-| Citations | `citation-js` (CSL-JSON) References collection; DOI/BibTeX import |
-| Search | **Meilisearch Cloud**, synced via Payload hooks; Arabic normalization; facets |
-| UI | Tailwind CSS v4 (logical properties, RTL-first), shadcn/Radix primitives, brand tokens; designed with **impeccable** |
-| Fonts | Arabic text face for long-form + UI face (final via impeccable) |
-| Media | **Cloudflare R2** (`@payloadcms/storage-s3`) + sharp; video via Bunny/Cloudflare Stream or YouTube embeds |
-| Email | **Resend** (transactional + audiences/newsletter double opt-in) |
-| Anti-spam | Cloudflare Turnstile + rate limiting |
-| Package manager | pnpm |
-| Quality | ESLint, Prettier, TypeScript strict, Vitest, Playwright E2E, axe, Lighthouse CI |
-| Ops | GitHub Actions, Vercel preview deploys, Sentry, Umami/Plausible, uptime monitor |
+| Database           | **PostgreSQL** (Neon) via Payload Postgres adapter (Drizzle); materialized path for subtree queries                                                                                                                         |
+| Rich text          | Lexical + custom nodes: footnote, citation-ref, figure, captioned table, math (KaTeX), chem (mhchem), callout, video, gallery, glossary-term link, internal article link                                                    |
+| Citations          | `citation-js` (CSL-JSON) References collection; DOI/BibTeX import                                                                                                                                                           |
+| Search             | **Meilisearch Cloud**, synced via Payload hooks; Arabic normalization; facets                                                                                                                                               |
+| UI                 | Tailwind CSS v4 (logical properties, RTL-first), shadcn/Radix primitives, brand tokens; designed with **impeccable**                                                                                                        |
+| Fonts              | Arabic text face for long-form + UI face (final via impeccable)                                                                                                                                                             |
+| Media              | **Cloudflare R2** (`@payloadcms/storage-s3`) + sharp; video via Bunny/Cloudflare Stream or YouTube embeds                                                                                                                   |
+| Email              | **Resend** (transactional + audiences/newsletter double opt-in)                                                                                                                                                             |
+| Anti-spam          | Cloudflare Turnstile + rate limiting                                                                                                                                                                                        |
+| Package manager    | pnpm                                                                                                                                                                                                                        |
+| Quality            | ESLint, Prettier, TypeScript strict, Vitest, Playwright E2E, axe, Lighthouse CI                                                                                                                                             |
+| Ops                | GitHub Actions, Vercel preview deploys, Sentry, Umami/Plausible, uptime monitor                                                                                                                                             |
 
 ### Brand tokens
+
 ```js
 colors: {
   brand: { DEFAULT: '#5C1D3A', dark: '#421429', light: '#7A284E', soft: '#FBF5F7', border: '#E8D5DD' },
@@ -112,6 +116,7 @@ colors: {
   slateBg: '#F8F9FA'
 }
 ```
+
 Logos: `assets/brand/` (see its README for variants).
 
 ---
@@ -135,17 +140,17 @@ Logos: `assets/brand/` (see its README for variants).
 
 ## 8. Permission matrix
 
-| Action | Super Admin | Editor (scoped) | Reviewer |
-|---|---|---|---|
-| Create / edit / publish articles | all | in own subtrees (publishes directly) | drafts only, in supervisor's scope |
-| Approve reviewer revisions | ✓ | own reviewers | ✗ |
-| Archive articles | ✓ (+ hard delete) | in scope | ✗ |
-| Upload media | ✓ | ✓ | ✓ (pending) |
-| Feature articles | ✓ | in scope | ✗ |
-| Manage users | all | create/deactivate **own reviewers** | ✗ |
-| Tree changes | ✓ (major) | submit proposals | submit proposals |
-| Feedback inbox | all | own scope | ✗ |
-| Site pages / team / policy | ✓ | ✗ | ✗ |
+| Action                           | Super Admin       | Editor (scoped)                      | Reviewer                           |
+| -------------------------------- | ----------------- | ------------------------------------ | ---------------------------------- |
+| Create / edit / publish articles | all               | in own subtrees (publishes directly) | drafts only, in supervisor's scope |
+| Approve reviewer revisions       | ✓                 | own reviewers                        | ✗                                  |
+| Archive articles                 | ✓ (+ hard delete) | in scope                             | ✗                                  |
+| Upload media                     | ✓                 | ✓                                    | ✓ (pending)                        |
+| Feature articles                 | ✓                 | in scope                             | ✗                                  |
+| Manage users                     | all               | create/deactivate **own reviewers**  | ✗                                  |
+| Tree changes                     | ✓ (major)         | submit proposals                     | submit proposals                   |
+| Feedback inbox                   | all               | own scope                            | ✗                                  |
+| Site pages / team / policy       | ✓                 | ✗                                    | ✗                                  |
 
 Knowledge Engineer capability adds minor tree decisions + proposal queue. **All enforced server-side** in Payload access functions.
 
