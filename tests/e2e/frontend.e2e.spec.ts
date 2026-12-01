@@ -1,13 +1,17 @@
-import { test, expect } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-test.describe('Frontend', () => {
-  test('can go on homepage', async ({ page }) => {
-    await page.goto('http://localhost:3000')
+import { expectNoA11yViolations } from '../helpers/a11y'
 
-    await expect(page).toHaveTitle(/Payload Blank Template/)
+test.describe('Public site', () => {
+  test('home page loads', async ({ page }) => {
+    const response = await page.goto('/')
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1').first()).toBeVisible()
+  })
 
-    const heading = page.locator('h1').first()
-
-    await expect(heading).toHaveText('Welcome to your new project.')
+  // Enabled once the real RTL shell lands (P0-15 / P3-01); the template page is not representative.
+  test.fixme('home page has no WCAG 2.2 AA violations', async ({ page }) => {
+    await page.goto('/')
+    await expectNoA11yViolations(page)
   })
 })
