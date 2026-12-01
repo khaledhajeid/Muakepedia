@@ -47,8 +47,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
-    "@playwright/test": "1.63.0",
-    "@testing-library/react": "16.3.0",
+    "@playwright/test": "1.65.1",
+    "@testing-library/react": "16.3.3",
     "@types/node": "^24",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
@@ -61,7 +61,7 @@
     "prettier": "^3.4.2",
     "tsx": "4.23.15",
     "typescript": "5.7.3",
-    "vite-tsconfig-paths": "6.0.5",
+    "vite-tsconfig-paths": "6.1.1",
     "vitest": "4.1.12"
   },
   "engines": {
