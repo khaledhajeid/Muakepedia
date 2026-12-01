@@ -1,0 +1,5 @@
+pnpm exec lint-staged
+# Secret scan of staged changes (optional locally; enforced by GitHub push protection)
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --staged --redact --no-banner
+fi
