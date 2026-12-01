@@ -2,8 +2,8 @@ import { getPayload } from 'payload'
 import config from '../../src/payload.config.js'
 
 export const testUser = {
-  email: 'dev@payloadcms.com',
-  password: 'test',
+  email: 'e2e-admin@example.test',
+  password: process.env.E2E_ADMIN_PASSWORD ?? 'e2e-Local-Only-Pass-1!',
 }
 
 /**
