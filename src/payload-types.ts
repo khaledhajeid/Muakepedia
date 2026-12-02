@@ -123,6 +123,20 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  name?: string | null;
+  role: 'superAdmin' | 'editor' | 'reviewer';
+  /**
+   * المحرر الذي يعتمد تعديلات هذا المراجع.
+   */
+  supervisor?: (number | null) | User;
+  /**
+   * مهندس المعرفة: قرارات الشجرة الصغرى وطابور مقترحات العُقد.
+   */
+  capabilities?: 'knowledgeEngineer'[] | null;
+  /**
+   * الحساب المعطّل لا يستطيع الدخول، ولا تُحذف أعماله.
+   */
+  active?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -241,6 +255,11 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  supervisor?: T;
+  capabilities?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
