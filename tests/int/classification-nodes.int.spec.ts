@@ -231,6 +231,30 @@ describe('ClassificationNodes', () => {
       ).rejects.toThrow('يُؤرشف')
     })
 
+    it('approves a node only under an approved parent, and keeps that true', async () => {
+      // fieldA sits under the approved domainA; fieldB under the proposed domainB.
+      await rejectsOn(
+        payload.update({
+          collection: 'classification-nodes',
+          id: fieldB.id,
+          data: { status: 'approved' },
+          ...as(superAdmin),
+        }),
+        'status',
+      )
+      const domain = await node({ level: 'L1', status: 'approved' })
+      await node({ level: 'L2', parent: domain.id, status: 'approved' })
+      await rejectsOn(
+        payload.update({
+          collection: 'classification-nodes',
+          id: domain.id,
+          data: { status: 'underReview' },
+          ...as(superAdmin),
+        }),
+        'status',
+      )
+    })
+
     it('adds nothing under an archived node', async () => {
       const archived = await node({ level: 'L1', status: 'archived' })
       await rejectsOn(node({ level: 'L2', parent: archived.id }), 'parent')

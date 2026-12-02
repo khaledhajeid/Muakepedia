@@ -140,6 +140,11 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
     fail(req, field, errors[issue])
   }
 
+  // The public tree is closed upwards: an approved node never hangs under an unapproved one.
+  if (status === 'approved' && parent && parent.status !== 'approved') {
+    fail(req, 'status', errors.approveUnderUnapproved)
+  }
+
   if (prev) {
     const moved = parentId !== relationId(prev.parent)
     if (moved && parent && (parent.id === prev.id || inSubtree(parent.path, prev.id))) {
@@ -153,6 +158,12 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
         and: [descendantsWhere(prev), { status: { not_equals: 'archived' } }],
       })
       if (live) fail(req, 'status', errors.archiveWithChildren)
+    }
+    if (status !== 'approved' && status !== 'archived' && prev.status === 'approved') {
+      const approved = await countWhere(req, {
+        and: [descendantsWhere(prev), { status: { equals: 'approved' } }],
+      })
+      if (approved) fail(req, 'status', errors.unapproveWithApproved)
     }
   }
 
