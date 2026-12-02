@@ -30,7 +30,8 @@ import type { User } from '@/payload-types'
  *   reviewers rather than delete them.
  * - A reviewer sees and edits only their own account.
  * Role, capabilities and supervisor change only through a Super Admin.
- * `scopeNodes` arrives with ClassificationNodes (P1-05).
+ * An editor's `scopeNodes` are the subtrees they work in (src/access/scope.ts); only a
+ * Super Admin assigns them, and only editors have them.
  */
 
 const capabilityLabels: Record<Capability, string> = {
@@ -107,7 +108,7 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
 
     const creator = activeUser(req.user)
     if (creator?.role === 'editor') {
-      return { ...data, role: 'reviewer', supervisor: creator.id, capabilities: [] }
+      return { ...data, role: 'reviewer', supervisor: creator.id, capabilities: [], scopeNodes: [] }
     }
   }
 
@@ -136,9 +137,15 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
     }
   }
 
-  // Only reviewers have a supervisor.
+  // Only reviewers have a supervisor, and only editors have scope nodes.
   const role = data.role ?? originalDoc?.role
-  if (role && role !== 'reviewer' && isSuperAdmin(req.user)) return { ...data, supervisor: null }
+  if (role && isSuperAdmin(req.user)) {
+    return {
+      ...data,
+      ...(role !== 'reviewer' && { supervisor: null }),
+      ...(role !== 'editor' && { scopeNodes: [] }),
+    }
+  }
   return data
 }
 
@@ -247,6 +254,21 @@ export const Users: CollectionConfig = {
       },
       validate: (value: unknown, { siblingData }: { siblingData: Partial<User> }) =>
         siblingData?.role === 'reviewer' && !value ? 'يجب تحديد محرر مشرف للمراجع.' : true,
+    },
+    {
+      name: 'scopeNodes',
+      label: 'نطاق التحرير',
+      type: 'relationship',
+      relationTo: 'classification-nodes',
+      hasMany: true,
+      filterOptions: { status: { not_equals: 'archived' } },
+      access: { create: superAdminField, update: superAdminField },
+      admin: {
+        position: 'sidebar',
+        allowCreate: false,
+        condition: (_, siblingData) => siblingData?.role === 'editor',
+        description: 'فروع الشجرة التي ينشر فيها المحرر. يعمل مراجعوه في النطاق نفسه.',
+      },
     },
     {
       name: 'capabilities',

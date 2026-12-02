@@ -1,0 +1,430 @@
+import type {
+  Access,
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionBeforeDeleteHook,
+  CollectionConfig,
+  FieldAccess,
+  PayloadRequest,
+  Where,
+} from 'payload'
+import { APIError, ValidationError } from 'payload'
+import { totpAccess } from 'payload-totp'
+
+import { can, type MatrixUser } from '@/access/matrix'
+import { activeUser, relationId } from '@/access/roles'
+import { childPath, inSubtree, toNodePath } from '@/access/scope'
+import { ar } from '@/i18n/ar'
+import { normalizeArabic } from '@/lib/arabicNormalize'
+import type { ClassificationNode } from '@/payload-types'
+import {
+  ACTIVATIONS,
+  LEVELS,
+  MINOR_LEVELS,
+  NODE_CODE,
+  normalizeCode,
+  placementIssues,
+  RELATION_TYPES,
+  STATUSES,
+  type Level,
+} from '@/tree/rules'
+
+/*
+ * The scientific axis of the classification tree (docs/PLAN.md §2, §7; methodology PDF
+ * §4, §9, §10, §12). One document per node, carrying the full classification card.
+ *
+ * Permissions (PLAN §8, Table 19): structural changes are major and belong to the Super
+ * Admin (creating L1–L3, moving, re-levelling, deleting); a knowledge engineer makes
+ * minor changes, i.e. creates and edits L4/L5 nodes. Editors and reviewers read the tree
+ * and submit proposals (NodeProposals, later). The public sees approved nodes, and
+ * archived ones so their codes can redirect.
+ *
+ * `path` is the materialized ancestor-or-self path (`/3/17/42/`) the scope library
+ * (src/access/scope.ts) filters on. It is derived here and never accepted from input.
+ */
+
+const slug = 'classification-nodes' as const
+const t = ar.tree
+const errors = t.errors
+
+const options = <K extends string>(values: readonly K[], labels: Record<K, string>) =>
+  values.map((value) => ({ value, label: labels[value] }))
+
+const PUBLIC: Where = { status: { in: ['approved', 'archived'] } }
+
+/** Verified staff see every node; anyone else (including a session owing a 2FA code) the public tree. */
+const readNodes: Access = async (args) => {
+  if (!activeUser(args.req.user)) return PUBLIC
+  return (await totpAccess(() => true)(args)) === true ? true : PUBLIC
+}
+
+const matrixUser = (req: PayloadRequest) => activeUser(req.user) as MatrixUser | null
+const ALL = { scope: { all: true } } as const
+const major = (req: PayloadRequest) => can(matrixUser(req), 'tree.major', ALL)
+const minor = (req: PayloadRequest) => can(matrixUser(req), 'tree.minor', ALL)
+
+const createNodes: Access = ({ req, data }) =>
+  major(req) ||
+  (minor(req) && MINOR_LEVELS.includes((data as Partial<ClassificationNode>)?.level as Level))
+
+const updateNodes: Access = ({ req }) => {
+  if (major(req)) return true
+  return minor(req) ? { level: { in: [...MINOR_LEVELS] } } : false
+}
+
+const majorOnly: Access = ({ req }) => major(req)
+const majorField: FieldAccess = ({ req }) => major(req)
+const never: FieldAccess = () => false
+
+const fail = (req: PayloadRequest, path: string, message: string): never => {
+  throw new ValidationError({ collection: slug, errors: [{ path, message }], req })
+}
+
+type Parent = Pick<ClassificationNode, 'id' | 'level' | 'status' | 'path'>
+
+async function loadParent(req: PayloadRequest, id: number | null): Promise<Parent | null> {
+  if (id == null) return null
+  try {
+    return (await req.payload.findByID({
+      collection: slug,
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })) as Parent
+  } catch {
+    return null
+  }
+}
+
+const countWhere = async (req: PayloadRequest, where: Where) =>
+  (await req.payload.count({ collection: slug, where, overrideAccess: true, req })).totalDocs
+
+/** Other nodes inside this node's subtree (its descendants). */
+const descendantsWhere = (node: Pick<ClassificationNode, 'id'>): Where => ({
+  and: [{ path: { contains: `/${node.id}/` } }, { id: { not_equals: node.id } }],
+})
+
+const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  const prev = operation === 'update' ? originalDoc : undefined
+
+  // §9.2: a code is fixed at creation and never reused.
+  if (prev) {
+    if (data.code !== undefined && data.code !== prev.code) fail(req, 'code', errors.codeImmutable)
+  } else if (await countWhere(req, { code: { equals: data.code } })) {
+    fail(req, 'code', errors.codeTaken)
+  }
+  const code = prev?.code ?? data.code
+
+  // Effective card after this change (partial updates keep what is stored).
+  const level = (data.level ?? prev?.level) as Level
+  const parentId = relationId('parent' in data ? data.parent : prev?.parent)
+  const relationType =
+    'parentRelationType' in data ? data.parentRelationType : prev?.parentRelationType
+  const status = data.status ?? prev?.status
+  const nameAr = data.nameAr ?? prev?.nameAr ?? ''
+  const synonyms = data.synonymsAr ?? prev?.synonymsAr ?? []
+
+  // §4.1–4.2: graded hierarchy under a typed relation.
+  const parent = await loadParent(req, parentId)
+  for (const { field, issue } of placementIssues(
+    level,
+    parentId == null ? null : parent,
+    relationType,
+  )) {
+    fail(req, field, errors[issue])
+  }
+
+  if (prev) {
+    const moved = parentId !== relationId(prev.parent)
+    if (moved && parent && (parent.id === prev.id || inSubtree(parent.path, prev.id))) {
+      fail(req, 'parent', errors.cycle)
+    }
+    if (level !== prev.level && (await countWhere(req, descendantsWhere(prev)))) {
+      fail(req, 'level', errors.levelWithChildren)
+    }
+    if (status === 'archived' && prev.status !== 'archived') {
+      const live = await countWhere(req, {
+        and: [descendantsWhere(prev), { status: { not_equals: 'archived' } }],
+      })
+      if (live) fail(req, 'status', errors.archiveWithChildren)
+    }
+  }
+
+  // §12.4 / rule 3: one entry per concept; alternate names are synonyms, not entries.
+  const nameKey = normalizeArabic(nameAr)
+  const synonymsAr = synonyms.map((s) => ({ ...s, key: normalizeArabic(s.name ?? '') }))
+  const keys = [...new Set([nameKey, ...synonymsAr.map((s) => s.key)].filter(Boolean))]
+  const clash = await countWhere(req, {
+    and: [
+      { or: [{ nameKey: { in: keys } }, { 'synonymsAr.key': { in: keys } }] },
+      ...(prev ? [{ id: { not_equals: prev.id } }] : []),
+    ],
+  })
+  if (clash) fail(req, 'nameAr', errors.nameTaken)
+
+  return {
+    ...data,
+    nameKey,
+    synonymsAr,
+    label: `${code} — ${nameAr}`,
+    // On create the id is not known yet; `setPath` below fills it in.
+    ...(prev && { path: parent ? childPath(parent.path!, prev.id) : toNodePath([prev.id]) }),
+  }
+}
+
+/** Writes the new node's path, and rewrites the subtree's paths after a move. */
+const setPath: CollectionAfterChangeHook<ClassificationNode> = async ({
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const write = (id: number, path: string) =>
+    req.payload.db.updateOne({ collection: slug, id, data: { path }, req })
+
+  if (operation === 'create') {
+    const parent = await loadParent(req, relationId(doc.parent))
+    const path = parent ? childPath(parent.path!, doc.id) : toNodePath([doc.id])
+    await write(doc.id, path)
+    return { ...doc, path }
+  }
+
+  const before = previousDoc?.path
+  if (before && doc.path && before !== doc.path) {
+    const { docs } = await req.payload.find({
+      collection: slug,
+      where: descendantsWhere(doc),
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    for (const d of docs) {
+      if (d.path?.startsWith(before)) await write(d.id, doc.path + d.path.slice(before.length))
+    }
+  }
+  return doc
+}
+
+/** §12.4: a node with branches is archived, never deleted. */
+const keepNodesWithChildren: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  if (await countWhere(req, descendantsWhere({ id: Number(id) }))) {
+    throw new APIError(errors.deleteWithChildren, 400, null, true)
+  }
+}
+
+export const ClassificationNodes: CollectionConfig = {
+  slug,
+  labels: { singular: 'مدخل تصنيفي', plural: 'شجرة التصنيف' },
+  admin: {
+    useAsTitle: 'label',
+    defaultColumns: ['code', 'nameAr', 'level', 'parent', 'status', 'activation'],
+    listSearchableFields: ['code', 'nameAr', 'nameEn', 'label'],
+    description: 'المداخل التصنيفية للمحور العلمي: مجال › حقل › علم › فرع › موضوع.',
+  },
+  defaultSort: 'code',
+  access: {
+    read: readNodes,
+    create: createNodes,
+    update: updateNodes,
+    delete: majorOnly,
+  },
+  // Anonymous visitors read the public tree; `readNodes` applies the 2FA check to staff itself.
+  custom: { totp: { disableAccessWrapper: { read: true } } },
+  hooks: {
+    beforeChange: [enforceTreeRules],
+    afterChange: [setPath],
+    beforeDelete: [keepNodesWithChildren],
+  },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'البطاقة',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'nameAr', label: 'الاسم العربي المعتمد', type: 'text', required: true },
+                { name: 'nameEn', label: 'الاسم الإنجليزي', type: 'text', required: true },
+              ],
+            },
+            {
+              name: 'synonymsAr',
+              label: 'الأسماء البديلة والمرادفات',
+              labels: { singular: 'مرادف', plural: 'مرادفات' },
+              type: 'array',
+              fields: [
+                { name: 'name', label: 'الاسم', type: 'text', required: true },
+                { name: 'key', type: 'text', index: true, admin: { hidden: true } },
+              ],
+            },
+            {
+              name: 'alternatesEn',
+              label: 'البدائل الإنجليزية الموثّقة',
+              labels: { singular: 'بديل', plural: 'بدائل' },
+              type: 'array',
+              fields: [{ name: 'name', label: 'الاسم', type: 'text', required: true }],
+            },
+            {
+              name: 'definition',
+              label: 'التعريف العلمي',
+              type: 'textarea',
+              admin: { description: 'تعريف محرَّر يستند إلى مصدر.' },
+            },
+            { name: 'definitionSource', label: 'مصدر التعريف', type: 'text' },
+          ],
+        },
+        {
+          label: 'الحدود',
+          fields: [
+            { name: 'scope', label: 'النطاق', type: 'textarea' },
+            {
+              name: 'includes',
+              label: 'ما يدخل ضمنه',
+              labels: { singular: 'بند', plural: 'بنود' },
+              type: 'array',
+              fields: [{ name: 'item', label: 'البند', type: 'text', required: true }],
+            },
+            {
+              name: 'excludes',
+              label: 'ما لا يدخل ضمنه',
+              labels: { singular: 'بند', plural: 'بنود' },
+              type: 'array',
+              fields: [{ name: 'item', label: 'البند', type: 'text', required: true }],
+            },
+          ],
+        },
+        {
+          label: 'التوثيق',
+          fields: [
+            {
+              name: 'justification',
+              label: 'مسوّغ الموضع',
+              type: 'textarea',
+              admin: { description: 'سبب اختيار الموضع الرئيس، والبدائل المستبعدة.' },
+            },
+            {
+              name: 'sources',
+              label: 'المصادر التصنيفية',
+              labels: { singular: 'مصدر', plural: 'مصادر' },
+              type: 'array',
+              fields: [{ name: 'citation', label: 'المصدر', type: 'textarea', required: true }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'code',
+      label: 'الرمز',
+      type: 'text',
+      required: true,
+      unique: true,
+      access: { update: never },
+      admin: { position: 'sidebar', description: 'MAK- وثلاثة أحرف لاتينية. ثابت لا يتغير.' },
+      hooks: { beforeValidate: [({ value }) => normalizeCode(value)] },
+      validate: (value: unknown) =>
+        typeof value === 'string' && NODE_CODE.test(value) ? true : errors.codeFormat,
+    },
+    {
+      name: 'level',
+      label: 'نوع المدخل والمستوى',
+      type: 'select',
+      required: true,
+      options: options(LEVELS, t.levels),
+      access: { update: majorField },
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'parent',
+      label: 'الأب الرئيس',
+      type: 'relationship',
+      relationTo: slug,
+      access: { update: majorField },
+      // Offer only live nodes exactly one level up.
+      filterOptions: ({ data, id }) => {
+        const above = LEVELS[LEVELS.indexOf(data?.level) - 1]
+        const and: Where[] = [{ status: { not_equals: 'archived' } }]
+        if (above) and.push({ level: { equals: above } })
+        if (id) and.push({ id: { not_equals: id } })
+        return { and }
+      },
+      admin: {
+        position: 'sidebar',
+        allowCreate: false,
+        condition: (data) => Boolean(data?.level) && data.level !== 'L1',
+      },
+    },
+    {
+      name: 'parentRelationType',
+      label: 'نوع العلاقة بالأب',
+      type: 'select',
+      options: options(RELATION_TYPES, t.relationTypes),
+      access: { update: majorField },
+      admin: {
+        position: 'sidebar',
+        condition: (data) => Boolean(data?.level) && data.level !== 'L1',
+      },
+    },
+    {
+      name: 'status',
+      label: 'الحالة',
+      type: 'select',
+      required: true,
+      defaultValue: 'proposed',
+      options: options(STATUSES, t.statuses),
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'activation',
+      label: 'التفعيل',
+      type: 'select',
+      required: true,
+      defaultValue: 'listed',
+      options: options(ACTIVATIONS, t.activations),
+      admin: {
+        position: 'sidebar',
+        description: 'المفعّل يُنشر له محتوى الآن؛ المُدرج محجوز في الشجرة لما بعد.',
+      },
+    },
+    {
+      name: 'treeVersion',
+      label: 'إصدار الشجرة',
+      type: 'text',
+      required: true,
+      defaultValue: '0.1',
+      admin: { position: 'sidebar' },
+      validate: (value: unknown) =>
+        typeof value === 'string' && /^\d+\.\d+$/.test(value) ? true : 'مثال: 0.1',
+    },
+    // Derived fields: computed by the hooks above, never accepted from input.
+    {
+      name: 'path',
+      type: 'text',
+      index: true,
+      access: { create: never, update: never },
+      admin: { hidden: true },
+    },
+    {
+      name: 'label',
+      type: 'text',
+      access: { create: never, update: never },
+      admin: { hidden: true },
+    },
+    {
+      name: 'nameKey',
+      type: 'text',
+      unique: true,
+      access: { create: never, update: never },
+      admin: { hidden: true },
+    },
+  ],
+}
