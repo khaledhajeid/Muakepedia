@@ -31,10 +31,10 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 ## Phase 1 — Data Model & Admin Core
 
 - [x] **P1-01** 📚 Payload config: Arabic admin i18n (RTL), admin branding (logo, colors), localization off (Arabic-only, i18n-ready structure) — _`supportedLanguages: { ar }` (RTL automatic), brand Logo/Icon graphics, Noto Sans Arabic via provider, charcoal-tinted neutrals + maroon primary in `custom.scss`, Arabic collection labels, admin strings in `src/i18n/ar.ts`_
-- [ ] **P1-02** `Users` collection: roles (superAdmin / editor / reviewer), `scopeNodes[]`, `supervisor`, capabilities (`knowledgeEngineer`), active flag
+- [x] **P1-02** `Users` collection: roles (superAdmin / editor / reviewer), `scopeNodes[]`, `supervisor`, capabilities (`knowledgeEngineer`), active flag — _roles, supervisor, capabilities, active + name; server-side access matrix (`src/access/roles.ts`, integration-tested); editor-created accounts forced to own reviewers; deactivated accounts blocked at login and on every request; last active Super Admin protected; first user forced to Super Admin; migration promotes pre-existing accounts. **`scopeNodes[]` moves to P1-05** (needs ClassificationNodes)_
 - [ ] **P1-03** 📚 Admin 2FA (TOTP) + strong password policy + login rate-limit + session settings
 - [ ] **P1-04** Access-control library: `isSuperAdmin`, `inEditorScope(node)`, `reviewerOfEditor`, subtree check via materialized path — unit-tested matrix
-- [ ] **P1-05** `ClassificationNodes` collection (full card fields, immutable `code`, level L1–L5, parent + relation type, path, status, activation) + validation of PDF rules (code format, no duplicates, level consistency)
+- [ ] **P1-05** (+ `Users.scopeNodes[]` relationship, deferred from P1-02) `ClassificationNodes` collection (full card fields, immutable `code`, level L1–L5, parent + relation type, path, status, activation) + validation of PDF rules (code format, no duplicates, level consistency)
 - [ ] **P1-06** `NodeRelations` collection (6 relation types) + integrity rules
 - [ ] **P1-07** `NodeChangeLog` + `TreeReleases`
 - [ ] **P1-08** Seed **tree v0.1 from PDF**: 7 domains, 23 fields, relations table 13, statuses/activation

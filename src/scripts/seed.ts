@@ -30,12 +30,19 @@ async function seed(): Promise<void> {
   if (existing.totalDocs === 0) {
     await payload.create({
       collection: 'users',
-      data: { email, password },
+      data: { email, password, role: 'superAdmin' },
       overrideAccess: true,
     })
     payload.logger.info(`Seed: created admin user ${email}`)
   } else {
-    payload.logger.info(`Seed: admin user ${email} already exists`)
+    // Databases synced by dev-mode push (not migrations) give old rows the default role.
+    await payload.update({
+      collection: 'users',
+      id: existing.docs[0].id,
+      data: { role: 'superAdmin', active: true },
+      overrideAccess: true,
+    })
+    payload.logger.info(`Seed: admin user ${email} already exists (ensured Super Admin)`)
   }
 
   payload.logger.info('Seed complete.')

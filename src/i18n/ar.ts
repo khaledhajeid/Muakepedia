@@ -33,7 +33,7 @@ export const ar = {
   },
   admin: {
     shortName: 'موسوعة مُواكب',
-    titleSuffix: ' — لوحة تحرير موسوعة مُواكب',
+    titleSuffix: '— لوحة تحرير موسوعة مُواكب',
     description: 'لوحة التحرير لموسوعة مُواكب عربي العلمية.',
     panelName: 'لوحة التحرير',
   },
