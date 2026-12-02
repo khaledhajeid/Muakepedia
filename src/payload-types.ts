@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    'classification-nodes': ClassificationNode;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -79,6 +80,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -133,6 +135,10 @@ export interface User {
    */
   supervisor?: (number | null) | User;
   /**
+   * فروع الشجرة التي ينشر فيها المحرر. يعمل مراجعوه في النطاق نفسه.
+   */
+  scopeNodes?: (number | ClassificationNode)[] | null;
+  /**
    * مهندس المعرفة: قرارات الشجرة الصغرى وطابور مقترحات العُقد.
    */
   capabilities?: 'knowledgeEngineer'[] | null;
@@ -160,6 +166,76 @@ export interface User {
       }[]
     | null;
   collection: 'users';
+}
+/**
+ * المداخل التصنيفية للمحور العلمي: مجال › حقل › علم › فرع › موضوع.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classification-nodes".
+ */
+export interface ClassificationNode {
+  id: number;
+  nameAr: string;
+  nameEn: string;
+  synonymsAr?:
+    | {
+        name: string;
+        key?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  alternatesEn?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * تعريف محرَّر يستند إلى مصدر.
+   */
+  definition?: string | null;
+  definitionSource?: string | null;
+  scope?: string | null;
+  includes?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  excludes?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * سبب اختيار الموضع الرئيس، والبدائل المستبعدة.
+   */
+  justification?: string | null;
+  sources?:
+    | {
+        citation: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * MAK- وثلاثة أحرف لاتينية. ثابت لا يتغير.
+   */
+  code: string;
+  level: 'L1' | 'L2' | 'L3' | 'L4' | 'L5';
+  parent?: (number | null) | ClassificationNode;
+  parentRelationType?: ('genusSpecies' | 'wholePart' | 'instance') | null;
+  status: 'proposed' | 'underReview' | 'approved' | 'archived';
+  /**
+   * المفعّل يُنشر له محتوى الآن؛ المُدرج محجوز في الشجرة لما بعد.
+   */
+  activation: 'active' | 'listed';
+  treeVersion: string;
+  path?: string | null;
+  label?: string | null;
+  nameKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -220,6 +296,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'classification-nodes';
+        value: number | ClassificationNode;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -272,6 +352,7 @@ export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
   supervisor?: T;
+  scopeNodes?: T;
   capabilities?: T;
   active?: T;
   totpSecret?: T;
@@ -311,6 +392,61 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classification-nodes_select".
+ */
+export interface ClassificationNodesSelect<T extends boolean = true> {
+  nameAr?: T;
+  nameEn?: T;
+  synonymsAr?:
+    | T
+    | {
+        name?: T;
+        key?: T;
+        id?: T;
+      };
+  alternatesEn?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  definition?: T;
+  definitionSource?: T;
+  scope?: T;
+  includes?:
+    | T
+    | {
+        item?: T;
+        id?: T;
+      };
+  excludes?:
+    | T
+    | {
+        item?: T;
+        id?: T;
+      };
+  justification?: T;
+  sources?:
+    | T
+    | {
+        citation?: T;
+        id?: T;
+      };
+  code?: T;
+  level?: T;
+  parent?: T;
+  parentRelationType?: T;
+  status?: T;
+  activation?: T;
+  treeVersion?: T;
+  path?: T;
+  label?: T;
+  nameKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

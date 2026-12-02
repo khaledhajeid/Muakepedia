@@ -9,6 +9,7 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { ClassificationNodes } from './collections/ClassificationNodes'
 import { ar as strings } from './i18n/ar'
 
 const filename = fileURLToPath(import.meta.url)
@@ -38,7 +39,7 @@ export default buildConfig({
     supportedLanguages: { ar },
     fallbackLanguage: 'ar',
   },
-  collections: [Users, Media],
+  collections: [Users, Media, ClassificationNodes],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
