@@ -18,6 +18,8 @@ import {
   type Capability,
   type Role,
 } from '@/access/roles'
+import { checkPassword } from '@/auth/passwordPolicy'
+import { resetTotpEndpoint } from '@/auth/resetTotp'
 import type { User } from '@/payload-types'
 
 /*
@@ -160,7 +162,20 @@ export const Users: CollectionConfig = {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'active'],
   },
-  auth: true,
+  auth: {
+    // Payload's per-account lockout; payload-totp applies the same limit to 2FA codes.
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000,
+    // Revocable server-side sessions (Payload default), four hours; the admin
+    // refreshes the token while someone is active, so editing sessions don't drop.
+    useSessions: true,
+    tokenExpiration: 4 * 60 * 60,
+    cookies: {
+      sameSite: 'Lax',
+      secure: process.env.NODE_ENV === 'production',
+    },
+  },
+  endpoints: [resetTotpEndpoint],
   access: {
     admin: ({ req: { user } }) => Boolean(activeUser(user)),
     create: ({ req: { user } }) => hasRole(user, 'superAdmin', 'editor'),
@@ -187,7 +202,21 @@ export const Users: CollectionConfig = {
     beforeDelete: [keepLastSuperAdmin],
   },
   fields: [
-    // Email and password come from `auth: true`.
+    // Email comes from `auth`. Overriding `password` adds the staff policy; Payload runs
+    // this validation on create, update and reset-password alike (collection hooks never
+    // see the new password on reset, so a hook could not enforce it there).
+    {
+      name: 'password',
+      label: 'كلمة المرور',
+      type: 'text',
+      hidden: true,
+      // Never a column: Payload hashes the value into `hash`/`salt` and drops it.
+      virtual: true,
+      validate: (value: unknown, { data }: { data: Partial<User> }) => {
+        if (typeof value !== 'string' || value === '') return true
+        return checkPassword(value, data?.email) ?? true
+      },
+    },
     {
       name: 'name',
       label: 'الاسم',
@@ -240,6 +269,14 @@ export const Users: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'الحساب المعطّل لا يستطيع الدخول، ولا تُحذف أعماله.',
+      },
+    },
+    {
+      name: 'totpReset',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/ResetTotpButton#ResetTotpButton' },
       },
     },
   ],

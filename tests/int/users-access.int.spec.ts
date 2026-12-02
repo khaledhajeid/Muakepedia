@@ -1,6 +1,7 @@
-import { getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { resetTotpEndpoint } from '@/auth/resetTotp'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
@@ -20,7 +21,14 @@ let editorB: User
 let reviewerA: User
 let reviewerB: User
 
-const as = (user: User) => ({ user, overrideAccess: false as const })
+/** Acts as `user` in a session that has passed 2FA, as payload-totp's strategy marks it. */
+const verified = (user: User) => ({ ...user, _strategy: 'totp' }) as User
+const as = (user: User) => ({ user: verified(user), overrideAccess: false as const })
+/** The same user before entering a 2FA code (password-only session). */
+const unverified = (user: User) => ({
+  user: { ...user, _strategy: 'local-jwt' } as User,
+  overrideAccess: false as const,
+})
 
 async function seed(name: string, data: Partial<User>): Promise<User> {
   return payload.create({
@@ -217,5 +225,90 @@ describe('Users access', () => {
         ...as(superAdmin),
       }),
     ).rejects.toThrow('آخر مدير عام')
+  })
+
+  describe('two-factor enforcement', () => {
+    it('a password-only session without 2FA set up is refused everything but its own account', async () => {
+      await expect(
+        payload.find({ collection: 'users', ...unverified(superAdmin) }).then((r) => r.totalDocs),
+      ).resolves.toBe(1)
+      await expect(
+        payload.create({
+          collection: 'users',
+          data: { email: email('pre2fa'), password: PASSWORD, role: 'editor' },
+          ...unverified(superAdmin),
+        }),
+      ).rejects.toThrow()
+    })
+
+    it('an enrolled account is refused until this session enters a code', async () => {
+      const enrolled = await payload.update({
+        collection: 'users',
+        id: editorB.id,
+        data: { totpSecret: 'JBSWY3DPEHPK3PXP' },
+        overrideAccess: true,
+      })
+      const asSeenByAuth = await payload.findByID({
+        collection: 'users',
+        id: enrolled.id,
+        overrideAccess: true,
+      })
+      expect(asSeenByAuth.hasTotp).toBe(true)
+      await expect(
+        payload.find({ collection: 'users', ...unverified(asSeenByAuth) }),
+      ).rejects.toThrow()
+      const { totalDocs } = await payload.find({ collection: 'users', ...as(asSeenByAuth) })
+      expect(totalDocs).toBeGreaterThan(0)
+    })
+
+    it('a super admin can reset another account’s 2FA; nobody else can', async () => {
+      const call = async (actor: User, targetId: number) => {
+        const req = await createLocalReq({ user: actor }, payload)
+        req.routeParams = { id: String(targetId) }
+        return resetTotpEndpoint.handler(req)
+      }
+      expect((await call(verified(editorA), editorB.id)).status).toBe(403)
+      expect(
+        (await call({ ...superAdmin, _strategy: 'local-jwt' } as User, editorB.id)).status,
+      ).toBe(403)
+      expect((await call(verified(superAdmin), superAdmin.id)).status).toBe(400)
+      expect((await call(verified(superAdmin), editorB.id)).status).toBe(200)
+
+      const after = await payload.findByID({
+        collection: 'users',
+        id: editorB.id,
+        overrideAccess: true,
+      })
+      expect(after.hasTotp).toBe(false)
+    })
+  })
+
+  describe('password policy', () => {
+    it('rejects a weak password on create', async () => {
+      await expect(
+        payload.create({
+          collection: 'users',
+          data: { email: email('weak'), password: 'short-1', role: 'editor' },
+          ...as(superAdmin),
+        }),
+      ).rejects.toMatchObject({
+        data: { errors: [expect.objectContaining({ message: expect.stringContaining('12') })] },
+      })
+    })
+
+    it('rejects a weak password on reset as well', async () => {
+      const token = await payload.forgotPassword({
+        collection: 'users',
+        data: { email: email('editor-a') },
+        disableEmail: true,
+      })
+      await expect(
+        payload.resetPassword({
+          collection: 'users',
+          data: { token: String(token), password: 'password1234' },
+          overrideAccess: true,
+        }),
+      ).rejects.toThrow()
+    })
   })
 })
