@@ -4,6 +4,9 @@ import config from '../../src/payload.config.js'
 export const testUser = {
   email: 'e2e-admin@example.test',
   password: process.env.E2E_ADMIN_PASSWORD ?? 'e2e-Local-Only-Pass-1!',
+  // Test-only authenticator secret (base32), so E2E can pass the 2FA step. Never used for
+  // a real account: the user exists only in local/CI test databases.
+  totpSecret: 'KRSXG5CTMVRXEZLUKN2XAZLSKNSWG4TF', // gitleaks:allow — fixture for a throwaway test account
 }
 
 /**
@@ -26,6 +29,7 @@ export async function seedTestUser(): Promise<void> {
   await payload.create({
     collection: 'users',
     data: { ...testUser, role: 'superAdmin' },
+    overrideAccess: true,
   })
 }
 

@@ -4,6 +4,7 @@ import { ar } from '@payloadcms/translations/languages/ar'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
+import { payloadTotp } from 'payload-totp'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users'
@@ -49,5 +50,13 @@ export default buildConfig({
     },
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    // Must stay last: it wraps the access of every collection added before it.
+    payloadTotp({
+      collection: 'users',
+      forceSetup: true,
+      totp: { issuer: 'Muakepedia' },
+      forceWhiteBackgroundOnQrCode: true,
+    }),
+  ],
 })

@@ -23,4 +23,6 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: true,
+  // Public files: keep anonymous reads outside payload-totp's 2FA access wrapper.
+  custom: { totp: { disableAccessWrapper: { read: true } } },
 }
