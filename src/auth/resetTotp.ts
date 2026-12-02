@@ -1,4 +1,4 @@
-import type { Endpoint } from 'payload'
+import { NotFound, type Endpoint } from 'payload'
 import { totpAccess } from 'payload-totp'
 
 import { isSuperAdmin } from '@/access/roles'
@@ -31,8 +31,11 @@ export const resetTotpEndpoint: Endpoint = {
         overrideAccess: true,
         req,
       })
-    } catch {
-      return Response.json({ message: req.t('error:notFound') }, { status: 404 })
+    } catch (err) {
+      if (err instanceof NotFound) {
+        return Response.json({ message: req.t('error:notFound') }, { status: 404 })
+      }
+      throw err
     }
     return Response.json({ ok: true })
   },
