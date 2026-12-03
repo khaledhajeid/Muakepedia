@@ -120,3 +120,12 @@ html[data-theme='dark'] .mk-admin-logo__name {
   font-size: 0.9375rem;
   color: var(--theme-elevation-500);
 }
+
+/*
+ * Identifiers and links are Latin left-to-right strings: in the RTL admin they would show
+ * reordered (10.1038/x reads as x/10.1038). Kept aligned with the form's start edge.
+ */
+input:is(#field-doi, #field-isbn, #field-issn, #field-url, #field-orcid, #field-email) {
+  direction: ltr;
+  text-align: right;
+}

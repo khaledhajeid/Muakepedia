@@ -10,6 +10,7 @@ import sharp from 'sharp'
 
 import { Authors } from './collections/Authors'
 import { Users } from './collections/Users'
+import { References } from './collections/References'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { NodeChanges } from './collections/NodeChanges'
@@ -49,6 +50,7 @@ export default buildConfig({
     Users,
     Authors,
     Media,
+    References,
     ClassificationNodes,
     NodeRelations,
     NodeChanges,
