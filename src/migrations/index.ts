@@ -6,6 +6,7 @@ import * as migration_20261203_102911_p1_06_node_relations from './20261203_1029
 import * as migration_20261203_181452_p1_07_changelog_releases from './20261203_181452_p1_07_changelog_releases';
 import * as migration_20261203_194501_p1_09_authors from './20261203_194501_p1_09_authors';
 import * as migration_20261203_222146_p1_10_media from './20261203_222146_p1_10_media';
+import * as migration_20261203_231554_p1_11_references from './20261203_231554_p1_11_references';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261203_222146_p1_10_media.up,
     down: migration_20261203_222146_p1_10_media.down,
-    name: '20261203_222146_p1_10_media'
+    name: '20261203_222146_p1_10_media',
+  },
+  {
+    up: migration_20261203_231554_p1_11_references.up,
+    down: migration_20261203_231554_p1_11_references.down,
+    name: '20261203_231554_p1_11_references'
   },
 ];

@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     authors: Author;
     media: Media;
+    references: Reference;
     'classification-nodes': ClassificationNode;
     'node-relations': NodeRelation;
     'node-changes': NodeChange;
@@ -94,6 +95,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    references: ReferencesSelect<false> | ReferencesSelect<true>;
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
@@ -475,6 +477,116 @@ export interface Media {
   };
 }
 /**
+ * مكتبة المراجع التي تستشهد بها المقالات: كتب وفصول ومقالات علمية ومواقع ومخطوطات. يُدخَل المرجع مرة واحدة ويُستعمل في أي مقالة.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "references".
+ */
+export interface Reference {
+  id: number;
+  type:
+    | 'book'
+    | 'chapter'
+    | 'article-journal'
+    | 'paper-conference'
+    | 'thesis'
+    | 'report'
+    | 'entry-encyclopedia'
+    | 'article-newspaper'
+    | 'article-magazine'
+    | 'webpage'
+    | 'dataset'
+    | 'manuscript';
+  language?: ('ar' | 'en' | 'fr' | 'de' | 'es' | 'tr' | 'fa') | null;
+  /**
+   * كما ورد في المرجع نفسه، بلغته الأصلية.
+   */
+  title: string;
+  /**
+   * بالترتيب الوارد في المرجع.
+   */
+  contributors?:
+    | {
+        role: 'author' | 'editor' | 'translator';
+        kind: 'person' | 'organization';
+        /**
+         * مثل: الخوارزمي، ابن سينا، Darwin.
+         */
+        family?: string | null;
+        given?: string | null;
+        name?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * بالميلادي. اتركها فارغة إن لم يُذكر تاريخ.
+   */
+  year?: number | null;
+  month?: number | null;
+  day?: number | null;
+  /**
+   * الدورية أو الكتاب أو الموسوعة أو الصحيفة أو الموقع الذي نُشر فيه.
+   */
+  containerTitle?: string | null;
+  collectionTitle?: string | null;
+  collectionNumber?: string | null;
+  /**
+   * للأطروحات: الجامعة. للتقارير: الجهة المُصدِرة.
+   */
+  publisher?: string | null;
+  publisherPlace?: string | null;
+  edition?: string | null;
+  volume?: string | null;
+  issue?: string | null;
+  number?: string | null;
+  /**
+   * مثل: ⁦45–67⁩.
+   */
+  page?: string | null;
+  numberOfPages?: string | null;
+  /**
+   * مثل: أطروحة دكتوراه، رسالة ماجستير، تقرير فني.
+   */
+  genre?: string | null;
+  /**
+   * المكتبة أو الأرشيف الذي يحفظ المخطوط.
+   */
+  archive?: string | null;
+  archiveLocation?: string | null;
+  /**
+   * مثل ⁦10.1038/nature12373⁩، أو رابطه على ⁦doi.org⁩.
+   */
+  doi?: string | null;
+  isbn?: string | null;
+  issn?: string | null;
+  url?: string | null;
+  /**
+   * متى رُوجع الرابط آخر مرة.
+   */
+  accessed?: string | null;
+  /**
+   * تظهر مع المرجع في قائمة المراجع، مثل: «ترجمة عن الطبعة الإنجليزية».
+   */
+  note?: string | null;
+  label?: string | null;
+  /**
+   * يُولَّد تلقائيًا من الحقول أعلاه، ومنه تُنسَّق الإحالات وقائمة المراجع.
+   */
+  csl?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  sortKey?: string | null;
+  createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "totp-attempts".
  */
@@ -518,6 +630,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'references';
+        value: number | Reference;
       } | null)
     | ({
         relationTo: 'classification-nodes';
@@ -696,6 +812,54 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "references_select".
+ */
+export interface ReferencesSelect<T extends boolean = true> {
+  type?: T;
+  language?: T;
+  title?: T;
+  contributors?:
+    | T
+    | {
+        role?: T;
+        kind?: T;
+        family?: T;
+        given?: T;
+        name?: T;
+        id?: T;
+      };
+  year?: T;
+  month?: T;
+  day?: T;
+  containerTitle?: T;
+  collectionTitle?: T;
+  collectionNumber?: T;
+  publisher?: T;
+  publisherPlace?: T;
+  edition?: T;
+  volume?: T;
+  issue?: T;
+  number?: T;
+  page?: T;
+  numberOfPages?: T;
+  genre?: T;
+  archive?: T;
+  archiveLocation?: T;
+  doi?: T;
+  isbn?: T;
+  issn?: T;
+  url?: T;
+  accessed?: T;
+  note?: T;
+  label?: T;
+  csl?: T;
+  sortKey?: T;
+  createdBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

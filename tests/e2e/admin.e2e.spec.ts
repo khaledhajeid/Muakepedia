@@ -51,4 +51,17 @@ test.describe('Admin Panel', () => {
     const editViewArtifact = page.locator('input[name="email"]')
     await expect(editViewArtifact).toBeVisible()
   })
+
+  test('reference form shows the publication details of the chosen type', async () => {
+    await page.goto('/admin/collections/references/create')
+    // A book (the default) has a publisher, and no journal volume/issue pairing.
+    await expect(page.locator('input[name="publisher"]')).toBeVisible()
+    await expect(page.locator('input[name="issue"]')).toHaveCount(0)
+
+    await page.locator('#field-type').click()
+    await page.getByRole('option', { name: 'مقالة في دورية علمية' }).click()
+    await expect(page.locator('input[name="issue"]')).toBeVisible()
+    await expect(page.locator('input[name="containerTitle"]')).toBeVisible()
+    await expect(page.locator('input[name="publisher"]')).toHaveCount(0)
+  })
 })
