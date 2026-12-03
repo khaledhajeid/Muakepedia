@@ -76,6 +76,10 @@ jobs:
             exit 1
           fi
 
+      # As on Vercel: the suite runs against the real v0.1 tree and its open release.
+      - name: Seed tree v0.1
+        run: pnpm seed:tree
+
       - run: pnpm test:int
       - run: pnpm build
 

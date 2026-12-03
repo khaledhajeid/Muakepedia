@@ -2,10 +2,12 @@
  * Development seed. Run with: pnpm seed
  *
  * Idempotent: safe to run repeatedly. Refuses to run in production.
- * Later phases extend this with the classification tree (P1-08) and sample content.
+ * Also seeds classification tree v0.1 (P1-08); later phases add sample content.
  */
 import config from '@payload-config'
 import { getPayload } from 'payload'
+
+import { seedTreeV01 } from '@/tree/seedV01'
 
 async function seed(): Promise<void> {
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
@@ -44,6 +46,13 @@ async function seed(): Promise<void> {
     })
     payload.logger.info(`Seed: admin user ${email} already exists (ensured Super Admin)`)
   }
+
+  const tree = await seedTreeV01(payload)
+  payload.logger.info(
+    tree.seeded
+      ? `Seed: tree v0.1 created (${tree.nodes} nodes, ${tree.links} links)`
+      : 'Seed: tree v0.1 already present',
+  )
 
   payload.logger.info('Seed complete.')
 }
