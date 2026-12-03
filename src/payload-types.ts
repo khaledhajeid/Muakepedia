@@ -71,6 +71,8 @@ export interface Config {
     media: Media;
     'classification-nodes': ClassificationNode;
     'node-relations': NodeRelation;
+    'node-changes': NodeChange;
+    'tree-releases': TreeRelease;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -81,6 +83,10 @@ export interface Config {
     'classification-nodes': {
       linksOut: 'node-relations';
       linksIn: 'node-relations';
+      history: 'node-changes';
+    };
+    'tree-releases': {
+      changes: 'node-changes';
     };
   };
   collectionsSelect: {
@@ -88,6 +94,8 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
+    'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
+    'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -235,6 +243,11 @@ export interface ClassificationNode {
         id?: string | null;
       }[]
     | null;
+  history?: {
+    docs?: (number | NodeChange)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * MAK- وثلاثة أحرف لاتينية. ثابت لا يتغير.
    */
@@ -248,6 +261,10 @@ export interface ClassificationNode {
    */
   activation: 'active' | 'listed';
   treeVersion: string;
+  /**
+   * يُسجَّل مع هذا الحفظ في سجل التغييرات، ولا يُحفظ في البطاقة.
+   */
+  changeReason?: string | null;
   path?: string | null;
   label?: string | null;
   nameKey?: string | null;
@@ -267,7 +284,77 @@ export interface NodeRelation {
   to: number | ClassificationNode;
   note?: string | null;
   date: string;
+  /**
+   * يُسجَّل مع هذا الحفظ في سجل التغييرات، ولا يُحفظ في البطاقة.
+   */
+  changeReason?: string | null;
   label?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * كل تغيير في المداخل والروابط المعرفية: نوعه، وإصداره، وتاريخه، ومعتمِده، وسببه. يُكتب تلقائيًا ولا يُعدَّل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-changes".
+ */
+export interface NodeChange {
+  id: number;
+  entity: 'node' | 'link';
+  type:
+    | 'created'
+    | 'updated'
+    | 'moved'
+    | 'statusChanged'
+    | 'archived'
+    | 'deleted'
+    | 'linkAdded'
+    | 'linkUpdated'
+    | 'linkRemoved';
+  node?: (number | null) | ClassificationNode;
+  nodeCode?: string | null;
+  target?: (number | null) | ClassificationNode;
+  link?: (number | null) | NodeRelation;
+  linkLabel?: string | null;
+  reason?: string | null;
+  diff?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  release?: (number | null) | TreeRelease;
+  approver?: (number | null) | User;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * إصدارات الشجرة (٠٫١ ← ٠٫٢ ← ٠٫٣ ← ١٫٠). يجمع الإصدار المفتوح التغييرات حتى نشره، ثم يُثبَّت.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tree-releases".
+ */
+export interface TreeRelease {
+  id: number;
+  /**
+   * بالصيغة 0.2، أكبر من آخر إصدار. لا يتغير بعد الإنشاء.
+   */
+  version: string;
+  /**
+   * يُنشر للجمهور مع الإصدار، وهو شرط لنشره.
+   */
+  summary?: string | null;
+  changes?: {
+    docs?: (number | NodeChange)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  status: 'draft' | 'published';
+  publishedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -338,6 +425,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'node-relations';
         value: number | NodeRelation;
+      } | null)
+    | ({
+        relationTo: 'node-changes';
+        value: number | NodeChange;
+      } | null)
+    | ({
+        relationTo: 'tree-releases';
+        value: number | TreeRelease;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -475,6 +570,7 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
         citation?: T;
         id?: T;
       };
+  history?: T;
   code?: T;
   level?: T;
   parent?: T;
@@ -482,6 +578,7 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
   status?: T;
   activation?: T;
   treeVersion?: T;
+  changeReason?: T;
   path?: T;
   label?: T;
   nameKey?: T;
@@ -498,7 +595,41 @@ export interface NodeRelationsSelect<T extends boolean = true> {
   to?: T;
   note?: T;
   date?: T;
+  changeReason?: T;
   label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-changes_select".
+ */
+export interface NodeChangesSelect<T extends boolean = true> {
+  entity?: T;
+  type?: T;
+  node?: T;
+  nodeCode?: T;
+  target?: T;
+  link?: T;
+  linkLabel?: T;
+  reason?: T;
+  diff?: T;
+  release?: T;
+  approver?: T;
+  summary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tree-releases_select".
+ */
+export interface TreeReleasesSelect<T extends boolean = true> {
+  version?: T;
+  summary?: T;
+  changes?: T;
+  status?: T;
+  publishedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

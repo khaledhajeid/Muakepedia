@@ -3,6 +3,7 @@ import * as migration_20261202_174721_p1_02_user_roles from './20261202_174721_p
 import * as migration_20261202_194239_p1_03_admin_2fa from './20261202_194239_p1_03_admin_2fa';
 import * as migration_20261202_203608_p1_05_classification_nodes from './20261202_203608_p1_05_classification_nodes';
 import * as migration_20261203_102911_p1_06_node_relations from './20261203_102911_p1_06_node_relations';
+import * as migration_20261203_181452_p1_07_changelog_releases from './20261203_181452_p1_07_changelog_releases';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261203_102911_p1_06_node_relations.up,
     down: migration_20261203_102911_p1_06_node_relations.down,
-    name: '20261203_102911_p1_06_node_relations'
+    name: '20261203_102911_p1_06_node_relations',
+  },
+  {
+    up: migration_20261203_181452_p1_07_changelog_releases.up,
+    down: migration_20261203_181452_p1_07_changelog_releases.down,
+    name: '20261203_181452_p1_07_changelog_releases'
   },
 ];

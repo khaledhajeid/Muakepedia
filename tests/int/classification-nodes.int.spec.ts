@@ -10,6 +10,8 @@ import { scopedAccess, scopeForRequest, scopeWhere } from '@/access/scope'
 import config from '@/payload.config'
 import type { ClassificationNode, User } from '@/payload-types'
 
+import { cleanupTree, codeMaker } from '../helpers/tree'
+
 /*
  * ClassificationNodes (P1-05): PDF rules, derived paths, permissions, and the P1-04
  * scope library running against the real database.
@@ -28,14 +30,8 @@ let reviewer: User
 const verified = (user: User) => ({ ...user, _strategy: 'totp' }) as User
 const as = (user: User) => ({ user: verified(user), overrideAccess: false as const })
 
-// Unique three-letter codes for this run, so reruns never collide.
-const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-let seq = Math.floor(Math.random() * 26 ** 3)
-const nextCode = () => {
-  seq = (seq + 7919) % 26 ** 3
-  const n = seq
-  return `MAK-${letters[Math.floor(n / 676)]}${letters[Math.floor(n / 26) % 26]}${letters[n % 26]}`
-}
+// Unique codes for this run; the cleanup also forgets them from the change log.
+const { next: nextCode, issued: codes } = codeMaker()
 
 type NodeData = Partial<ClassificationNode> & Pick<ClassificationNode, 'level'>
 let nameSeq = 0
@@ -91,24 +87,7 @@ describe('ClassificationNodes', () => {
     branchA = await node({ level: 'L4', parent: disciplineA.id })
   })
 
-  afterAll(async () => {
-    const { docs } = await payload.find({
-      collection: 'classification-nodes',
-      where: { nameEn: { like: tag } },
-      pagination: false,
-      depth: 0,
-      overrideAccess: true,
-    })
-    // Leaves first: a node with branches cannot be deleted.
-    for (const d of docs.sort((a, b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))) {
-      await payload.delete({ collection: 'classification-nodes', id: d.id, overrideAccess: true })
-    }
-    await payload.delete({
-      collection: 'users',
-      where: { email: { like: `${tag}-` } },
-      overrideAccess: true,
-    })
-  })
+  afterAll(() => cleanupTree(payload, { tag, codes }))
 
   describe('paths', () => {
     it('stores the ancestor-or-self path on create', () => {
