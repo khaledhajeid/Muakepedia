@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { ar } from '@payloadcms/translations/languages/ar'
 import path from 'path'
 import { buildConfig } from 'payload'
@@ -9,12 +10,13 @@ import sharp from 'sharp'
 
 import { Authors } from './collections/Authors'
 import { Users } from './collections/Users'
-import { Media } from './collections/Media'
+import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { NodeChanges } from './collections/NodeChanges'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
 import { ar as strings } from './i18n/ar'
+import { guardClientUploads } from './lib/clientUploadGuard'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -63,7 +65,46 @@ export default buildConfig({
     },
   }),
   sharp,
+  // Largest accepted upload, checked by the request parser and signed into direct R2 uploads.
+  upload: { limits: { fileSize: MEDIA_MAX_BYTES } },
   plugins: [
+    // Media files on Cloudflare R2 when its bucket is configured (production, previews);
+    // local development without it keeps files on disk. R2 serves them from its public URL.
+    // Browsers upload straight to R2 (`clientUploads`), past Vercel's 4.5 MB request limit;
+    // the bucket's CORS policy must allow PUT from the site (docs/OPERATIONS.md).
+    s3Storage({
+      enabled: Boolean(process.env.R2_BUCKET),
+      alwaysInsertFields: true,
+      clientUploads: true,
+      collections: {
+        media: {
+          prefix: 'media',
+          disablePayloadAccessControl: true,
+          // Filenames keep their Arabic and spaces in R2; the URL carries them percent-encoded.
+          generateFileURL: ({ filename, prefix }) =>
+            `${process.env.R2_PUBLIC_URL}/${[...(prefix?.split('/') ?? []), filename]
+              .filter(Boolean)
+              .map(encodeURIComponent)
+              .join('/')}`,
+        },
+      },
+      bucket: process.env.R2_BUCKET || '',
+      config: {
+        credentials: {
+          accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+          secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+        },
+        region: 'auto',
+        endpoint: process.env.R2_ENDPOINT,
+        forcePathStyle: true,
+      },
+    }),
+    // Sign direct uploads only for the image types Media accepts (no HTML/JS on the media domain).
+    guardClientUploads({
+      path: '/storage-s3-generate-signed-url',
+      allowed: MEDIA_MIME_TYPES,
+      required: Boolean(process.env.R2_BUCKET),
+    }),
     // Must stay last: it wraps the access of every collection added before it.
     payloadTotp({
       collection: 'users',
