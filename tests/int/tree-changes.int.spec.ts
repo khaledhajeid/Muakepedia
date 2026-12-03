@@ -5,7 +5,7 @@ import config from '@/payload.config'
 import type { ClassificationNode, NodeChange, TreeRelease, User } from '@/payload-types'
 import { compareVersions } from '@/tree/changes'
 
-import { cleanupTree, codeMaker } from '../helpers/tree'
+import { cleanupTree, codeMaker, parkOpenRelease } from '../helpers/tree'
 
 /*
  * NodeChanges + TreeReleases (P1-07): the change log every node and link change writes,
@@ -17,6 +17,7 @@ const tag = `changes-${Date.now()}`
 const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued: codes } = codeMaker()
 const releases: number[] = []
+let restoreOpenRelease: (() => Promise<void>) | undefined
 
 let payload: Payload
 let superAdmin: User
@@ -95,13 +96,8 @@ const release = async (version: string, user = superAdmin) => {
 describe('NodeChanges and TreeReleases', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
-    const open = await payload.count({
-      collection: 'tree-releases',
-      where: { status: { equals: 'draft' } },
-      overrideAccess: true,
-    })
     // The release tests open and publish their own draft.
-    if (open.totalDocs) throw new Error('Test database has an open tree release; close it first.')
+    restoreOpenRelease = await parkOpenRelease(payload)
 
     const seed = (name: string, data: Partial<User>) =>
       payload.create({
@@ -114,7 +110,13 @@ describe('NodeChanges and TreeReleases', () => {
     engineer = await seed('engineer', { role: 'editor', capabilities: ['knowledgeEngineer'] })
   })
 
-  afterAll(() => cleanupTree(payload, { tag, codes, releases }))
+  afterAll(async () => {
+    try {
+      await cleanupTree(payload, { tag, codes, releases })
+    } finally {
+      await restoreOpenRelease?.()
+    }
+  })
 
   describe('change log', () => {
     it('records a creation with its approver and reason; the reason is not stored on the card', async () => {

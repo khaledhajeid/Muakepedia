@@ -8,7 +8,7 @@
   "packageManager": "pnpm@11.14.0",
   "scripts": {
     "build": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
-    "vercel-build": "pnpm payload migrate && pnpm build",
+    "vercel-build": "pnpm payload migrate && pnpm seed:tree && pnpm build",
     "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "format": "prettier --write .",
@@ -19,6 +19,7 @@
     "payload": "cross-env NODE_OPTIONS=--no-deprecation payload",
     "prepare": "husky",
     "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/seed.ts",
+    "seed:tree": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/seed-tree.ts",
     "reset-totp": "cross-env NODE_OPTIONS=--no-deprecation payload run src/scripts/reset-totp.ts",
     "services:down": "docker compose down",
     "services:up": "docker compose up -d --wait",
