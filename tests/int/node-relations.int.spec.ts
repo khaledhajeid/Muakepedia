@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import config from '@/payload.config'
 import type { ClassificationNode, NodeRelation, User } from '@/payload-types'
 
+import { cleanupTree, codeMaker } from '../helpers/tree'
+
 /*
  * NodeRelations (P1-06): typed knowledge links between nodes and their integrity rules,
  * against the real database.
@@ -26,12 +28,8 @@ const rejectsOn = (promise: Promise<unknown>, path: string) =>
     data: { errors: [expect.objectContaining({ path })] },
   })
 
-const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-let seq = Math.floor(Math.random() * 26 ** 3)
-const nextCode = () => {
-  seq = (seq + 7919) % 26 ** 3
-  return `MAK-${letters[Math.floor(seq / 676)]}${letters[Math.floor(seq / 26) % 26]}${letters[seq % 26]}`
-}
+// Unique codes for this run; the cleanup also forgets them from the change log.
+const { next: nextCode, issued: codes } = codeMaker()
 
 let nameSeq = 0
 const node = (data: Partial<ClassificationNode> & Pick<ClassificationNode, 'level'>) =>
@@ -87,29 +85,7 @@ describe('NodeRelations', () => {
     draft = await node({ level: 'L2', parent: cis.id, status: 'proposed' })
   })
 
-  afterAll(async () => {
-    const ours = await payload.find({
-      collection: 'classification-nodes',
-      where: { nameEn: { like: tag } },
-      pagination: false,
-      depth: 0,
-      overrideAccess: true,
-    })
-    const ids = ours.docs.map((d) => d.id)
-    await payload.delete({
-      collection: 'node-relations',
-      where: { or: [{ from: { in: ids } }, { to: { in: ids } }] },
-      overrideAccess: true,
-    })
-    for (const d of ours.docs.sort((a, b) => (b.path?.length ?? 0) - (a.path?.length ?? 0))) {
-      await payload.delete({ collection: 'classification-nodes', id: d.id, overrideAccess: true })
-    }
-    await payload.delete({
-      collection: 'users',
-      where: { email: { like: `${tag}-` } },
-      overrideAccess: true,
-    })
-  })
+  afterAll(() => cleanupTree(payload, { tag, codes }))
 
   it('records a typed link with a readable label (Table 13: MAT → CSC foundational)', async () => {
     const created = await link(math.id, computing.id, 'foundational', engineer)

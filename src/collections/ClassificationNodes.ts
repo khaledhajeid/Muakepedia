@@ -1,6 +1,7 @@
 import type {
   Access,
   CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
   CollectionConfig,
@@ -13,9 +14,11 @@ import { APIError, ValidationError } from 'payload'
 import { relationId } from '@/access/roles'
 import { childPath, inSubtree, toNodePath } from '@/access/scope'
 import { treeMajor as major, treeMinor as minor, verifiedStaff } from '@/access/tree'
+import { changeReasonField, recordChange } from '@/collections/NodeChanges'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import type { ClassificationNode } from '@/payload-types'
+import { diffFields, NODE_CARD_FIELDS, nodeUpdateType } from '@/tree/changes'
 import {
   ACTIVATIONS,
   LEVELS,
@@ -104,10 +107,21 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
 }) => {
   const prev = operation === 'update' ? originalDoc : undefined
 
-  // §9.2: a code is fixed at creation and never reused.
+  // §9.2: a code is fixed at creation and never reused, even after its node was deleted
+  // (the change log keeps every code it has seen).
   if (prev) {
     if (data.code !== undefined && data.code !== prev.code) fail(req, 'code', errors.codeImmutable)
-  } else if (await countWhere(req, { code: { equals: data.code } })) {
+  } else if (
+    (await countWhere(req, { code: { equals: data.code } })) ||
+    (
+      await req.payload.count({
+        collection: 'node-changes',
+        where: { nodeCode: { equals: data.code } },
+        overrideAccess: true,
+        req,
+      })
+    ).totalDocs
+  ) {
     fail(req, 'code', errors.codeTaken)
   }
   const code = prev?.code ?? data.code
@@ -214,6 +228,38 @@ const setPath: CollectionAfterChangeHook<ClassificationNode> = async ({
   return doc
 }
 
+/** §13.3 / Table 17: every change to a card goes into the change log, with its reason. */
+const logNodeChange: CollectionAfterChangeHook<ClassificationNode> = async ({
+  data,
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const prev = operation === 'update' ? previousDoc : null
+  const diff = diffFields(prev, doc, NODE_CARD_FIELDS)
+  if (prev && !Object.keys(diff).length) return doc
+  await recordChange(req, {
+    entity: 'node',
+    type: prev ? nodeUpdateType(diff) : 'created',
+    node: doc.id,
+    nodeCode: doc.code,
+    diff,
+    reason: (data as { changeReason?: unknown }).changeReason,
+  })
+  return doc
+}
+
+const logNodeDeletion: CollectionAfterDeleteHook<ClassificationNode> = async ({ doc, req }) => {
+  await recordChange(req, {
+    entity: 'node',
+    type: 'deleted',
+    node: null,
+    nodeCode: doc.code,
+    diff: diffFields(doc, null, NODE_CARD_FIELDS),
+  })
+}
+
 /** §12.4: a node with branches or knowledge links is archived, never deleted. */
 const keepNodesWithMaterial: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (await countWhere(req, descendantsWhere({ id: Number(id) }))) {
@@ -248,8 +294,9 @@ export const ClassificationNodes: CollectionConfig = {
   custom: { totp: { disableAccessWrapper: { read: true } } },
   hooks: {
     beforeChange: [enforceTreeRules],
-    afterChange: [setPath],
+    afterChange: [setPath, logNodeChange],
     beforeDelete: [keepNodesWithMaterial],
+    afterDelete: [logNodeDeletion],
   },
   fields: [
     {
@@ -351,6 +398,24 @@ export const ClassificationNodes: CollectionConfig = {
             },
           ],
         },
+        {
+          label: ar.tree.changeLog.history,
+          description: 'يُكتب السجل تلقائيًا مع كل حفظ أو نقل أو أرشفة.',
+          fields: [
+            {
+              name: 'history',
+              label: ar.tree.changeLog.history,
+              type: 'join',
+              collection: 'node-changes',
+              on: 'node',
+              defaultSort: '-createdAt',
+              admin: {
+                allowCreate: false,
+                defaultColumns: ['createdAt', 'type', 'release', 'approver', 'reason'],
+              },
+            },
+          ],
+        },
       ],
     },
     {
@@ -436,6 +501,7 @@ export const ClassificationNodes: CollectionConfig = {
       validate: (value: unknown) =>
         typeof value === 'string' && /^\d+\.\d+$/.test(value) ? true : 'مثال: 0.1',
     },
+    changeReasonField,
     // Derived fields: computed by the hooks above, never accepted from input.
     {
       name: 'path',

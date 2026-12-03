@@ -1,5 +1,7 @@
 import type {
   Access,
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
   FieldAccess,
@@ -10,8 +12,10 @@ import { ValidationError } from 'payload'
 
 import { relationId } from '@/access/roles'
 import { treeMinor, verifiedStaff } from '@/access/tree'
+import { changeReasonField, recordChange } from '@/collections/NodeChanges'
 import { ar } from '@/i18n/ar'
 import type { ClassificationNode, NodeRelation } from '@/payload-types'
+import { diffFields, LINK_FIELDS } from '@/tree/changes'
 import { LINK_TYPES, linkIssues, NO_REVERSE_LINKS, type LinkType } from '@/tree/rules'
 
 /*
@@ -110,6 +114,52 @@ const enforceLinkRules: CollectionBeforeChangeHook<NodeRelation> = async ({
   return { ...data, label: `${from.code} ← ${to.code} (${ar.tree.linkTypes[type]})` }
 }
 
+/** Adding, editing and removing links are tree changes (Table 19), logged on the `from` node. */
+async function logLink(
+  req: PayloadRequest,
+  doc: NodeRelation,
+  type: 'linkAdded' | 'linkUpdated' | 'linkRemoved',
+  diff: ReturnType<typeof diffFields>,
+  reason?: unknown,
+) {
+  const from = await loadEnd(req, relationId(doc.from))
+  await recordChange(req, {
+    entity: 'link',
+    type,
+    node: from?.id ?? null,
+    nodeCode: from?.code ?? null,
+    target: type === 'linkRemoved' ? null : relationId(doc.to),
+    link: type === 'linkRemoved' ? null : doc.id,
+    linkLabel: doc.label,
+    diff,
+    reason,
+  })
+}
+
+const logLinkChange: CollectionAfterChangeHook<NodeRelation> = async ({
+  data,
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const prev = operation === 'update' ? previousDoc : null
+  const diff = diffFields(prev, doc, LINK_FIELDS)
+  if (prev && !Object.keys(diff).length) return doc
+  await logLink(
+    req,
+    doc,
+    prev ? 'linkUpdated' : 'linkAdded',
+    diff,
+    (data as { changeReason?: unknown }).changeReason,
+  )
+  return doc
+}
+
+const logLinkRemoval: CollectionAfterDeleteHook<NodeRelation> = async ({ doc, req }) => {
+  await logLink(req, doc, 'linkRemoved', diffFields(doc, null, LINK_FIELDS))
+}
+
 export const NodeRelations: CollectionConfig = {
   slug,
   labels: { singular: 'رابط معرفي', plural: 'الروابط المعرفية' },
@@ -125,7 +175,11 @@ export const NodeRelations: CollectionConfig = {
     delete: minorOnly,
   },
   custom: { totp: { disableAccessWrapper: { read: true } } },
-  hooks: { beforeChange: [enforceLinkRules] },
+  hooks: {
+    beforeChange: [enforceLinkRules],
+    afterChange: [logLinkChange],
+    afterDelete: [logLinkRemoval],
+  },
   fields: [
     {
       type: 'row',
@@ -175,6 +229,7 @@ export const NodeRelations: CollectionConfig = {
       defaultValue: () => new Date().toISOString(),
       admin: { date: { pickerAppearance: 'dayOnly' } },
     },
+    changeReasonField,
     {
       name: 'label',
       type: 'text',
