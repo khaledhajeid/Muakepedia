@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { normalizeArabic } from '@/lib/arabicNormalize'
-import { NODE_CODE, normalizeCode, placementIssues, type Level } from '@/tree/rules'
+import { linkIssues, NODE_CODE, normalizeCode, placementIssues, type Level } from '@/tree/rules'
 
 describe('NODE_CODE (§9.2)', () => {
   it.each(['MAK-NUR', 'MAK-NSC', 'MAK-ZZZ'])('accepts %s', (code) => {
@@ -57,5 +57,30 @@ describe('normalizeArabic', () => {
     ['Nursing Sciences', 'nursing sciences'],
   ])('%s → %s', (input, expected) => {
     expect(normalizeArabic(input)).toBe(expected)
+  })
+})
+
+describe('linkIssues (§4.4)', () => {
+  const end = (id: number, path: string, status: 'approved' | 'archived' = 'approved') => ({
+    id,
+    path,
+    status,
+  })
+
+  it('accepts a link across branches', () => {
+    expect(linkIssues(end(5, '/1/5/'), end(9, '/2/9/'))).toEqual([])
+  })
+  it('rejects a self-link', () => {
+    expect(linkIssues(end(5, '/1/5/'), end(5, '/1/5/'))).toEqual(['selfLink'])
+  })
+  it('rejects restating the hierarchy, in either direction', () => {
+    expect(linkIssues(end(1, '/1/'), end(5, '/1/5/'))).toContain('hierarchyLink')
+    expect(linkIssues(end(5, '/1/5/'), end(1, '/1/'))).toContain('hierarchyLink')
+  })
+  it('does not confuse ids that share digits', () => {
+    expect(linkIssues(end(1, '/1/'), end(15, '/15/'))).toEqual([])
+  })
+  it('rejects an archived end', () => {
+    expect(linkIssues(end(5, '/1/5/'), end(9, '/2/9/', 'archived'))).toEqual(['archivedEnd'])
   })
 })

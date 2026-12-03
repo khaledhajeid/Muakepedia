@@ -55,3 +55,34 @@ export function placementIssues(
   if (!relationType) issues.push({ field: 'parentRelationType', issue: 'relationRequired' })
   return issues
 }
+
+/*
+ * Knowledge links (§4.4, Table 8): typed, sub-properties of skos:related; the hierarchy
+ * itself stays in `parent` (skos:broader/narrower), so a link never restates it.
+ */
+export const LINK_TYPES = [
+  'foundational',
+  'methodological',
+  'applied',
+  'thematic',
+  'regional',
+  'associative',
+] as const
+export type LinkType = (typeof LINK_TYPES)[number]
+
+/** Links that read the same both ways, or (foundational) cannot run both ways. */
+export const NO_REVERSE_LINKS: readonly LinkType[] = ['thematic', 'associative', 'foundational']
+
+export type LinkEnd = { id: number; path?: string | null; status?: Status | null }
+
+export type LinkIssue = 'selfLink' | 'hierarchyLink' | 'archivedEnd'
+
+/** Structural checks on a link between two existing nodes. */
+export function linkIssues(from: LinkEnd, to: LinkEnd): LinkIssue[] {
+  if (from.id === to.id) return ['selfLink']
+  const issues: LinkIssue[] = []
+  const within = (a: LinkEnd, b: LinkEnd) => Boolean(a.path?.includes(`/${b.id}/`))
+  if (within(from, to) || within(to, from)) issues.push('hierarchyLink')
+  if (from.status === 'archived' || to.status === 'archived') issues.push('archivedEnd')
+  return issues
+}

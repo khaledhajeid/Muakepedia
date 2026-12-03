@@ -70,17 +70,24 @@ export interface Config {
     users: User;
     media: Media;
     'classification-nodes': ClassificationNode;
+    'node-relations': NodeRelation;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'classification-nodes': {
+      linksOut: 'node-relations';
+      linksIn: 'node-relations';
+    };
+  };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
+    'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -208,6 +215,16 @@ export interface ClassificationNode {
         id?: string | null;
       }[]
     | null;
+  linksOut?: {
+    docs?: (number | NodeRelation)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  linksIn?: {
+    docs?: (number | NodeRelation)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
    * سبب اختيار الموضع الرئيس، والبدائل المستبعدة.
    */
@@ -234,6 +251,23 @@ export interface ClassificationNode {
   path?: string | null;
   label?: string | null;
   nameKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * روابط مصنّفة بين المداخل (تأسيسية، منهجية، تطبيقية، موضوعية، إقليمية، ترابطية).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-relations".
+ */
+export interface NodeRelation {
+  id: number;
+  from: number | ClassificationNode;
+  type: 'foundational' | 'methodological' | 'applied' | 'thematic' | 'regional' | 'associative';
+  to: number | ClassificationNode;
+  note?: string | null;
+  date: string;
+  label?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -300,6 +334,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'classification-nodes';
         value: number | ClassificationNode;
+      } | null)
+    | ({
+        relationTo: 'node-relations';
+        value: number | NodeRelation;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -428,6 +466,8 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
         item?: T;
         id?: T;
       };
+  linksOut?: T;
+  linksIn?: T;
   justification?: T;
   sources?:
     | T
@@ -445,6 +485,20 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
   path?: T;
   label?: T;
   nameKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-relations_select".
+ */
+export interface NodeRelationsSelect<T extends boolean = true> {
+  from?: T;
+  type?: T;
+  to?: T;
+  note?: T;
+  date?: T;
+  label?: T;
   updatedAt?: T;
   createdAt?: T;
 }

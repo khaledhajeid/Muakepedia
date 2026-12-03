@@ -9,11 +9,10 @@ import type {
   Where,
 } from 'payload'
 import { APIError, ValidationError } from 'payload'
-import { totpAccess } from 'payload-totp'
 
-import { can, type MatrixUser } from '@/access/matrix'
-import { activeUser, relationId } from '@/access/roles'
+import { relationId } from '@/access/roles'
 import { childPath, inSubtree, toNodePath } from '@/access/scope'
+import { treeMajor as major, treeMinor as minor, verifiedStaff } from '@/access/tree'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import type { ClassificationNode } from '@/payload-types'
@@ -53,15 +52,7 @@ const options = <K extends string>(values: readonly K[], labels: Record<K, strin
 const PUBLIC: Where = { status: { in: ['approved', 'archived'] } }
 
 /** Verified staff see every node; anyone else (including a session owing a 2FA code) the public tree. */
-const readNodes: Access = async (args) => {
-  if (!activeUser(args.req.user)) return PUBLIC
-  return (await totpAccess(() => true)(args)) === true ? true : PUBLIC
-}
-
-const matrixUser = (req: PayloadRequest) => activeUser(req.user) as MatrixUser | null
-const ALL = { scope: { all: true } } as const
-const major = (req: PayloadRequest) => can(matrixUser(req), 'tree.major', ALL)
-const minor = (req: PayloadRequest) => can(matrixUser(req), 'tree.minor', ALL)
+const readNodes: Access = async (args) => ((await verifiedStaff(args)) ? true : PUBLIC)
 
 const createNodes: Access = ({ req, data }) =>
   major(req) ||
@@ -223,11 +214,18 @@ const setPath: CollectionAfterChangeHook<ClassificationNode> = async ({
   return doc
 }
 
-/** §12.4: a node with branches is archived, never deleted. */
-const keepNodesWithChildren: CollectionBeforeDeleteHook = async ({ id, req }) => {
+/** §12.4: a node with branches or knowledge links is archived, never deleted. */
+const keepNodesWithMaterial: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (await countWhere(req, descendantsWhere({ id: Number(id) }))) {
     throw new APIError(errors.deleteWithChildren, 400, null, true)
   }
+  const { totalDocs: links } = await req.payload.count({
+    collection: 'node-relations',
+    where: { or: [{ from: { equals: id } }, { to: { equals: id } }] },
+    overrideAccess: true,
+    req,
+  })
+  if (links) throw new APIError(errors.deleteWithLinks, 400, null, true)
 }
 
 export const ClassificationNodes: CollectionConfig = {
@@ -251,7 +249,7 @@ export const ClassificationNodes: CollectionConfig = {
   hooks: {
     beforeChange: [enforceTreeRules],
     afterChange: [setPath],
-    beforeDelete: [keepNodesWithChildren],
+    beforeDelete: [keepNodesWithMaterial],
   },
   fields: [
     {
@@ -310,6 +308,28 @@ export const ClassificationNodes: CollectionConfig = {
               labels: { singular: 'بند', plural: 'بنود' },
               type: 'array',
               fields: [{ name: 'item', label: 'البند', type: 'text', required: true }],
+            },
+          ],
+        },
+        {
+          label: 'الروابط المعرفية',
+          description: 'تُدار الروابط من مجموعة «الروابط المعرفية».',
+          fields: [
+            {
+              name: 'linksOut',
+              label: 'روابط صادرة',
+              type: 'join',
+              collection: 'node-relations',
+              on: 'from',
+              admin: { defaultColumns: ['type', 'to', 'note'] },
+            },
+            {
+              name: 'linksIn',
+              label: 'روابط واردة',
+              type: 'join',
+              collection: 'node-relations',
+              on: 'to',
+              admin: { defaultColumns: ['type', 'from', 'note'] },
             },
           ],
         },
