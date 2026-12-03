@@ -224,6 +224,18 @@ describe('NodeRelations', () => {
       })
       expect(card.linksOut?.docs?.length).toBeGreaterThan(0)
       expect(card.linksIn?.docs?.length).toBeGreaterThan(0)
+
+      // The public card filters joined links by the same rule.
+      const publicCard = await payload.findByID({
+        collection: 'classification-nodes',
+        id: nursing.id,
+        depth: 0,
+        overrideAccess: false,
+      })
+      const incoming = (publicCard.linksIn?.docs ?? []).map((d) =>
+        typeof d === 'object' ? d.id : d,
+      )
+      expect(incoming.length).toBe(publicLinks.docs.filter((d) => d.to === nursing.id).length)
     })
   })
 })
