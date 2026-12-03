@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import { payloadTotp } from 'payload-totp'
 import sharp from 'sharp'
 
+import { Authors } from './collections/Authors'
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
@@ -42,7 +43,15 @@ export default buildConfig({
     supportedLanguages: { ar },
     fallbackLanguage: 'ar',
   },
-  collections: [Users, Media, ClassificationNodes, NodeRelations, NodeChanges, TreeReleases],
+  collections: [
+    Users,
+    Authors,
+    Media,
+    ClassificationNodes,
+    NodeRelations,
+    NodeChanges,
+    TreeReleases,
+  ],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
