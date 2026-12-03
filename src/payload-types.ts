@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     users: User;
+    authors: Author;
     media: Media;
     'classification-nodes': ClassificationNode;
     'node-relations': NodeRelation;
@@ -91,6 +92,7 @@ export interface Config {
   };
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
+    authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
@@ -359,6 +361,42 @@ export interface TreeRelease {
   createdAt: string;
 }
 /**
+ * كتّاب المقالات كما يظهرون للقراء: الاسم والصفة والانتماء والنبذة والصورة. منفصلون عن حسابات فريق التحرير.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  nameAr: string;
+  nameEn?: string | null;
+  /**
+   * مثل: أستاذ مشارك في علوم التمريض.
+   */
+  title?: string | null;
+  affiliation?: string | null;
+  /**
+   * فقرة قصيرة تظهر في صفحة المؤلف وفي بطاقته عند اسمه في المقالة.
+   */
+  bio?: string | null;
+  photo?: (number | null) | Media;
+  /**
+   * يُولَّد من الاسم العربي عند الإنشاء ولا يتغيّر بتغيّر الاسم. تعديله يغيّر رابط صفحة المؤلف.
+   */
+  slug?: string | null;
+  /**
+   * مثل 0000-0002-1825-0097، أو رابطه على orcid.org.
+   */
+  orcid?: string | null;
+  /**
+   * للتواصل الداخلي فقط؛ لا يظهر للقراء.
+   */
+  email?: string | null;
+  nameKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -413,6 +451,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'authors';
+        value: number | Author;
       } | null)
     | ({
         relationTo: 'media';
@@ -507,6 +549,24 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors_select".
+ */
+export interface AuthorsSelect<T extends boolean = true> {
+  nameAr?: T;
+  nameEn?: T;
+  title?: T;
+  affiliation?: T;
+  bio?: T;
+  photo?: T;
+  slug?: T;
+  orcid?: T;
+  email?: T;
+  nameKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
