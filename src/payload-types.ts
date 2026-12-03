@@ -397,12 +397,37 @@ export interface Author {
   createdAt: string;
 }
 /**
+ * صور المقالات وصفحات المؤلفين. لكل صورة نص بديل ونسبة وترخيص. رفوع المراجِعين تنتظر موافقة محرّر قبل أن تظهر للقراء.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
 export interface Media {
   id: number;
+  /**
+   * وصف موجز لما في الصورة لمن لا يراها، مثل: «خلايا دم حمراء تحت المجهر الإلكتروني».
+   */
   alt: string;
+  /**
+   * يظهر تحت الصورة في المقالة. اختياري.
+   */
+  caption?: string | null;
+  /**
+   * صاحب الصورة أو مصدرها كما يُذكر تحتها، مثل: «ناسا/مختبر الدفع النفاث».
+   */
+  credit: string;
+  license: 'cc0' | 'cc-by' | 'cc-by-sa' | 'publicDomain' | 'own' | 'permission';
+  /**
+   * الصفحة التي أُخذت منها الصورة، إن وُجدت.
+   */
+  sourceUrl?: string | null;
+  /**
+   * الصور المنتظرة لا تظهر للقراء حتى يوافق عليها محرّر.
+   */
+  status: 'approved' | 'pending';
+  uploadedBy?: (number | null) | User;
+  prefix?: string | null;
+  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -414,6 +439,40 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    feature?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    og?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -574,6 +633,14 @@ export interface AuthorsSelect<T extends boolean = true> {
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
+  caption?: T;
+  credit?: T;
+  license?: T;
+  sourceUrl?: T;
+  status?: T;
+  uploadedBy?: T;
+  prefix?: T;
+  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -585,6 +652,50 @@ export interface MediaSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        feature?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        og?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
