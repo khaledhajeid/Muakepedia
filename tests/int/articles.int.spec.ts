@@ -249,6 +249,35 @@ describe('Articles', () => {
       expect(relationId(moved.primaryNode as number)).toBe(domainB.id)
     })
 
+    it('refuses publishing a draft someone else moved out of the editor’s scope', async () => {
+      const own = await article()
+      await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { primaryNode: domainB.id },
+        draft: true,
+        ...as(superAdmin),
+      })
+      // As the admin form sends it: the draft's placement along with the publish.
+      await rejectsOn(
+        payload.update({
+          collection: 'articles',
+          id: own.id,
+          data: { _status: 'published', primaryNode: domainB.id },
+          ...as(editor),
+        }),
+        'primaryNode',
+      )
+      // Publishing without the placement keeps the published, in-scope one.
+      const published = await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { _status: 'published' },
+        ...as(editor),
+      })
+      expect(relationId(published.primaryNode as number)).toBe(fieldA.id)
+    })
+
     it('keeps editors off articles placed outside their subtrees', async () => {
       const theirs = await article({ primaryNode: domainB.id }, otherEditor)
       await expect(

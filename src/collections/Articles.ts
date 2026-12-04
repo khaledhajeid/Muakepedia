@@ -161,13 +161,19 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
 
-  // Placement: an approved node, inside the editor's scope when it changes.
+  // Placement: an approved node when it changes; inside the editor's scope when it changes
+  // and whenever the article is published (access reads the published row's placement,
+  // which a draft may since have moved).
   const prevNodeId = relationId(prev?.primaryNode ?? null)
   const nodeId = 'primaryNode' in data ? relationId(data.primaryNode ?? null) : prevNodeId
-  if (nodeId != null && nodeId !== prevNodeId) {
+  const moved = nodeId != null && nodeId !== prevNodeId
+  if (nodeId != null && (moved || data._status === 'published')) {
     const node = await loadNode(req, nodeId)
-    if (!node || node.status !== 'approved') fail(req, 'primaryNode', errors.nodeNotApproved)
+    if (moved && (!node || node.status !== 'approved')) {
+      fail(req, 'primaryNode', errors.nodeNotApproved)
+    }
     if (
+      node &&
       user &&
       !can(user, 'article.publish', { scope: await scopeForRequest(req), nodePath: node!.path })
     ) {
