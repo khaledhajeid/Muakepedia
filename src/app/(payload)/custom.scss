@@ -125,7 +125,26 @@ html[data-theme='dark'] .mk-admin-logo__name {
  * Identifiers and links are Latin left-to-right strings: in the RTL admin they would show
  * reordered (10.1038/x reads as x/10.1038). Kept aligned with the form's start edge.
  */
-input:is(#field-doi, #field-isbn, #field-issn, #field-url, #field-orcid, #field-email) {
+input:is(
+  #field-code,
+  #field-doi,
+  #field-isbn,
+  #field-issn,
+  #field-url,
+  #field-orcid,
+  #field-email
+) {
   direction: ltr;
   text-align: right;
+}
+
+/*
+ * The rich text editor parks its hidden floating parts (link editor, inline toolbar, block
+ * handles) at translate(-10000px, -10000px). In an RTL page, overflow on the left is
+ * scrollable, so the whole edit view gained a ~10,000px horizontal scrollbar. Nothing in the
+ * admin belongs outside the viewport sideways; `clip` (unlike `hidden`) makes no scroll
+ * container, so sticky headers keep working.
+ */
+html[dir='rtl'] .template-default {
+  overflow-x: clip;
 }

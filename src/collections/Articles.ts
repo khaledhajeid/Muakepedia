@@ -1,0 +1,500 @@
+import type {
+  Access,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  FieldAccess,
+  PayloadRequest,
+  Where,
+} from 'payload'
+import { ValidationError } from 'payload'
+
+import { can, type MatrixUser } from '@/access/matrix'
+import { activeUser, hasRole, isSuperAdmin, relationId } from '@/access/roles'
+import { scopeForRequest, scopeWhere } from '@/access/scope'
+import { verifiedOrServer, verifiedStaff } from '@/access/tree'
+import { ar } from '@/i18n/ar'
+import { normalizeArabic } from '@/lib/arabicNormalize'
+import { nextArticleCode } from '@/lib/articleCode'
+import { toSlug, uniqueSlug } from '@/lib/slug'
+import type { Article, ClassificationNode } from '@/payload-types'
+import { LINK_TYPES } from '@/tree/rules'
+
+/*
+ * Articles (docs/PLAN.md §2, §5, §7): the encyclopedia's entries. Each has a stable code
+ * (`MAA-000123`, never reused), an Arabic slug for `/مقالة/[slug]`, exactly one primary
+ * placement in the classification tree and any number of typed knowledge links to other
+ * nodes. Drafts, autosave, version history and scheduled publishing come from Payload's
+ * versions; readers only ever see published, unarchived articles.
+ *
+ * Access here is the editor baseline: the Super Admin everywhere, editors on articles
+ * placed in their subtrees (checked again when the placement changes), reviewers read
+ * only. P1-13 adds reviewers' drafts, archiving rules and the publish/feature split.
+ * Hard delete is the Super Admin's; codes stay reserved either way.
+ */
+
+const slug = 'articles' as const
+const t = ar.articles
+const errors = t.errors
+
+const LEVELS = ['A', 'B', 'C', 'D'] as const
+
+const PUBLIC: Where = {
+  and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],
+}
+
+const read: Access = async (args) => ((await verifiedStaff(args)) ? true : PUBLIC)
+
+const create: Access = async (args) =>
+  (await verifiedOrServer(args)) && hasRole(args.req.user, 'superAdmin', 'editor')
+
+/**
+ * Editors: articles placed in their subtrees, plus their own drafts not yet placed (a draft
+ * is saved before its placement is chosen, and drafts do not reach the published row the
+ * filter reads until they are published).
+ */
+const update: Access = async (args) => {
+  if (!(await verifiedOrServer(args))) return false
+  const user = activeUser(args.req.user)!
+  if (user.role === 'superAdmin') return true
+  if (user.role !== 'editor') return false
+  const scope = await scopeForRequest(args.req)
+  const own: Where = {
+    and: [{ createdBy: { equals: user.id } }, { primaryNode: { exists: false } }],
+  }
+  const placed = scope.all ? true : scopeWhere(scope.roots, 'primaryNode.path')
+  if (placed === true) return true
+  return placed ? { or: [placed, own] } : own
+}
+
+const hardDelete: Access = async (args) =>
+  (await verifiedOrServer(args)) && isSuperAdmin(args.req.user)
+
+const staffOnly: FieldAccess = ({ req }) => Boolean(activeUser(req.user))
+const never: FieldAccess = () => false
+const saved = (data: Partial<Article>) => data?.id != null
+
+const fail = (req: PayloadRequest, path: string, message: string): never => {
+  throw new ValidationError({ collection: slug, errors: [{ path, message }], req })
+}
+
+const blank = (value: unknown): boolean => typeof value !== 'string' || value.trim() === ''
+
+/** True when `slug` is what the title would generate (possibly numbered for a namesake). */
+const followsTitle = (slugValue: string, title: string | null | undefined): boolean => {
+  const base = toSlug(title ?? '')
+  return Boolean(base) && (slugValue === base || new RegExp(`^${base}-\\d+$`).test(slugValue))
+}
+
+type NodeCard = Pick<ClassificationNode, 'id' | 'path' | 'status'>
+
+const loadNode = async (req: PayloadRequest, id: number): Promise<NodeCard | null> => {
+  try {
+    return (await req.payload.findByID({
+      collection: 'classification-nodes',
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+      select: { path: true, status: true },
+    })) as NodeCard
+  } catch {
+    return null
+  }
+}
+
+const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  const prev = operation === 'update' ? (originalDoc as Article | undefined) : undefined
+  const out: Partial<Article> = { ...data }
+  const user = activeUser(req.user) as MatrixUser | null
+
+  if (operation === 'create') {
+    out.code = await nextArticleCode(req.payload)
+    out.createdBy = user?.id ?? null
+  }
+
+  if (data.titleAr !== undefined) out.titleAr = (data.titleAr ?? '').trim()
+  const title = out.titleAr ?? prev?.titleAr ?? ''
+  out.titleKey = title ? normalizeArabic(title) : null
+
+  // Slug: follows the title until the first publication unless set by hand; fixed after.
+  const others = async (s: string) => {
+    const where: Where = {
+      and: [{ slug: { equals: s } }, ...(prev ? [{ id: { not_equals: prev.id } }] : [])],
+    }
+    const live = await req.payload.count({ collection: slug, where, overrideAccess: true, req })
+    if (live.totalDocs > 0) return true
+    const drafts = await req.payload.find({
+      collection: slug,
+      where,
+      draft: true,
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+      select: { slug: true },
+    })
+    return drafts.docs.length > 0
+  }
+  const wanted = 'slug' in data && !blank(data.slug) ? toSlug(data.slug!) : null
+  if ('slug' in data && !blank(data.slug) && !wanted) fail(req, 'slug', errors.slugInvalid)
+
+  if (wanted && wanted !== prev?.slug) {
+    if (await others(wanted)) fail(req, 'slug', errors.slugTaken)
+    out.slug = wanted
+  } else {
+    const current = prev?.slug ?? null
+    const cleared = 'slug' in data && blank(data.slug)
+    const titleChanged = data.titleAr !== undefined && out.titleAr !== prev?.titleAr
+    const autoFollow =
+      current != null && !prev?.publishedAt && titleChanged && followsTitle(current, prev?.titleAr)
+    if (!current || cleared || autoFollow) {
+      const base = toSlug(title)
+      out.slug = base ? await uniqueSlug(base, others) : null
+    } else {
+      out.slug = current
+    }
+  }
+
+  // Placement: an approved node, inside the editor's scope when it changes.
+  const prevNodeId = relationId(prev?.primaryNode ?? null)
+  const nodeId = 'primaryNode' in data ? relationId(data.primaryNode ?? null) : prevNodeId
+  if (nodeId != null && nodeId !== prevNodeId) {
+    const node = await loadNode(req, nodeId)
+    if (!node || node.status !== 'approved') fail(req, 'primaryNode', errors.nodeNotApproved)
+    if (
+      user &&
+      !can(user, 'article.publish', { scope: await scopeForRequest(req), nodePath: node!.path })
+    ) {
+      fail(req, 'primaryNode', errors.outOfScope)
+    }
+  }
+
+  // Knowledge links: distinct nodes other than the primary placement; new ones approved.
+  if (Array.isArray(data.crossLinks)) {
+    const before = new Set((prev?.crossLinks ?? []).map((l) => relationId(l.node)))
+    const seen = new Set<number>()
+    for (const [i, link] of data.crossLinks.entries()) {
+      const id = relationId(link.node)
+      if (id == null) continue
+      if (id === nodeId) fail(req, `crossLinks.${i}.node`, errors.crossLinkPrimary)
+      if (seen.has(id)) fail(req, `crossLinks.${i}.node`, errors.crossLinkDuplicate)
+      seen.add(id)
+      if (!before.has(id)) {
+        const node = await loadNode(req, id)
+        if (!node || node.status !== 'approved') {
+          fail(req, `crossLinks.${i}.node`, errors.nodeNotApproved)
+        }
+      }
+    }
+  }
+
+  if (data._status === 'published' && !prev?.publishedAt) {
+    out.publishedAt = new Date().toISOString()
+  }
+  if (out.featured === false) {
+    out.featuredOrder = null
+    out.featuredUntil = null
+  }
+
+  return out
+}
+
+const approvedNodes: Where = { status: { equals: 'approved' } }
+const approvedImages: Where = {
+  and: [{ status: { equals: 'approved' } }, { mimeType: { contains: 'image' } }],
+}
+
+export const Articles: CollectionConfig = {
+  slug,
+  labels: { singular: t.singular, plural: t.plural },
+  admin: {
+    useAsTitle: 'titleAr',
+    defaultColumns: ['code', 'titleAr', 'primaryNode', 'level', '_status', 'updatedAt'],
+    description: t.description,
+    listSearchableFields: ['code', 'titleAr', 'titleEn', 'slug'],
+  },
+  defaultSort: '-updatedAt',
+  access: {
+    read,
+    readVersions: verifiedStaff,
+    create,
+    update,
+    delete: hardDelete,
+  },
+  // Readers see published articles without signing in; `read` applies 2FA to staff itself.
+  // Writes check 2FA in `verifiedOrServer`, which also lets the scheduled-publish job act
+  // for the editor who scheduled it.
+  custom: {
+    totp: { disableAccessWrapper: { read: true, create: true, update: true, delete: true } },
+  },
+  versions: {
+    drafts: { autosave: { interval: 2000 }, schedulePublish: true },
+    maxPerDoc: 100,
+  },
+  hooks: { beforeChange: [enforceArticle] },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: t.tabs.content,
+          fields: [
+            { name: 'titleAr', label: t.titleAr, type: 'text', required: true },
+            {
+              name: 'titleEn',
+              label: t.titleEn,
+              type: 'text',
+              admin: { description: t.titleEnHint },
+            },
+            {
+              name: 'summary',
+              label: t.summary,
+              type: 'textarea',
+              admin: { description: t.summaryHint },
+            },
+            {
+              name: 'leadMedia',
+              label: t.leadMedia,
+              type: 'upload',
+              relationTo: 'media',
+              filterOptions: approvedImages,
+            },
+            { name: 'body', label: t.body, type: 'richText' },
+            {
+              name: 'infobox',
+              label: t.infobox,
+              labels: { singular: t.infoboxRow, plural: t.infoboxRows },
+              type: 'array',
+              admin: { description: t.infoboxHint },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'label', label: t.infoboxLabel, type: 'text', required: true },
+                    { name: 'value', label: t.infoboxValue, type: 'text', required: true },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: t.tabs.classification,
+          fields: [
+            {
+              name: 'primaryNode',
+              label: t.primaryNode,
+              type: 'relationship',
+              relationTo: 'classification-nodes',
+              required: true,
+              index: true,
+              filterOptions: approvedNodes,
+              admin: { description: t.primaryNodeHint },
+            },
+            {
+              name: 'crossLinks',
+              label: t.crossLinks,
+              labels: { singular: t.crossLink, plural: t.crossLinks },
+              type: 'array',
+              admin: { description: t.crossLinksHint },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'node',
+                      label: t.node,
+                      type: 'relationship',
+                      relationTo: 'classification-nodes',
+                      required: true,
+                      index: true,
+                      filterOptions: approvedNodes,
+                    },
+                    {
+                      name: 'type',
+                      label: t.linkType,
+                      type: 'select',
+                      required: true,
+                      defaultValue: 'associative',
+                      options: LINK_TYPES.map((value) => ({
+                        value,
+                        label: ar.tree.linkTypes[value],
+                      })),
+                    },
+                  ],
+                },
+                { name: 'note', label: t.linkNote, type: 'text' },
+              ],
+            },
+            { name: 'keywords', label: t.keywords, type: 'text', hasMany: true },
+          ],
+        },
+        {
+          label: t.tabs.sources,
+          fields: [
+            {
+              name: 'authors',
+              label: t.authors,
+              type: 'relationship',
+              relationTo: 'authors',
+              hasMany: true,
+              index: true,
+              admin: { description: t.authorsHint },
+            },
+            {
+              name: 'references',
+              label: t.references,
+              type: 'relationship',
+              relationTo: 'references',
+              hasMany: true,
+              index: true,
+              admin: { description: t.referencesHint },
+            },
+          ],
+        },
+        {
+          label: t.tabs.seo,
+          fields: [
+            {
+              name: 'seo',
+              type: 'group',
+              fields: [
+                {
+                  name: 'title',
+                  label: t.seoTitle,
+                  type: 'text',
+                  admin: { description: t.seoTitleHint },
+                },
+                {
+                  name: 'description',
+                  label: t.seoDescription,
+                  type: 'textarea',
+                  maxLength: 300,
+                  admin: { description: t.seoDescriptionHint },
+                },
+                {
+                  name: 'image',
+                  label: t.seoImage,
+                  type: 'upload',
+                  relationTo: 'media',
+                  filterOptions: approvedImages,
+                  admin: { description: t.seoImageHint },
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    // Sidebar.
+    {
+      name: 'code',
+      label: t.code,
+      type: 'text',
+      unique: true,
+      index: true,
+      access: { create: never, update: never },
+      admin: { position: 'sidebar', readOnly: true, description: t.codeHint, condition: saved },
+    },
+    {
+      name: 'slug',
+      label: t.slug,
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { position: 'sidebar', description: t.slugHint },
+    },
+    {
+      name: 'level',
+      label: t.level,
+      type: 'select',
+      options: LEVELS.map((value) => ({ value, label: value })),
+      admin: { position: 'sidebar', description: t.levelHint },
+    },
+    {
+      name: 'featured',
+      label: t.featured,
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'featuredOrder',
+      label: t.featuredOrder,
+      type: 'number',
+      min: 0,
+      admin: {
+        position: 'sidebar',
+        description: t.featuredOrderHint,
+        condition: (data) => Boolean(data?.featured),
+      },
+    },
+    {
+      name: 'featuredUntil',
+      label: t.featuredUntil,
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        description: t.featuredUntilHint,
+        date: { pickerAppearance: 'dayOnly' },
+        condition: (data) => Boolean(data?.featured),
+      },
+    },
+    {
+      name: 'reviewedAt',
+      label: t.reviewedAt,
+      type: 'date',
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly' } },
+    },
+    {
+      name: 'reviewDueAt',
+      label: t.reviewDueAt,
+      type: 'date',
+      index: true,
+      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly' } },
+    },
+    {
+      name: 'archived',
+      label: t.archived,
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      admin: { position: 'sidebar', description: t.archivedHint },
+    },
+    // Derived by the hook.
+    {
+      name: 'publishedAt',
+      label: t.publishedAt,
+      type: 'date',
+      index: true,
+      access: { create: never, update: never },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data) => Boolean(data?.publishedAt),
+      },
+    },
+    {
+      name: 'titleKey',
+      type: 'text',
+      index: true,
+      access: { create: never, update: never },
+      admin: { hidden: true },
+    },
+    {
+      name: 'createdBy',
+      type: 'relationship',
+      relationTo: 'users',
+      index: true,
+      access: { create: never, update: never, read: staffOnly },
+      admin: { hidden: true },
+    },
+  ],
+}
