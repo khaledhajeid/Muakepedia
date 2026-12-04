@@ -477,11 +477,12 @@ export interface Article {
   reviewedAt?: string | null;
   reviewDueAt?: string | null;
   /**
-   * تختفي المقالة المؤرشفة عن القراء ويبقى معرّفها محجوزًا.
+   * تختفي المقالة المؤرشفة عن القراء بعد نشر التغيير، ويبقى معرّفها محجوزًا. الأرشفة بدل الحذف.
    */
   archived?: boolean | null;
   publishedAt?: string | null;
   titleKey?: string | null;
+  latestNode?: (number | null) | ClassificationNode;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -993,6 +994,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   archived?: T;
   publishedAt?: T;
   titleKey?: T;
+  latestNode?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;

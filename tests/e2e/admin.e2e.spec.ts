@@ -1,5 +1,9 @@
 import { test, expect, Page } from '@playwright/test'
+import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
+
+import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
+import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 
 test.describe('Admin Panel', () => {
@@ -89,5 +93,93 @@ test.describe('Admin Panel', () => {
     await page.getByText('التصنيف', { exact: true }).click()
     await expect(page.locator('#field-primaryNode')).toBeVisible()
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
+  test('reviewers can edit an article in scope but not publish or delete it', async ({
+    browser,
+  }, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-reviewer-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const editor = await payload.create({
+      collection: 'users',
+      data: {
+        email: `e2e-editor-${stamp}@example.test`,
+        password: testUser.password,
+        role: 'editor',
+        scopeNodes: [node.id],
+      },
+      overrideAccess: true,
+    })
+    const reviewer = {
+      email: `e2e-reviewer-${stamp}@example.test`,
+      password: testUser.password,
+      totpSecret: testUser.totpSecret,
+    }
+    const reviewerDoc = await payload.create({
+      collection: 'users',
+      data: { ...reviewer, role: 'reviewer', supervisor: editor.id },
+      overrideAccess: true,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: { titleAr: `مقالة للمراجع ${stamp}`, primaryNode: node.id, _status: 'published' },
+      overrideAccess: true,
+    })
+    const publish = (p: Page) => p.getByRole('button', { name: 'نشر التّغييرات' })
+    try {
+      // The Super Admin is offered Publish on this article…
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      await expect(publish(page)).toBeVisible()
+
+      // …the reviewer edits it, autosaved as a draft, with no Publish or Delete.
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const reviewerPage = await context.newPage()
+      await login({ page: reviewerPage, user: reviewer })
+      await reviewerPage.goto(`/admin/collections/articles/${article.id}`)
+      await expect(reviewerPage.locator('#field-summary')).toBeEditable()
+      await expect(publish(reviewerPage)).toHaveCount(0)
+      await reviewerPage.locator('#field-summary').fill('اقتراح المراجع')
+      await expect
+        .poll(
+          async () =>
+            (
+              await payload.findByID({
+                collection: 'articles',
+                id: article.id,
+                draft: true,
+                overrideAccess: true,
+              })
+            ).summary,
+          { timeout: 15_000 },
+        )
+        .toBe('اقتراح المراجع')
+      const live = await payload.findByID({
+        collection: 'articles',
+        id: article.id,
+        overrideAccess: true,
+      })
+      expect(live.summary ?? null).toBeNull()
+      await reviewerPage.locator('.doc-controls__popup button, .popup-button').first().click()
+      await expect(reviewerPage.getByRole('button', { name: 'حذف' })).toHaveCount(0)
+      await context.close()
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await payload.delete({ collection: 'users', id: reviewerDoc.id, overrideAccess: true })
+      await payload.delete({ collection: 'users', id: editor.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
   })
 })
