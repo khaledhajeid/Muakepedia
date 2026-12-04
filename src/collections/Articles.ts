@@ -12,12 +12,14 @@ import type {
 import { Forbidden, ValidationError } from 'payload'
 
 import { can, type MatrixUser } from '@/access/matrix'
+import { AUTO_REDIRECT } from '@/collections/Redirects'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
+import { publicPaths } from '@/lib/publicPaths'
 import { toSlug, uniqueSlug } from '@/lib/slug'
 import type { Article, ClassificationNode } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
@@ -40,6 +42,9 @@ import { LINK_TYPES } from '@/tree/rules'
  * draft (`latestNode`, mirrored onto the main row on every save): drafts never write the
  * main row, so without the mirror nobody but the author could reach an unpublished
  * article, and a draft moved into an editor's scope would stay out of their reach.
+ *
+ * Addresses (src/lib/redirects.ts): a published slug that changes leaves a redirect behind;
+ * an archived article is a tombstone, or redirects to the article it was merged into.
  */
 
 const slug = 'articles' as const
@@ -157,6 +162,27 @@ const loadNode = async (req: PayloadRequest, id: number): Promise<NodeCard | nul
   } catch {
     return null
   }
+}
+
+/** A published, unarchived article (its live row), or null. */
+const loadLive = async (req: PayloadRequest, id: number): Promise<Article | null> => {
+  const { docs } = await req.payload.find({
+    collection: slug,
+    where: {
+      and: [
+        { id: { equals: id } },
+        { _status: { equals: 'published' } },
+        { archived: { not_equals: true } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    select: { slug: true },
+  })
+  return (docs[0] as Article | undefined) ?? null
 }
 
 const isPublisher = async (req: PayloadRequest, id: number): Promise<boolean> => {
@@ -289,6 +315,18 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
 
+  // Merging: an archived article may name the live article that replaces it; its addresses
+  // then lead there (src/lib/redirects.ts). Unarchiving drops the merge.
+  const archived = out.archived ?? prev?.archived ?? false
+  const mergedInto = archived
+    ? relationId(('mergedInto' in data ? data.mergedInto : prev?.mergedInto) ?? null)
+    : null
+  if (mergedInto != null && mergedInto !== relationId(prev?.mergedInto ?? null)) {
+    const target = mergedInto === prev?.id ? null : await loadLive(req, mergedInto)
+    if (!target) fail(req, 'mergedInto', errors.mergeTarget)
+  }
+  out.mergedInto = mergedInto
+
   if (data._status === 'published' && !prev?.publishedAt) {
     out.publishedAt = new Date().toISOString()
   }
@@ -317,6 +355,87 @@ const mirrorLatestNode: CollectionAfterChangeHook<Article> = async ({ doc, req }
         AND "latest_node_id" IS DISTINCT FROM ${nodeId}`,
   )
   return doc
+}
+
+/** The slug on the live row before this save, when the article has ever been public. */
+const publicSlugKey = (id: number | string) => `mk:articles:publicSlug:${id}`
+
+const liveSlug = async (req: PayloadRequest, id: number) => {
+  const row = await req.payload.findByID({
+    collection: slug,
+    id,
+    depth: 0,
+    draft: false,
+    overrideAccess: true,
+    req,
+    select: { slug: true, publishedAt: true },
+  })
+  return row as Pick<Article, 'slug' | 'publishedAt'>
+}
+
+const rememberPublicSlug: CollectionBeforeChangeHook<Article> = async ({
+  operation,
+  originalDoc,
+  req,
+}) => {
+  if (operation !== 'update' || !originalDoc?.id) return
+  const row = await liveSlug(req, originalDoc.id)
+  if (row.publishedAt && row.slug) req.context[publicSlugKey(originalDoc.id)] = row.slug
+}
+
+/**
+ * Keeps old links working (docs/PLAN.md §5). When a save changes the slug on the live row of
+ * an article that has been public, the old address is recorded as a redirect to the article
+ * (followed to its current slug when visited). Publishing a slug removes any redirect from
+ * that address: the live article wins.
+ */
+const syncRedirects: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+  const before = req.context[publicSlugKey(doc.id)] as string | undefined
+  const published = doc._status === 'published' && Boolean(doc.slug)
+  if (!published && (!before || before === doc.slug)) return doc
+  req.context[AUTO_REDIRECT] = true
+  try {
+    if (published) {
+      await req.payload.delete({
+        collection: 'redirects',
+        where: { from: { equals: publicPaths.article(doc.slug!) } },
+        overrideAccess: true,
+        req,
+      })
+    }
+    if (!before || before === doc.slug) return doc
+    // Draft saves leave the live row alone; only a slug that left the live row redirects.
+    if ((await liveSlug(req, doc.id)).slug === before) return doc
+    const data = {
+      from: publicPaths.article(before),
+      targetType: 'article' as const,
+      toArticle: doc.id,
+      reason: 'slugChange' as const,
+    }
+    const { docs } = await req.payload.find({
+      collection: 'redirects',
+      where: { from: { equals: data.from } },
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+    })
+    if (docs[0]) {
+      await req.payload.update({
+        collection: 'redirects',
+        id: docs[0].id,
+        data,
+        overrideAccess: true,
+        req,
+      })
+    } else {
+      await req.payload.create({ collection: 'redirects', data, overrideAccess: true, req })
+    }
+    return doc
+  } finally {
+    delete req.context[AUTO_REDIRECT]
+  }
 }
 
 const approvedNodes: Where = { status: { equals: 'approved' } }
@@ -353,8 +472,8 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
-    beforeChange: [enforceArticle],
-    afterChange: [mirrorLatestNode],
+    beforeChange: [enforceArticle, rememberPublicSlug],
+    afterChange: [mirrorLatestNode, syncRedirects],
   },
   fields: [
     {
@@ -589,6 +708,27 @@ export const Articles: CollectionConfig = {
       defaultValue: false,
       index: true,
       admin: { position: 'sidebar', description: t.archivedHint },
+    },
+    {
+      name: 'mergedInto',
+      label: t.mergedInto,
+      type: 'relationship',
+      relationTo: 'articles',
+      access: { create: publishers, update: publishers },
+      filterOptions: ({ id }) => {
+        const and: Where[] = [
+          { _status: { equals: 'published' } },
+          { archived: { not_equals: true } },
+        ]
+        if (id) and.push({ id: { not_equals: id } })
+        return { and }
+      },
+      admin: {
+        position: 'sidebar',
+        allowCreate: false,
+        description: t.mergedIntoHint,
+        condition: (data) => Boolean(data?.archived),
+      },
     },
     // Derived by the hook.
     {

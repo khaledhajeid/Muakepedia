@@ -76,6 +76,7 @@ export interface Config {
     'node-relations': NodeRelation;
     'node-changes': NodeChange;
     'tree-releases': TreeRelease;
+    redirects: Redirect;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -103,6 +104,7 @@ export interface Config {
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -271,6 +273,10 @@ export interface ClassificationNode {
   parentRelationType?: ('genusSpecies' | 'wholePart' | 'instance') | null;
   status: 'proposed' | 'underReview' | 'approved' | 'archived';
   /**
+   * المدخل الذي حلّ محلّ هذا المدخل المؤرشف؛ يُحوَّل رمزه إليه.
+   */
+  mergedInto?: (number | null) | ClassificationNode;
+  /**
    * المفعّل يُنشر له محتوى الآن؛ المُدرج محجوز في الشجرة لما بعد.
    */
   activation: 'active' | 'listed';
@@ -321,6 +327,7 @@ export interface NodeChange {
     | 'moved'
     | 'statusChanged'
     | 'archived'
+    | 'merged'
     | 'deleted'
     | 'linkAdded'
     | 'linkUpdated'
@@ -480,6 +487,10 @@ export interface Article {
    * تختفي المقالة المؤرشفة عن القراء بعد نشر التغيير، ويبقى معرّفها محجوزًا. الأرشفة بدل الحذف.
    */
   archived?: boolean | null;
+  /**
+   * تُحوَّل روابط هذه المقالة إلى المقالة المختارة. اتركه فارغًا ليرى الزائر صفحة «مقالة مؤرشفة».
+   */
+  mergedInto?: (number | null) | Article;
   publishedAt?: string | null;
   titleKey?: string | null;
   latestNode?: (number | null) | ClassificationNode;
@@ -714,6 +725,29 @@ export interface Reference {
   createdAt: string;
 }
 /**
+ * روابط قديمة وأين تؤدي. يُنشأ التحويل تلقائيًا حين يتغيّر رابط مقالة منشورة، ولا تحتاج المقالات والمداخل المدموجة أو المؤرشفة إلى تحويل. يضيف المشرف العام تحويلات لأي رابط آخر.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * مسار داخل الموقع يبدأ بـ /، مثل /مقالة/عنوان-قديم.
+   */
+  from: string;
+  targetType: 'article' | 'node' | 'path';
+  toArticle?: (number | null) | Article;
+  toNode?: (number | null) | ClassificationNode;
+  /**
+   * مسار داخل الموقع يبدأ بـ /. لا تُقبل روابط مواقع أخرى.
+   */
+  toPath?: string | null;
+  reason?: ('manual' | 'slugChange') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "totp-attempts".
  */
@@ -873,6 +907,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tree-releases';
         value: number | TreeRelease;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -993,6 +1031,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   reviewedAt?: T;
   reviewDueAt?: T;
   archived?: T;
+  mergedInto?: T;
   publishedAt?: T;
   titleKey?: T;
   latestNode?: T;
@@ -1188,6 +1227,7 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
   parent?: T;
   parentRelationType?: T;
   status?: T;
+  mergedInto?: T;
   activation?: T;
   treeVersion?: T;
   changeReason?: T;
@@ -1242,6 +1282,20 @@ export interface TreeReleasesSelect<T extends boolean = true> {
   changes?: T;
   status?: T;
   publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  targetType?: T;
+  toArticle?: T;
+  toNode?: T;
+  toPath?: T;
+  reason?: T;
   updatedAt?: T;
   createdAt?: T;
 }
