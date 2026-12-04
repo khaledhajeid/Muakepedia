@@ -10,9 +10,10 @@ import type { Article, ClassificationNode, Media, User } from '@/payload-types'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 
 /*
- * Articles (P1-12): stable MAA codes, Arabic slugs, placement in the editor's subtree,
- * drafts that readers never see, scheduled publishing, and protection for the authors,
- * references, media and nodes articles use, against the real database.
+ * Articles (P1-12, P1-13): stable MAA codes, Arabic slugs, placement in the editor's
+ * subtree, drafts that readers never see, reviewers' drafts, archiving instead of deleting,
+ * scheduled publishing, and protection for the authors, references, media and nodes
+ * articles use, against the real database.
  */
 
 const PASSWORD = 'int-Local-Only-Pass-1!'
@@ -24,7 +25,9 @@ let payload: Payload
 let superAdmin: User
 let editor: User
 let otherEditor: User
+let colleague: User
 let reviewer: User
+let orphanReviewer: User
 let domainA: ClassificationNode
 let domainB: ClassificationNode
 let fieldA: ClassificationNode
@@ -86,7 +89,11 @@ describe('Articles', () => {
     superAdmin = await seed('admin', { role: 'superAdmin' })
     editor = await seed('editor', { role: 'editor', scopeNodes: [domainA.id] })
     otherEditor = await seed('editor2', { role: 'editor', scopeNodes: [domainB.id] })
+    colleague = await seed('colleague', { role: 'editor', scopeNodes: [domainA.id] })
     reviewer = await seed('reviewer', { supervisor: editor.id })
+    // Under an editor with no subtree yet: no scope to work in.
+    const unscoped = await seed('unscoped', { role: 'editor' })
+    orphanReviewer = await seed('orphan', { supervisor: unscoped.id })
   })
 
   afterAll(async () => {
@@ -319,17 +326,46 @@ describe('Articles', () => {
       ).rejects.toThrow()
     })
 
-    it('refuses reviewers (until P1-13), unverified sessions and editors deleting', async () => {
-      await expect(article({}, reviewer)).rejects.toThrow()
-      const own = await article()
+    it('lets editors sharing a subtree reach each other’s unpublished drafts', async () => {
+      const draft = await article({}, editor, true)
+      const edited = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { summary: 'من الزميل' },
+        draft: true,
+        ...as(colleague),
+      })
+      expect(edited.summary).toBe('من الزميل')
       await expect(
         payload.update({
           collection: 'articles',
-          id: own.id,
+          id: draft.id,
           data: { summary: 'x' },
-          ...as(reviewer),
+          draft: true,
+          ...as(otherEditor),
         }),
       ).rejects.toThrow()
+      // A draft moved into another editor's subtree comes within their reach, and leaves it
+      // for editors of the published placement only once published.
+      await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { primaryNode: domainB.id },
+        draft: true,
+        ...as(superAdmin),
+      })
+      const theirs = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { summary: 'من الآخر' },
+        draft: true,
+        ...as(otherEditor),
+      })
+      expect(theirs.summary).toBe('من الآخر')
+    })
+
+    it('refuses unverified sessions and editors deleting', async () => {
+      const own = await article()
       const noCode = { ...editor, _strategy: 'local-jwt', hasTotp: true } as User
       await expect(
         payload.update({
@@ -372,6 +408,34 @@ describe('Articles', () => {
       const after = await get(draft.id)
       expect(after._status).toBe('published')
       expect(after.publishedAt).toBeTruthy()
+    })
+
+    it('does not publish a reviewer’s later draft when the editor’s schedule runs', async () => {
+      const live = await article({ summary: 'راجعه المحرر' })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'راجعه المحرر ثانية' },
+        draft: true,
+        ...as(editor),
+      })
+      await payload.jobs.queue({
+        task: 'schedulePublish',
+        input: {
+          type: 'publish',
+          doc: { relationTo: 'articles', value: live.id },
+          user: { relationTo: 'users', value: editor.id },
+        },
+      })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'لم يره أحد' },
+        draft: true,
+        ...as(reviewer),
+      })
+      await payload.jobs.run()
+      expect((await get(live.id)).summary).toBe('راجعه المحرر')
     })
   })
 
@@ -433,6 +497,143 @@ describe('Articles', () => {
         id: leaf.id,
         overrideAccess: true,
       })
+    })
+  })
+
+  describe('reviewers', () => {
+    it('create drafts in their supervisor’s scope only, never published', async () => {
+      const draft = await article({}, reviewer, true)
+      expect(draft._status).toBe('draft')
+      expect(relationId(draft.createdBy as number)).toBe(reviewer.id)
+      await expect(article({}, reviewer)).rejects.toThrow()
+      await rejectsOn(article({ primaryNode: domainB.id }, reviewer, true), 'primaryNode')
+      await expect(article({}, orphanReviewer, true)).rejects.toThrow()
+    })
+
+    it('save drafts over a live article without touching it', async () => {
+      const live = await article({ summary: 'الأصل' })
+      const draft = await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'اقتراح المراجع' },
+        draft: true,
+        ...as(reviewer),
+      })
+      expect(draft.summary).toBe('اقتراح المراجع')
+      expect((await get(live.id)).summary).toBe('الأصل')
+      expect((await get(live.id, true)).summary).toBe('اقتراح المراجع')
+
+      const write = (data: Partial<Article>, draft: boolean) =>
+        payload.update({ collection: 'articles', id: live.id, data, draft, ...as(reviewer) })
+      // Publishing, and any write to the live row (it would unpublish or overwrite it).
+      await expect(write({ _status: 'published' }, true)).rejects.toThrow()
+      await expect(write({ _status: 'published' }, false)).rejects.toThrow()
+      await expect(write({ _status: 'draft' }, false)).rejects.toThrow()
+      await expect(write({ summary: 'x' }, false)).rejects.toThrow()
+      const stored = await get(live.id)
+      expect(stored._status).toBe('published')
+      expect(stored.summary).toBe('الأصل')
+
+      // Restoring an old version over the live row.
+      const { docs } = await payload.findVersions({
+        collection: 'articles',
+        where: { parent: { equals: live.id } },
+        sort: 'createdAt',
+        overrideAccess: true,
+      })
+      await expect(
+        payload.restoreVersion({ collection: 'articles', id: docs[0].id, ...as(reviewer) }),
+      ).rejects.toThrow()
+    })
+
+    it('cannot archive or feature, and work only in their supervisor’s scope', async () => {
+      const live = await article()
+      const draft = await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { archived: true, featured: true, featuredOrder: 1 },
+        draft: true,
+        ...as(reviewer),
+      })
+      expect(draft.archived).toBe(false)
+      expect(draft.featured).toBe(false)
+      expect(draft.featuredOrder ?? null).toBeNull()
+
+      const outside = await article({ primaryNode: domainB.id }, otherEditor)
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: outside.id,
+          data: { summary: 'x' },
+          draft: true,
+          ...as(reviewer),
+        }),
+      ).rejects.toThrow()
+    })
+
+    it('leave new articles their supervising editor can review and publish', async () => {
+      const draft = await article({ summary: 'من المراجع' }, reviewer, true)
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: draft.id,
+          data: { summary: 'x' },
+          draft: true,
+          ...as(otherEditor),
+        }),
+      ).rejects.toThrow()
+      // A bare publish would put the reviewer's draft live unseen.
+      await rejectsOn(
+        payload.update({
+          collection: 'articles',
+          id: draft.id,
+          data: { _status: 'published' },
+          ...as(editor),
+        }),
+        '_status',
+      )
+      // As the admin form sends it, after the editor opened the draft.
+      const latest = await get(draft.id, true)
+      const published = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { ...latest, _status: 'published' },
+        ...as(editor),
+      })
+      expect(published._status).toBe('published')
+      expect(published.summary).toBe('من المراجع')
+      expect(published.publishedAt).toBeTruthy()
+    })
+  })
+
+  describe('archiving', () => {
+    it('lets editors archive in scope; readers lose the article, its code stays', async () => {
+      const live = await article()
+      const archived = await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { archived: true },
+        ...as(editor),
+      })
+      expect(archived.archived).toBe(true)
+      expect(archived.code).toBe(live.code)
+      const seen = await payload.find({
+        collection: 'articles',
+        where: { id: { equals: live.id } },
+        ...anonymous,
+      })
+      expect(seen.totalDocs).toBe(0)
+      await expect(
+        payload.delete({ collection: 'articles', id: live.id, ...as(editor) }),
+      ).rejects.toThrow()
+
+      const restored = await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { archived: false },
+        ...as(editor),
+      })
+      expect(restored.archived).toBe(false)
     })
   })
 })

@@ -1,15 +1,18 @@
+import { sql } from '@payloadcms/db-postgres'
 import type {
   Access,
+  CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
+  CollectionBeforeOperationHook,
   CollectionConfig,
   FieldAccess,
   PayloadRequest,
   Where,
 } from 'payload'
-import { ValidationError } from 'payload'
+import { Forbidden, ValidationError } from 'payload'
 
 import { can, type MatrixUser } from '@/access/matrix'
-import { activeUser, hasRole, isSuperAdmin, relationId } from '@/access/roles'
+import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { ar } from '@/i18n/ar'
@@ -26,10 +29,17 @@ import { LINK_TYPES } from '@/tree/rules'
  * nodes. Drafts, autosave, version history and scheduled publishing come from Payload's
  * versions; readers only ever see published, unarchived articles.
  *
- * Access here is the editor baseline: the Super Admin everywhere, editors on articles
- * placed in their subtrees (checked again when the placement changes), reviewers read
- * only. P1-13 adds reviewers' drafts, archiving rules and the publish/feature split.
- * Hard delete is the Super Admin's; codes stay reserved either way.
+ * Access (docs/PLAN.md §8, `can` in src/access/matrix.ts):
+ * - Super Admin: everything, including hard delete (codes stay reserved even then).
+ * - Editors: create, edit and publish (or unpublish) articles placed in their subtrees;
+ *   archive and feature them. Deleting is archiving: editors never hard delete.
+ * - Reviewers: create and edit drafts of articles in their supervising editor's scope,
+ *   never publish, unpublish, archive or feature. Their drafts sit over the live version
+ *   until an editor publishes them; readers never see them.
+ * An article is "in scope" through its published placement or the placement of its latest
+ * draft (`latestNode`, mirrored onto the main row on every save): drafts never write the
+ * main row, so without the mirror nobody but the author could reach an unpublished
+ * article, and a draft moved into an editor's scope would stay out of their reach.
  */
 
 const slug = 'articles' as const
@@ -42,28 +52,49 @@ const PUBLIC: Where = {
   and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],
 }
 
+const ALL = { scope: { all: true } } as const
+
+/** Super Admin and editors publish (each article still checked against their scope). */
+const mayPublish = (user: PayloadRequest['user']): boolean =>
+  can(activeUser(user) as MatrixUser, 'article.publish', ALL)
+
 const read: Access = async (args) => ((await verifiedStaff(args)) ? true : PUBLIC)
 
-const create: Access = async (args) =>
-  (await verifiedOrServer(args)) && hasRole(args.req.user, 'superAdmin', 'editor')
+/**
+ * Payload asks `update` (and `create`) with `data._status: 'published'` to decide whether
+ * to offer Publish and Schedule, and passes the incoming status on real writes: refusing
+ * it here hides those buttons from reviewers and blocks their publish requests.
+ */
+const publishing = (args: Parameters<Access>[0]) =>
+  (args.data as { _status?: string } | undefined)?._status === 'published'
+
+const create: Access = async (args) => {
+  if (!(await verifiedOrServer(args))) return false
+  const user = activeUser(args.req.user)!
+  if (publishing(args) && !mayPublish(user)) return false
+  if (user.role === 'superAdmin') return true
+  const scope = await scopeForRequest(args.req)
+  return scope.all || scope.roots.length > 0
+}
 
 /**
- * Editors: articles placed in their subtrees, plus their own drafts not yet placed (a draft
- * is saved before its placement is chosen, and drafts do not reach the published row the
- * filter reads until they are published).
+ * Editors and reviewers: articles whose published placement or latest draft placement is
+ * in their scope, plus their own drafts not yet placed (autosave creates the article
+ * before a placement is chosen).
  */
 const update: Access = async (args) => {
   if (!(await verifiedOrServer(args))) return false
   const user = activeUser(args.req.user)!
+  if (publishing(args) && !mayPublish(user)) return false
   if (user.role === 'superAdmin') return true
-  if (user.role !== 'editor') return false
   const scope = await scopeForRequest(args.req)
+  if (scope.all) return true
   const own: Where = {
-    and: [{ createdBy: { equals: user.id } }, { primaryNode: { exists: false } }],
+    and: [{ createdBy: { equals: user.id } }, { latestNode: { exists: false } }],
   }
-  const placed = scope.all ? true : scopeWhere(scope.roots, 'primaryNode.path')
-  if (placed === true) return true
-  return placed ? { or: [placed, own] } : own
+  const live = scopeWhere(scope.roots, 'primaryNode.path')
+  const latest = scopeWhere(scope.roots, 'latestNode.path')
+  return live && latest ? { or: [live, latest, own] } : own
 }
 
 const hardDelete: Access = async (args) =>
@@ -71,6 +102,32 @@ const hardDelete: Access = async (args) =>
 
 const staffOnly: FieldAccess = ({ req }) => Boolean(activeUser(req.user))
 const never: FieldAccess = () => false
+/** Archive and feature: Super Admin and editors (the document itself is scope-checked). */
+const publishers: FieldAccess = ({ req }) => mayPublish(req.user)
+
+/**
+ * Reviewers save drafts only. A write without `draft` goes to the live row even when it
+ * does not publish (it would unpublish the article, or restore an old version over it), so
+ * it is refused before anything else runs. Trusted server code passing `overrideAccess`
+ * is exempt.
+ */
+const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAccess, req }) => {
+  if (operation === 'update') {
+    // Fields are merged into `data` before `beforeChange`, so a status-only publish is
+    // recognised here, on the request as sent.
+    const data = (args as { data?: Record<string, unknown> }).data ?? {}
+    req.context[BLIND_PUBLISH] =
+      data._status === 'published' && Object.keys(data).every((k) => BLIND_KEYS.has(k))
+  }
+  if (overrideAccess || (operation !== 'update' && operation !== 'restoreVersion')) return
+  const user = activeUser(req.user)
+  if (user && !mayPublish(user) && !(args as { draft?: boolean }).draft) {
+    throw new Forbidden(req.t)
+  }
+}
+
+const BLIND_PUBLISH = 'mk:articles:blindPublish'
+const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
 const saved = (data: Partial<Article>) => data?.id != null
 
 const fail = (req: PayloadRequest, path: string, message: string): never => {
@@ -99,6 +156,21 @@ const loadNode = async (req: PayloadRequest, id: number): Promise<NodeCard | nul
     })) as NodeCard
   } catch {
     return null
+  }
+}
+
+const isPublisher = async (req: PayloadRequest, id: number): Promise<boolean> => {
+  try {
+    const user = await req.payload.findByID({
+      collection: 'users',
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return can(user as unknown as MatrixUser, 'article.publish', ALL)
+  } catch {
+    return false
   }
 }
 
@@ -161,25 +233,42 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
 
-  // Placement: an approved node when it changes; inside the editor's scope when it changes
-  // and whenever the article is published (access reads the published row's placement,
-  // which a draft may since have moved).
+  // Publishing: never by reviewers, and only inside the editor's scope.
+  const publish = data._status === 'published'
+  if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
+  // A publish carrying nothing but the status (a scheduled job, the list view's bulk
+  // Publish, a bare API call) publishes the latest draft unseen. Refuse it when a reviewer
+  // saved that draft: an editor must open it and publish what they reviewed.
+  if (publish && prev && req.context[BLIND_PUBLISH]) {
+    const editorId = relationId(prev.lastEditedBy ?? null)
+    if (editorId != null && !(await isPublisher(req, editorId))) {
+      fail(req, '_status', errors.unreviewedDraft)
+    }
+  }
+  out.lastEditedBy = user?.id ?? prev?.lastEditedBy ?? null
+
+  // Placement: an approved node inside the caller's scope when it changes, and inside their
+  // publishing scope whenever the article is published (access also admits articles through
+  // the latest draft's placement, which the published row may not share).
   const prevNodeId = relationId(prev?.primaryNode ?? null)
   const nodeId = 'primaryNode' in data ? relationId(data.primaryNode ?? null) : prevNodeId
   const moved = nodeId != null && nodeId !== prevNodeId
-  if (nodeId != null && (moved || data._status === 'published')) {
+  if (nodeId != null && (moved || publish)) {
     const node = await loadNode(req, nodeId)
     if (moved && (!node || node.status !== 'approved')) {
       fail(req, 'primaryNode', errors.nodeNotApproved)
     }
-    if (
-      node &&
-      user &&
-      !can(user, 'article.publish', { scope: await scopeForRequest(req), nodePath: node!.path })
-    ) {
-      fail(req, 'primaryNode', errors.outOfScope)
+    if (node && user) {
+      const ctx = { scope: await scopeForRequest(req), nodePath: node.path }
+      if (
+        (moved && !can(user, 'article.draft', ctx)) ||
+        (publish && !can(user, 'article.publish', ctx))
+      ) {
+        fail(req, 'primaryNode', errors.outOfScope)
+      }
     }
   }
+  out.latestNode = nodeId
 
   // Knowledge links: distinct nodes other than the primary placement; new ones approved.
   if (Array.isArray(data.crossLinks)) {
@@ -209,6 +298,25 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   }
 
   return out
+}
+
+/**
+ * Mirrors the latest placement onto the main row. Published saves write it with the row;
+ * draft saves only write a version, so this sets the one column directly, inside the
+ * request's transaction.
+ */
+const mirrorLatestNode: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+  const nodeId = relationId(doc.primaryNode ?? null)
+  const adapter = req.payload.db as unknown as {
+    drizzle: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> }
+    sessions?: Record<string, { db: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> } }>
+  }
+  const tx = req.transactionID ? adapter.sessions?.[String(await req.transactionID)]?.db : undefined
+  await (tx ?? adapter.drizzle).execute(
+    sql`UPDATE "articles" SET "latest_node_id" = ${nodeId} WHERE "id" = ${doc.id}
+        AND "latest_node_id" IS DISTINCT FROM ${nodeId}`,
+  )
+  return doc
 }
 
 const approvedNodes: Where = { status: { equals: 'approved' } }
@@ -243,7 +351,11 @@ export const Articles: CollectionConfig = {
     drafts: { autosave: { interval: 2000 }, schedulePublish: true },
     maxPerDoc: 100,
   },
-  hooks: { beforeChange: [enforceArticle] },
+  hooks: {
+    beforeOperation: [draftsOnly],
+    beforeChange: [enforceArticle],
+    afterChange: [mirrorLatestNode],
+  },
   fields: [
     {
       type: 'tabs',
@@ -426,6 +538,7 @@ export const Articles: CollectionConfig = {
     {
       name: 'featured',
       label: t.featured,
+      access: { create: publishers, update: publishers },
       type: 'checkbox',
       defaultValue: false,
       index: true,
@@ -434,6 +547,7 @@ export const Articles: CollectionConfig = {
     {
       name: 'featuredOrder',
       label: t.featuredOrder,
+      access: { create: publishers, update: publishers },
       type: 'number',
       min: 0,
       admin: {
@@ -445,6 +559,7 @@ export const Articles: CollectionConfig = {
     {
       name: 'featuredUntil',
       label: t.featuredUntil,
+      access: { create: publishers, update: publishers },
       type: 'date',
       admin: {
         position: 'sidebar',
@@ -469,6 +584,7 @@ export const Articles: CollectionConfig = {
     {
       name: 'archived',
       label: t.archived,
+      access: { create: publishers, update: publishers },
       type: 'checkbox',
       defaultValue: false,
       index: true,
@@ -492,6 +608,21 @@ export const Articles: CollectionConfig = {
       type: 'text',
       index: true,
       access: { create: never, update: never },
+      admin: { hidden: true },
+    },
+    {
+      name: 'latestNode',
+      type: 'relationship',
+      relationTo: 'classification-nodes',
+      index: true,
+      access: { create: never, update: never, read: staffOnly },
+      admin: { hidden: true },
+    },
+    {
+      name: 'lastEditedBy',
+      type: 'relationship',
+      relationTo: 'users',
+      access: { create: never, update: never, read: staffOnly },
       admin: { hidden: true },
     },
     {

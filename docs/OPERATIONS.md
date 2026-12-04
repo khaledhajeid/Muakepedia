@@ -59,7 +59,7 @@ Editors can schedule an article to be published or unpublished at a set time. Pa
 
 - **Vercel:** `vercel.json` sets up a Vercel Schedule (`payload-jobs`) that calls the endpoint every 15 minutes. Expect a scheduled article to appear up to about 30 minutes after its time: the schedule runs every 15 minutes, and on the Hobby plan each run can also be up to 15 minutes late. New schedules are active in production and inactive in Preview.
 - **Access:** the endpoint runs only for a request with `Authorization: Bearer $CRON_SECRET` (Vercel sends it automatically) or for the Super Admin after 2FA. Without `CRON_SECRET`, only the Super Admin can run it.
-- **Who it acts as:** each job publishes as the editor who scheduled it, with that editor's current permissions. If the article has since moved out of their scope, or their account was deactivated, the job fails and the article stays a draft.
+- **Who it acts as:** each job publishes as the editor who scheduled it, with that editor's current permissions. If the article has since moved out of their scope, or their account was deactivated, the job fails and the article stays a draft. It also fails if a reviewer saved a newer draft after it was scheduled: an editor has to open the article, review that draft and publish it.
 
 | Variable      | Value                                                        | Sensitive |
 | ------------- | ------------------------------------------------------------ | --------- |
