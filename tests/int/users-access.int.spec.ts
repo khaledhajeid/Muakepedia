@@ -1,6 +1,7 @@
 import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { INVITING } from '@/auth/invite'
 import { resetTotpEndpoint } from '@/auth/resetTotp'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
@@ -78,7 +79,9 @@ describe('Users access', () => {
     expect(await visibleTo(superAdmin)).toHaveLength(5)
   })
 
-  it('an account an editor creates is always their reviewer, whatever is submitted', async () => {
+  it('an account an editor invites is always their reviewer, whatever is submitted', async () => {
+    const req = await createLocalReq({ user: verified(editorA) }, payload)
+    req.context[INVITING] = true
     const created = await payload.create({
       collection: 'users',
       data: {
@@ -88,7 +91,8 @@ describe('Users access', () => {
         supervisor: editorB.id,
         capabilities: ['knowledgeEngineer'],
       },
-      ...as(editorA),
+      overrideAccess: false,
+      req,
     })
     expect(created.role).toBe('reviewer')
     expect(created.supervisor).toMatchObject({ id: editorA.id })
@@ -125,14 +129,27 @@ describe('Users access', () => {
   })
 
   it("an editor cannot take over a reviewer's login", async () => {
-    await expect(
-      payload.update({
+    // The password field is closed to editors on other accounts, so the value is dropped
+    // (or refused): either way the reviewer's password stays theirs.
+    await payload
+      .update({
         collection: 'users',
         id: reviewerA.id,
         data: { password: 'Taken-Over-Pass-1!' },
         ...as(editorA),
+      })
+      .catch(() => null)
+    await expect(
+      payload.login({
+        collection: 'users',
+        data: { email: email('reviewer-a'), password: 'Taken-Over-Pass-1!' },
       }),
     ).rejects.toThrow()
+    const own = await payload.login({
+      collection: 'users',
+      data: { email: email('reviewer-a'), password: PASSWORD },
+    })
+    expect(own.user?.id).toBe(reviewerA.id)
     await expect(
       payload.update({
         collection: 'users',
@@ -141,6 +158,26 @@ describe('Users access', () => {
         ...as(editorA),
       }),
     ).rejects.toThrow()
+  })
+
+  it('owners and Super Admin can still change a password', async () => {
+    const canLogin = async (who: string, password: string) =>
+      (await payload.login({ collection: 'users', data: { email: email(who), password } })).user?.id
+    const fresh = await seed('pw-owner', { supervisor: editorA.id })
+    await payload.update({
+      collection: 'users',
+      id: fresh.id,
+      data: { password: 'Owner-Chosen-Pass-77' },
+      ...as(fresh),
+    })
+    expect(await canLogin('pw-owner', 'Owner-Chosen-Pass-77')).toBe(fresh.id)
+    await payload.update({
+      collection: 'users',
+      id: fresh.id,
+      data: { password: 'Admin-Reset-Pass-88' },
+      ...as(superAdmin),
+    })
+    expect(await canLogin('pw-owner', 'Admin-Reset-Pass-88')).toBe(fresh.id)
   })
 
   it("an editor cannot touch another editor's reviewer", async () => {

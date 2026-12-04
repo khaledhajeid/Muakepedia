@@ -182,4 +182,61 @@ test.describe('Admin Panel', () => {
       await cleanupTree(payload, { tag, codes: issued })
     }
   })
+
+  test('an editor invites a reviewer from the users list and can send the invite again', async ({
+    browser,
+  }, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const editor = {
+      email: `e2e-inviter-${stamp}@example.test`,
+      password: testUser.password,
+      totpSecret: testUser.totpSecret,
+    }
+    const editorDoc = await payload.create({
+      collection: 'users',
+      data: { ...editor, role: 'editor' },
+      overrideAccess: true,
+    })
+    const invitee = `e2e-invitee-${stamp}@example.test`
+    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+    try {
+      const editorPage = await context.newPage()
+      await login({ page: editorPage, user: editor })
+      await editorPage.goto('/admin/collections/users')
+      // Editors have no create form with a password; they invite.
+      await expect(editorPage.locator('a[href$="/collections/users/create"]')).toHaveCount(0)
+      await editorPage.getByRole('button', { name: 'دعوة حساب جديد' }).click()
+      await editorPage.locator('#field-invite-name').fill('مراجع الاختبار')
+      await editorPage.locator('#field-invite-email').fill(invitee)
+      await editorPage.screenshot({ path: testInfo.outputPath('invite-form.png'), fullPage: true })
+      await editorPage.getByRole('button', { name: 'إرسال الدعوة' }).click()
+      await expect(editorPage.getByText(invitee)).toBeVisible()
+
+      const { docs } = await payload.find({
+        collection: 'users',
+        where: { email: { equals: invitee } },
+        overrideAccess: true,
+      })
+      expect(docs[0]?.role).toBe('reviewer')
+      expect(docs[0]?.supervisor).toMatchObject({ id: editorDoc.id })
+
+      await editorPage.goto(`/admin/collections/users/${docs[0]!.id}`)
+      const resend = editorPage.getByRole('button', { name: 'إعادة إرسال الدعوة' })
+      await expect(resend).toBeVisible()
+      await editorPage.screenshot({
+        path: testInfo.outputPath('invite-resend.png'),
+        fullPage: true,
+      })
+      await resend.click()
+      await expect(editorPage.getByText('أُرسلت الدعوة من جديد.')).toBeVisible()
+    } finally {
+      await context.close()
+      await payload.delete({
+        collection: 'users',
+        where: { email: { in: [invitee, editor.email] } },
+        overrideAccess: true,
+      })
+    }
+  })
 })
