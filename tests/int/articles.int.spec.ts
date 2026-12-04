@@ -409,6 +409,34 @@ describe('Articles', () => {
       expect(after._status).toBe('published')
       expect(after.publishedAt).toBeTruthy()
     })
+
+    it('does not publish a reviewer’s later draft when the editor’s schedule runs', async () => {
+      const live = await article({ summary: 'راجعه المحرر' })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'راجعه المحرر ثانية' },
+        draft: true,
+        ...as(editor),
+      })
+      await payload.jobs.queue({
+        task: 'schedulePublish',
+        input: {
+          type: 'publish',
+          doc: { relationTo: 'articles', value: live.id },
+          user: { relationTo: 'users', value: editor.id },
+        },
+      })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'لم يره أحد' },
+        draft: true,
+        ...as(reviewer),
+      })
+      await payload.jobs.run()
+      expect((await get(live.id)).summary).toBe('راجعه المحرر')
+    })
   })
 
   describe('protection of what articles use', () => {
@@ -554,10 +582,22 @@ describe('Articles', () => {
           ...as(otherEditor),
         }),
       ).rejects.toThrow()
+      // A bare publish would put the reviewer's draft live unseen.
+      await rejectsOn(
+        payload.update({
+          collection: 'articles',
+          id: draft.id,
+          data: { _status: 'published' },
+          ...as(editor),
+        }),
+        '_status',
+      )
+      // As the admin form sends it, after the editor opened the draft.
+      const latest = await get(draft.id, true)
       const published = await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { _status: 'published' },
+        data: { ...latest, _status: 'published' },
         ...as(editor),
       })
       expect(published._status).toBe('published')

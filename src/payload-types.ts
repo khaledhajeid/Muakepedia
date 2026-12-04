@@ -483,6 +483,7 @@ export interface Article {
   publishedAt?: string | null;
   titleKey?: string | null;
   latestNode?: (number | null) | ClassificationNode;
+  lastEditedBy?: (number | null) | User;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -995,6 +996,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   publishedAt?: T;
   titleKey?: T;
   latestNode?: T;
+  lastEditedBy?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;

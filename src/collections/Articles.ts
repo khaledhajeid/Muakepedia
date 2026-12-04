@@ -112,12 +112,22 @@ const publishers: FieldAccess = ({ req }) => mayPublish(req.user)
  * is exempt.
  */
 const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAccess, req }) => {
+  if (operation === 'update') {
+    // Fields are merged into `data` before `beforeChange`, so a status-only publish is
+    // recognised here, on the request as sent.
+    const data = (args as { data?: Record<string, unknown> }).data ?? {}
+    req.context[BLIND_PUBLISH] =
+      data._status === 'published' && Object.keys(data).every((k) => BLIND_KEYS.has(k))
+  }
   if (overrideAccess || (operation !== 'update' && operation !== 'restoreVersion')) return
   const user = activeUser(req.user)
   if (user && !mayPublish(user) && !(args as { draft?: boolean }).draft) {
     throw new Forbidden(req.t)
   }
 }
+
+const BLIND_PUBLISH = 'mk:articles:blindPublish'
+const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
 const saved = (data: Partial<Article>) => data?.id != null
 
 const fail = (req: PayloadRequest, path: string, message: string): never => {
@@ -146,6 +156,21 @@ const loadNode = async (req: PayloadRequest, id: number): Promise<NodeCard | nul
     })) as NodeCard
   } catch {
     return null
+  }
+}
+
+const isPublisher = async (req: PayloadRequest, id: number): Promise<boolean> => {
+  try {
+    const user = await req.payload.findByID({
+      collection: 'users',
+      id,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    return can(user as unknown as MatrixUser, 'article.publish', ALL)
+  } catch {
+    return false
   }
 }
 
@@ -211,6 +236,16 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // Publishing: never by reviewers, and only inside the editor's scope.
   const publish = data._status === 'published'
   if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
+  // A publish carrying nothing but the status (a scheduled job, the list view's bulk
+  // Publish, a bare API call) publishes the latest draft unseen. Refuse it when a reviewer
+  // saved that draft: an editor must open it and publish what they reviewed.
+  if (publish && prev && req.context[BLIND_PUBLISH]) {
+    const editorId = relationId(prev.lastEditedBy ?? null)
+    if (editorId != null && !(await isPublisher(req, editorId))) {
+      fail(req, '_status', errors.unreviewedDraft)
+    }
+  }
+  out.lastEditedBy = user?.id ?? prev?.lastEditedBy ?? null
 
   // Placement: an approved node inside the caller's scope when it changes, and inside their
   // publishing scope whenever the article is published (access also admits articles through
@@ -580,6 +615,13 @@ export const Articles: CollectionConfig = {
       type: 'relationship',
       relationTo: 'classification-nodes',
       index: true,
+      access: { create: never, update: never, read: staffOnly },
+      admin: { hidden: true },
+    },
+    {
+      name: 'lastEditedBy',
+      type: 'relationship',
+      relationTo: 'users',
       access: { create: never, update: never, read: staffOnly },
       admin: { hidden: true },
     },
