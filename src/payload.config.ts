@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url'
 import { payloadTotp } from 'payload-totp'
 import sharp from 'sharp'
 
+import { Articles } from './collections/Articles'
 import { Authors } from './collections/Authors'
 import { Users } from './collections/Users'
 import { References } from './collections/References'
@@ -17,6 +18,7 @@ import { NodeChanges } from './collections/NodeChanges'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
 import { ar as strings } from './i18n/ar'
+import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
 
 const filename = fileURLToPath(import.meta.url)
@@ -48,6 +50,7 @@ export default buildConfig({
   },
   collections: [
     Users,
+    Articles,
     Authors,
     Media,
     References,
@@ -56,6 +59,12 @@ export default buildConfig({
     NodeChanges,
     TreeReleases,
   ],
+  // Background jobs: scheduled publishing of articles (`versions.drafts.schedulePublish`).
+  // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
+  jobs: {
+    access: { run: runJobs },
+    tasks: [],
+  },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

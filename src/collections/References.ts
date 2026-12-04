@@ -11,6 +11,7 @@ import type {
 import { ValidationError } from 'payload'
 
 import { activeUser, hasRole } from '@/access/roles'
+import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import {
@@ -39,7 +40,7 @@ import type { Reference } from '@/payload-types'
  *
  * Bibliographic data is public. Any active staff member adds references while writing;
  * a reviewer may correct the ones they added, editors and the Super Admin any. Deleting is
- * theirs too (protection for references cited by articles comes with P1-12).
+ * theirs too, except for references an article cites.
  * DOI/BibTeX import is P2-09.
  */
 
@@ -191,7 +192,11 @@ export const References: CollectionConfig = {
   },
   // Public bibliography: anonymous reads stay outside payload-totp's 2FA wrapper. Writes keep it.
   custom: { totp: { disableAccessWrapper: { read: true } } },
-  hooks: { beforeChange: [deriveReference], afterRead: [withCslId] },
+  hooks: {
+    beforeChange: [deriveReference],
+    afterRead: [withCslId],
+    beforeDelete: [keepCited((id) => ({ references: { in: [id] } }), ar.articles.cited.reference)],
+  },
   fields: [
     {
       type: 'row',

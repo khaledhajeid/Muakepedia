@@ -64,4 +64,30 @@ test.describe('Admin Panel', () => {
     await expect(page.locator('input[name="containerTitle"]')).toBeVisible()
     await expect(page.locator('input[name="publisher"]')).toHaveCount(0)
   })
+
+  test('a new article autosaves as a draft with its code and slug', async () => {
+    const title = `مقالة تجريبية ${Date.now()}`
+    await page.goto('/admin/collections/articles/create')
+    await page.locator('#field-titleAr').fill(title)
+    // Autosave creates the draft on the first change and moves to its edit URL.
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    const latest = async () =>
+      (await (await page.request.get(`/api/articles/${id}?draft=true&depth=0`)).json()) as {
+        slug?: string
+      }
+    await expect
+      .poll(async () => (await latest()).slug, { timeout: 15_000 })
+      .toMatch(/^مقالة-تجريبية-\d+$/)
+    await page.reload()
+    await expect(page.locator('#field-code')).toHaveValue(/^MAA-\d{6}$/)
+    await expect(page.locator('#field-slug')).toHaveValue(/^مقالة-تجريبية-\d+$/)
+    // The editor's hidden floating parts must not widen the RTL page.
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0)
+    await page.getByText('التصنيف', { exact: true }).click()
+    await expect(page.locator('#field-primaryNode')).toBeVisible()
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
 })

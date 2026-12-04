@@ -52,3 +52,21 @@ Set them for Production, plus Preview with the preview bucket, then redeploy. Fi
 - Direct uploads are signed only for the accepted image types (`src/lib/clientUploadGuard.ts`). As defence in depth, add a Cloudflare **Transform Rule** on the media hostname that sets `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; img-src 'self'; sandbox`. Prefer a media hostname that cookies on the main site are not scoped to (don't set cookies on the parent domain).
 - Accepted formats: JPEG, PNG, WebP, AVIF and GIF, up to 20 MB. SVG is refused because it can carry scripts.
 - Each upload also gets `thumbnail` (400×300), `card` (768 wide) and `feature` (1600 wide) as WebP, plus `og` (1200×630 JPEG) for social previews.
+
+## Scheduled publishing (P1-12)
+
+Editors can schedule an article to be published or unpublished at a set time. Payload records each one as a job in its queue. The jobs run only when something calls `/api/payload-jobs/run`.
+
+- **Vercel:** `vercel.json` sets up a Vercel Schedule (`payload-jobs`) that calls the endpoint every 15 minutes. Expect a scheduled article to appear up to about 30 minutes after its time: the schedule runs every 15 minutes, and on the Hobby plan each run can also be up to 15 minutes late. New schedules are active in production and inactive in Preview.
+- **Access:** the endpoint runs only for a request with `Authorization: Bearer $CRON_SECRET` (Vercel sends it automatically) or for the Super Admin after 2FA. Without `CRON_SECRET`, only the Super Admin can run it.
+- **Who it acts as:** each job publishes as the editor who scheduled it, with that editor's current permissions. If the article has since moved out of their scope, or their account was deactivated, the job fails and the article stays a draft.
+
+| Variable      | Value                                                        | Sensitive |
+| ------------- | ------------------------------------------------------------ | --------- |
+| `CRON_SECRET` | Random, at least 16 characters (e.g. `openssl rand -hex 32`) | yes       |
+
+Set it for Production (and Preview if you enable the schedule there). Locally, no runner is needed: run a due job from the admin as Super Admin, or call the endpoint yourself.
+
+## Article codes (P1-12)
+
+`MAA-` codes come from the Postgres sequence `articles_code_seq`. The P1-12 migration creates it. Never reset or recreate it by hand, because codes must never be reused. The app also recreates it if it's missing and moves it past the highest code in the table. Development databases need this, because schema push drops the sequence on every start.

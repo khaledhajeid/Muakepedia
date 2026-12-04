@@ -8,6 +8,7 @@ import type {
 
 import { activeUser, hasRole } from '@/access/roles'
 import { verifiedStaff } from '@/access/tree'
+import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import type { Media as MediaDoc } from '@/payload-types'
 
@@ -84,7 +85,15 @@ export const Media: CollectionConfig = {
   },
   // Public files: anonymous reads stay outside payload-totp's 2FA wrapper. Writes keep it.
   custom: { totp: { disableAccessWrapper: { read: true } } },
-  hooks: { beforeChange: [stampUpload] },
+  hooks: {
+    beforeChange: [stampUpload],
+    beforeDelete: [
+      keepCited(
+        (id): Where => ({ or: [{ leadMedia: { equals: id } }, { 'seo.image': { equals: id } }] }),
+        ar.articles.cited.media,
+      ),
+    ],
+  },
   upload: {
     mimeTypes: MEDIA_MIME_TYPES,
     adminThumbnail: 'thumbnail',

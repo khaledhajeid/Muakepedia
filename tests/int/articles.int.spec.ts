@@ -1,0 +1,438 @@
+import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'payload'
+import sharp from 'sharp'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { relationId } from '@/access/roles'
+import { ARTICLE_CODE } from '@/lib/articleCode'
+import config from '@/payload.config'
+import type { Article, ClassificationNode, Media, User } from '@/payload-types'
+
+import { cleanupTree, codeMaker } from '../helpers/tree'
+
+/*
+ * Articles (P1-12): stable MAA codes, Arabic slugs, placement in the editor's subtree,
+ * drafts that readers never see, scheduled publishing, and protection for the authors,
+ * references, media and nodes articles use, against the real database.
+ */
+
+const PASSWORD = 'int-Local-Only-Pass-1!'
+const tag = `articles-${Date.now()}`
+const email = (name: string) => `${tag}-${name}@example.test`
+const { next: nextCode, issued } = codeMaker()
+
+let payload: Payload
+let superAdmin: User
+let editor: User
+let otherEditor: User
+let reviewer: User
+let domainA: ClassificationNode
+let domainB: ClassificationNode
+let fieldA: ClassificationNode
+let proposedA: ClassificationNode
+
+const verified = (user: User) => ({ ...user, _strategy: 'totp' }) as User
+const as = (user: User) => ({ user: verified(user), overrideAccess: false as const })
+const anonymous = { overrideAccess: false as const }
+
+const rejectsOn = (promise: Promise<unknown>, path: string) =>
+  expect(promise).rejects.toMatchObject({ data: { errors: [expect.objectContaining({ path })] } })
+
+let nameSeq = 0
+const node = (data: Partial<ClassificationNode>) =>
+  payload.create({
+    collection: 'classification-nodes',
+    data: {
+      code: nextCode(),
+      nameAr: `مدخل ${tag} ${++nameSeq}`,
+      nameEn: `Node ${tag} ${nameSeq}`,
+      status: 'approved',
+      ...(data.level !== 'L1' && { parentRelationType: 'genusSpecies' as const }),
+      ...data,
+    } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+    overrideAccess: true,
+  })
+
+let titleSeq = 0
+const article = (data: Partial<Article> = {}, user = editor, draft = false) =>
+  payload.create({
+    collection: 'articles',
+    data: {
+      titleAr: `التضاد البيوكيميائي ${tag} ${++titleSeq}`,
+      primaryNode: fieldA.id,
+      _status: draft ? 'draft' : 'published',
+      ...data,
+    } as Article,
+    draft,
+    ...as(user),
+  })
+
+const get = (id: number, draft = false) =>
+  payload.findByID({ collection: 'articles', id, depth: 0, draft, overrideAccess: true })
+
+describe('Articles', () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+    domainA = await node({ level: 'L1' })
+    domainB = await node({ level: 'L1' })
+    fieldA = await node({ level: 'L2', parent: domainA.id })
+    proposedA = await node({ level: 'L2', parent: domainA.id, status: 'proposed' })
+
+    const seed = (n: string, data: Partial<User>) =>
+      payload.create({
+        collection: 'users',
+        data: { email: email(n), password: PASSWORD, role: 'reviewer', ...data },
+        overrideAccess: true,
+      })
+    superAdmin = await seed('admin', { role: 'superAdmin' })
+    editor = await seed('editor', { role: 'editor', scopeNodes: [domainA.id] })
+    otherEditor = await seed('editor2', { role: 'editor', scopeNodes: [domainB.id] })
+    reviewer = await seed('reviewer', { supervisor: editor.id })
+  })
+
+  afterAll(async () => {
+    await payload.delete({
+      collection: 'articles',
+      where: { titleAr: { like: tag } },
+      overrideAccess: true,
+    })
+    for (const collection of ['authors', 'references'] as const) {
+      await payload.delete({
+        collection,
+        where: collection === 'authors' ? { nameAr: { like: tag } } : { title: { like: tag } },
+        overrideAccess: true,
+      })
+    }
+    await payload.delete({
+      collection: 'media',
+      where: { alt: { like: tag } },
+      overrideAccess: true,
+    })
+    await cleanupTree(payload, { tag, codes: issued })
+  })
+
+  describe('identity', () => {
+    it('gives each article the next MAA code, never reused, and ignores one sent in', async () => {
+      const first = await article({ code: 'MAA-000001' } as Partial<Article>)
+      expect(first.code).toMatch(ARTICLE_CODE)
+      expect(relationId(first.createdBy as number)).toBe(editor.id)
+      await payload.delete({ collection: 'articles', id: first.id, overrideAccess: true })
+
+      const second = await article()
+      expect(Number(second.code!.slice(4))).toBeGreaterThan(Number(first.code!.slice(4)))
+      const edited = await payload.update({
+        collection: 'articles',
+        id: second.id,
+        data: { code: 'MAA-999999' } as Partial<Article>,
+        ...as(superAdmin),
+      })
+      expect(edited.code).toBe(second.code)
+    })
+
+    it('derives an Arabic slug from the title, numbered for namesakes', async () => {
+      const title = `الخلية النباتية ${tag}`
+      const a = await article({ titleAr: `  ${title}  ` })
+      const b = await article({ titleAr: title })
+      expect(a.titleAr).toBe(title)
+      expect(a.slug).toBe(`الخلية-النباتية-${tag}`)
+      expect(b.slug).toBe(`${a.slug}-2`)
+      expect(a.titleKey).toBe(`الخليه النباتيه ${tag}`)
+    })
+
+    it('lets the slug follow the title until first publication, then keeps it', async () => {
+      const draft = await article({ titleAr: `مسودة أولى ${tag}` }, editor, true)
+      expect(draft.slug).toBe(`مسودة-أولى-${tag}`)
+      const retitled = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { titleAr: `عنوان نهائي ${tag}` },
+        draft: true,
+        ...as(editor),
+      })
+      expect(retitled.slug).toBe(`عنوان-نهائي-${tag}`)
+
+      const published = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { _status: 'published' },
+        ...as(editor),
+      })
+      expect(published.publishedAt).toBeTruthy()
+      const renamed = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { titleAr: `عنوان معدّل ${tag}` },
+        ...as(editor),
+      })
+      expect(renamed.slug).toBe(`عنوان-نهائي-${tag}`)
+      expect(renamed.publishedAt).toBe(published.publishedAt)
+    })
+
+    it('keeps a hand-set slug, and refuses one another article holds, even as a draft', async () => {
+      const own = await article({ slug: `رابط خاص ${tag}` })
+      expect(own.slug).toBe(`رابط-خاص-${tag}`)
+      const kept = await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { titleAr: `عنوان آخر ${tag}` },
+        ...as(editor),
+      })
+      expect(kept.slug).toBe(own.slug)
+
+      const draft = await article({ titleAr: `مسودة ${tag}` }, editor, true)
+      await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { slug: `محجوز في المسودة ${tag}` },
+        draft: true,
+        ...as(editor),
+      })
+      await rejectsOn(article({ slug: `محجوز في المسودة ${tag}` }), 'slug')
+      await rejectsOn(article({ slug: own.slug }), 'slug')
+      await rejectsOn(article({ slug: '—' }), 'slug')
+    })
+  })
+
+  describe('readers', () => {
+    it('see published, unarchived articles only, and never unpublished changes', async () => {
+      const draft = await article({}, editor, true)
+      const live = await article({ summary: 'الموجز المنشور' })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { summary: 'تعديل لم يُنشر' },
+        draft: true,
+        ...as(editor),
+      })
+      const archived = await article({ archived: true })
+
+      const seen = await payload.find({
+        collection: 'articles',
+        where: { id: { in: [draft.id, live.id, archived.id] } },
+        ...anonymous,
+      })
+      expect(seen.docs.map((d) => d.id)).toEqual([live.id])
+      expect(seen.docs[0]!.summary).toBe('الموجز المنشور')
+      expect(seen.docs[0]!.createdBy).toBeUndefined()
+      await expect(
+        payload.findByID({ collection: 'articles', id: draft.id, draft: true, ...anonymous }),
+      ).rejects.toThrow()
+
+      const staff = await payload.find({
+        collection: 'articles',
+        where: { id: { in: [draft.id, live.id, archived.id] } },
+        ...as(reviewer),
+      })
+      expect(staff.totalDocs).toBe(3)
+    })
+  })
+
+  describe('placement and scope', () => {
+    it('places articles on approved nodes inside the editor’s subtrees', async () => {
+      await rejectsOn(article({ primaryNode: domainB.id }), 'primaryNode')
+      await rejectsOn(article({ primaryNode: proposedA.id }), 'primaryNode')
+      const own = await article()
+      await rejectsOn(
+        payload.update({
+          collection: 'articles',
+          id: own.id,
+          data: { primaryNode: domainB.id },
+          ...as(editor),
+        }),
+        'primaryNode',
+      )
+      const moved = await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { primaryNode: domainB.id },
+        ...as(superAdmin),
+      })
+      expect(relationId(moved.primaryNode as number)).toBe(domainB.id)
+    })
+
+    it('refuses publishing a draft someone else moved out of the editor’s scope', async () => {
+      const own = await article()
+      await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { primaryNode: domainB.id },
+        draft: true,
+        ...as(superAdmin),
+      })
+      // As the admin form sends it: the draft's placement along with the publish.
+      await rejectsOn(
+        payload.update({
+          collection: 'articles',
+          id: own.id,
+          data: { _status: 'published', primaryNode: domainB.id },
+          ...as(editor),
+        }),
+        'primaryNode',
+      )
+      // Publishing without the placement keeps the published, in-scope one.
+      const published = await payload.update({
+        collection: 'articles',
+        id: own.id,
+        data: { _status: 'published' },
+        ...as(editor),
+      })
+      expect(relationId(published.primaryNode as number)).toBe(fieldA.id)
+    })
+
+    it('keeps editors off articles placed outside their subtrees', async () => {
+      const theirs = await article({ primaryNode: domainB.id }, otherEditor)
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: theirs.id,
+          data: { summary: 'x' },
+          ...as(editor),
+        }),
+      ).rejects.toThrow()
+      // Read-only for them, as for every staff member.
+      const read = await payload.findByID({ collection: 'articles', id: theirs.id, ...as(editor) })
+      expect(read.id).toBe(theirs.id)
+    })
+
+    it('lets an editor keep working on their own draft before it is placed', async () => {
+      const unplaced = await payload.create({
+        collection: 'articles',
+        data: { titleAr: `بلا موضع ${tag}` } as Article,
+        draft: true,
+        ...as(editor),
+      })
+      const placed = await payload.update({
+        collection: 'articles',
+        id: unplaced.id,
+        data: { primaryNode: fieldA.id },
+        draft: true,
+        ...as(editor),
+      })
+      expect(relationId(placed.primaryNode as number)).toBe(fieldA.id)
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: unplaced.id,
+          data: { summary: 'x' },
+          draft: true,
+          ...as(otherEditor),
+        }),
+      ).rejects.toThrow()
+    })
+
+    it('refuses reviewers (until P1-13), unverified sessions and editors deleting', async () => {
+      await expect(article({}, reviewer)).rejects.toThrow()
+      const own = await article()
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: own.id,
+          data: { summary: 'x' },
+          ...as(reviewer),
+        }),
+      ).rejects.toThrow()
+      const noCode = { ...editor, _strategy: 'local-jwt', hasTotp: true } as User
+      await expect(
+        payload.update({
+          collection: 'articles',
+          id: own.id,
+          data: { summary: 'x' },
+          user: noCode,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+      await expect(
+        payload.delete({ collection: 'articles', id: own.id, ...as(editor) }),
+      ).rejects.toThrow()
+      await payload.delete({ collection: 'articles', id: own.id, ...as(superAdmin) })
+    })
+
+    it('checks knowledge links: approved nodes, not the placement, no repeats', async () => {
+      const link = (n: ClassificationNode) => ({ node: n.id, type: 'applied' as const })
+      await rejectsOn(article({ crossLinks: [link(fieldA)] }), 'crossLinks.0.node')
+      await rejectsOn(article({ crossLinks: [link(domainB), link(domainB)] }), 'crossLinks.1.node')
+      await rejectsOn(article({ crossLinks: [link(proposedA)] }), 'crossLinks.0.node')
+      // Cross-linked nodes may lie outside the editor's scope.
+      const linked = await article({ crossLinks: [link(domainB)] })
+      expect(linked.crossLinks).toHaveLength(1)
+    })
+  })
+
+  describe('scheduled publishing', () => {
+    it('publishes a draft when its job runs, as the editor who scheduled it', async () => {
+      const draft = await article({}, editor, true)
+      await payload.jobs.queue({
+        task: 'schedulePublish',
+        input: {
+          type: 'publish',
+          doc: { relationTo: 'articles', value: draft.id },
+          user: { relationTo: 'users', value: editor.id },
+        },
+      })
+      await payload.jobs.run()
+      const after = await get(draft.id)
+      expect(after._status).toBe('published')
+      expect(after.publishedAt).toBeTruthy()
+    })
+  })
+
+  describe('protection of what articles use', () => {
+    it('refuses deleting authors, references, media and nodes articles use', async () => {
+      const author = await payload.create({
+        collection: 'authors',
+        data: { nameAr: `مؤلف ${tag}` },
+        overrideAccess: true,
+      })
+      const reference = await payload.create({
+        collection: 'references',
+        data: { type: 'book', title: `مرجع ${tag}` },
+        overrideAccess: true,
+      })
+      const png = await sharp({
+        create: { width: 64, height: 64, channels: 3, background: '#7a1f2b' },
+      })
+        .png()
+        .toBuffer()
+      const image = await payload.create({
+        collection: 'media',
+        data: { alt: `صورة ${tag}`, credit: 'موسوعة مُواكب', license: 'own' } as Media,
+        file: { data: png, mimetype: 'image/png', name: `${tag}.png`, size: png.length },
+        overrideAccess: true,
+      })
+      const leaf = await node({ level: 'L3', parent: fieldA.id })
+
+      const draft = await article({}, editor, true)
+      // Only the draft uses them: the published row has none of them.
+      await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: {
+          authors: [author.id],
+          references: [reference.id],
+          seo: { image: image.id },
+          primaryNode: leaf.id,
+        },
+        draft: true,
+        ...as(editor),
+      })
+
+      const refused = (
+        collection: 'authors' | 'references' | 'media' | 'classification-nodes',
+        id: number,
+      ) => expect(payload.delete({ collection, id, overrideAccess: true })).rejects.toThrow()
+      await refused('authors', author.id)
+      await refused('references', reference.id)
+      await refused('media', image.id)
+      await refused('classification-nodes', leaf.id)
+
+      await payload.delete({ collection: 'articles', id: draft.id, overrideAccess: true })
+      await payload.delete({ collection: 'authors', id: author.id, overrideAccess: true })
+      await payload.delete({ collection: 'references', id: reference.id, overrideAccess: true })
+      await payload.delete({ collection: 'media', id: image.id, overrideAccess: true })
+      await payload.delete({
+        collection: 'classification-nodes',
+        id: leaf.id,
+        overrideAccess: true,
+      })
+    })
+  })
+})

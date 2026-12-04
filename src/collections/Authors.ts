@@ -10,6 +10,7 @@ import { ValidationError } from 'payload'
 
 import { activeUser, hasRole, isSuperAdmin } from '@/access/roles'
 import { verifiedStaff } from '@/access/tree'
+import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { normalizeOrcid } from '@/lib/orcid'
@@ -22,7 +23,8 @@ import type { Author } from '@/payload-types'
  * `/المؤلفون/[slug]`; the email is private to staff.
  *
  * Editors and the Super Admin manage authors (editors credit them on the articles they
- * publish); reviewers only read. Deleting is the Super Admin's.
+ * publish); reviewers only read. Deleting is the Super Admin's, and only for authors no
+ * article credits.
  */
 
 const slug = 'authors' as const
@@ -108,7 +110,10 @@ export const Authors: CollectionConfig = {
   },
   // Public profiles: anonymous reads stay outside payload-totp's 2FA wrapper. Writes keep it.
   custom: { totp: { disableAccessWrapper: { read: true } } },
-  hooks: { beforeChange: [normalizeAuthor] },
+  hooks: {
+    beforeChange: [normalizeAuthor],
+    beforeDelete: [keepCited((id) => ({ authors: { in: [id] } }), ar.articles.cited.author)],
+  },
   fields: [
     {
       type: 'row',

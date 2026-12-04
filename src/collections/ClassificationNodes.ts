@@ -15,6 +15,7 @@ import { relationId } from '@/access/roles'
 import { childPath, inSubtree, toNodePath } from '@/access/scope'
 import { treeMajor as major, treeMinor as minor, verifiedStaff } from '@/access/tree'
 import { changeReasonField, recordChange } from '@/collections/NodeChanges'
+import { articlesUsing } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import type { ClassificationNode } from '@/payload-types'
@@ -260,7 +261,7 @@ const logNodeDeletion: CollectionAfterDeleteHook<ClassificationNode> = async ({ 
   })
 }
 
-/** §12.4: a node with branches or knowledge links is archived, never deleted. */
+/** §12.4: a node with branches, knowledge links or articles is archived, never deleted. */
 const keepNodesWithMaterial: CollectionBeforeDeleteHook = async ({ id, req }) => {
   if (await countWhere(req, descendantsWhere({ id: Number(id) }))) {
     throw new APIError(errors.deleteWithChildren, 400, null, true)
@@ -272,6 +273,12 @@ const keepNodesWithMaterial: CollectionBeforeDeleteHook = async ({ id, req }) =>
     req,
   })
   if (links) throw new APIError(errors.deleteWithLinks, 400, null, true)
+  const placed: Where = {
+    or: [{ primaryNode: { equals: id } }, { 'crossLinks.node': { equals: id } }],
+  }
+  if (await articlesUsing(req, placed)) {
+    throw new APIError(ar.articles.cited.node, 400, null, true)
+  }
 }
 
 export const ClassificationNodes: CollectionConfig = {
