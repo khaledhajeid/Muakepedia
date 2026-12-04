@@ -151,8 +151,10 @@ async function redirectDestination(payload: Payload, path: string): Promise<Reso
         id == null ? null : await findNode(payload, { id: { equals: id } }),
       )
     }
-    if (!row.toPath) return GONE
-    current = row.toPath
+    // Re-checked on read: a row written outside the collection's hook stays on this site.
+    const next = row.toPath ? normalizePath(row.toPath) : null
+    if (!next) return GONE
+    current = next
   }
   return NOT_FOUND
 }
