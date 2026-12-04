@@ -133,6 +133,11 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
   const relationType =
     'parentRelationType' in data ? data.parentRelationType : prev?.parentRelationType
   const status = data.status ?? prev?.status
+  // Only an archived node can be merged; reviving it drops the merge.
+  const mergedInto =
+    status === 'archived'
+      ? relationId(('mergedInto' in data ? data.mergedInto : prev?.mergedInto) ?? null)
+      : null
   const nameAr = data.nameAr ?? prev?.nameAr ?? ''
   const synonyms = data.synonymsAr ?? prev?.synonymsAr ?? []
 
@@ -173,6 +178,18 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
     }
   }
 
+  // §12.4: a merged node stays archived and sends its code to the node that took it over.
+  if (mergedInto != null && mergedInto !== relationId(prev?.mergedInto ?? null)) {
+    const target = await loadParent(req, mergedInto)
+    if (
+      !target ||
+      target.status !== 'approved' ||
+      (prev && (target.id === prev.id || inSubtree(target.path, prev.id)))
+    ) {
+      fail(req, 'mergedInto', errors.mergeTarget)
+    }
+  }
+
   // §12.4 / rule 3: one entry per concept; alternate names are synonyms, not entries.
   const nameKey = normalizeArabic(nameAr)
   const synonymsAr = synonyms.map((s) => ({ ...s, key: normalizeArabic(s.name ?? '') }))
@@ -189,6 +206,7 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
     ...data,
     nameKey,
     synonymsAr,
+    mergedInto,
     label: `${code} — ${nameAr}`,
     // On create the id is not known yet; `setPath` below fills it in.
     ...(prev && { path: parent ? childPath(parent.path!, prev.id) : toNodePath([prev.id]) }),
@@ -485,6 +503,24 @@ export const ClassificationNodes: CollectionConfig = {
       defaultValue: 'proposed',
       options: options(STATUSES, t.statuses),
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'mergedInto',
+      label: 'دُمج في',
+      type: 'relationship',
+      relationTo: slug,
+      access: { create: majorField, update: majorField },
+      filterOptions: ({ id }) => {
+        const and: Where[] = [{ status: { equals: 'approved' } }]
+        if (id) and.push({ id: { not_equals: id } })
+        return { and }
+      },
+      admin: {
+        position: 'sidebar',
+        allowCreate: false,
+        description: 'المدخل الذي حلّ محلّ هذا المدخل المؤرشف؛ يُحوَّل رمزه إليه.',
+        condition: (data) => data?.status === 'archived',
+      },
     },
     {
       name: 'activation',

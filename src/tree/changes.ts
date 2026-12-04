@@ -10,6 +10,7 @@ export const CHANGE_TYPES = [
   'moved',
   'statusChanged',
   'archived',
+  'merged',
   'deleted',
   'linkAdded',
   'linkUpdated',
@@ -52,6 +53,7 @@ export const NODE_CARD_FIELDS = [
   'status',
   'activation',
   'treeVersion',
+  'mergedInto',
 ] as const
 
 export const LINK_FIELDS = ['from', 'to', 'type', 'note', 'date'] as const
@@ -93,11 +95,12 @@ export function diffFields<T extends object>(
 }
 
 /**
- * The headline of a node update, most significant first: a move (§12.4), an archive, any
- * other status change, else a card edit. The diff carries every field that changed.
+ * The headline of a node update, most significant first: a move (§12.4), a merge, an
+ * archive, any other status change, else a card edit. The diff carries every field that changed.
  */
 export function nodeUpdateType(diff: Diff): ChangeType {
   if (diff.parent || diff.level) return 'moved'
+  if (diff.mergedInto?.to != null) return 'merged'
   if (diff.status?.to === 'archived') return 'archived'
   if (diff.status) return 'statusChanged'
   return 'updated'

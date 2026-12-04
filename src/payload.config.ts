@@ -11,6 +11,7 @@ import sharp from 'sharp'
 import { Articles } from './collections/Articles'
 import { Authors } from './collections/Authors'
 import { Users } from './collections/Users'
+import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
@@ -58,6 +59,7 @@ export default buildConfig({
     NodeRelations,
     NodeChanges,
     TreeReleases,
+    Redirects,
   ],
   // Background jobs: scheduled publishing of articles (`versions.drafts.schedulePublish`).
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
