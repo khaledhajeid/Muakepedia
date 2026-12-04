@@ -70,3 +70,21 @@ Set it for Production (and Preview if you enable the schedule there). Locally, n
 ## Article codes (P1-12)
 
 `MAA-` codes come from the Postgres sequence `articles_code_seq`. The P1-12 migration creates it. Never reset or recreate it by hand, because codes must never be reused. The app also recreates it if it's missing and moves it past the highest code in the table. Development databases need this, because schema push drops the sequence on every start.
+
+## Email: Resend (P1-15)
+
+Staff invites and password resets are sent through [Resend](https://resend.com). Without `RESEND_API_KEY` Payload sends nothing and only logs each email's recipient and subject. That's fine locally, but in production invited reviewers would never get their link.
+
+1. In Resend, **add and verify the sending domain** (the DNS records go in Cloudflare). Use a subdomain such as `mail.<domain>` so the main domain's mail setup stays separate.
+2. Create an API key with **Sending access** only, limited to that domain.
+3. Set these in Vercel for Production (and Preview if previews should send email), then redeploy:
+
+| Variable                 | Value                                                                | Sensitive |
+| ------------------------ | -------------------------------------------------------------------- | --------- |
+| `RESEND_API_KEY`         | From step 2                                                          | yes       |
+| `EMAIL_FROM_ADDRESS`     | A sender on the verified domain, e.g. `noreply@mail.<domain>`        | no        |
+| `NEXT_PUBLIC_SERVER_URL` | The site's public address, no trailing slash. Links in emails use it | no        |
+
+**Invites:** an editor invites a reviewer from the users list (Super Admin can invite editors too). The account gets a random password nobody knows. The email links to the admin's set-password page and is valid for 7 days. After setting a password, the reviewer signs in and sets up 2FA. If the link expires or is lost, use **Send invite again** on the account's page: it issues a new link and the old one stops working. Deactivating an account cancels any pending link.
+
+**Links never use the request's address.** They are always built from `NEXT_PUBLIC_SERVER_URL`, so a forged `Host` header can't redirect a token to another site. On Preview this means links point to production unless the variable is set for Preview too.

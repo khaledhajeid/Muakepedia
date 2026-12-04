@@ -2,6 +2,7 @@ import type {
   Access,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
+  CollectionBeforeOperationHook,
   CollectionConfig,
   FieldAccess,
   Where,
@@ -18,6 +19,7 @@ import {
   type Capability,
   type Role,
 } from '@/access/roles'
+import { forgotPasswordEmail, INVITING, inviteEndpoint, resendInviteEndpoint } from '@/auth/invite'
 import { checkPassword } from '@/auth/passwordPolicy'
 import { resetTotpEndpoint } from '@/auth/resetTotp'
 import type { User } from '@/payload-types'
@@ -30,6 +32,8 @@ import type { User } from '@/payload-types'
  *   reviewers rather than delete them.
  * - A reviewer sees and edits only their own account.
  * Role, capabilities and supervisor change only through a Super Admin.
+ * Editors add reviewers only by invitation (src/auth/invite.ts): the reviewer sets their
+ * own password from the invite email, so no editor ever knows it.
  * An editor's `scopeNodes` are the subtrees they work in (src/access/scope.ts); only a
  * Super Admin assigns them, and only editors have them.
  */
@@ -90,6 +94,7 @@ const activeSuperAdminsOtherThan = async (
 }
 
 const LAST_SUPER_ADMIN = 'لا يمكن إزالة آخر مدير عام نشط.'
+const INACTIVE_ACCOUNT = 'هذا الحساب معطّل. تواصل مع المحرر المشرف أو المدير العام.'
 
 const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
   data,
@@ -137,6 +142,11 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
     }
   }
 
+  // A deactivated account's pending invite or reset link stops working.
+  if (operation === 'update' && data.active === false) {
+    data = { ...data, resetPasswordToken: null, resetPasswordExpiration: null }
+  }
+
   // Only reviewers have a supervisor, and only editors have scope nodes.
   const role = data.role ?? originalDoc?.role
   if (role && isSuperAdmin(req.user)) {
@@ -147,6 +157,38 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
     }
   }
   return data
+}
+
+/**
+ * A deactivated account gets no reset link and can't use one it already has. (It could do
+ * nothing once signed in anyway; this keeps it from setting a password at all.)
+ */
+const refuseInactiveReset: CollectionBeforeOperationHook = async ({ args, operation, req }) => {
+  if (operation !== 'forgotPassword' && operation !== 'resetPassword') return args
+  const data = (args as { data?: { email?: unknown; token?: unknown } }).data
+  const where: Where | null =
+    operation === 'forgotPassword'
+      ? typeof data?.email === 'string'
+        ? { email: { equals: data.email.toLowerCase().trim() } }
+        : null
+      : typeof data?.token === 'string'
+        ? { resetPasswordToken: { equals: data.token } }
+        : null
+  if (!where) return args
+  const { docs } = await req.payload.find({
+    collection: 'users',
+    where: { and: [where, { active: { equals: false } }] },
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    showHiddenFields: true,
+    req,
+  })
+  if (docs.length === 0) return args
+  // Forgot-password answers the same either way, so it reveals nothing; reset refuses.
+  if (operation === 'forgotPassword') return { ...args, disableEmail: true }
+  throw new APIError(INACTIVE_ACCOUNT, 403, null, true)
 }
 
 const keepLastSuperAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
@@ -168,6 +210,9 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'active'],
+    components: {
+      beforeListTable: ['/components/admin/InviteAccount#InviteAccount'],
+    },
   },
   auth: {
     // Payload's per-account lockout; payload-totp applies the same limit to 2FA codes.
@@ -181,11 +226,13 @@ export const Users: CollectionConfig = {
       sameSite: 'Lax',
       secure: process.env.NODE_ENV === 'production',
     },
+    forgotPassword: forgotPasswordEmail,
   },
-  endpoints: [resetTotpEndpoint],
+  endpoints: [inviteEndpoint, resendInviteEndpoint, resetTotpEndpoint],
   access: {
     admin: ({ req: { user } }) => Boolean(activeUser(user)),
-    create: ({ req: { user } }) => hasRole(user, 'superAdmin', 'editor'),
+    create: ({ req }) =>
+      isSuperAdmin(req.user) || (hasRole(req.user, 'editor') && req.context[INVITING] === true),
     read: ownAccounts,
     update: ownAccounts,
     delete: superAdminOnly,
@@ -195,16 +242,12 @@ export const Users: CollectionConfig = {
     beforeLogin: [
       ({ user }) => {
         if ((user as User).active === false) {
-          throw new APIError(
-            'هذا الحساب معطّل. تواصل مع المحرر المشرف أو المدير العام.',
-            403,
-            null,
-            true,
-          )
+          throw new APIError(INACTIVE_ACCOUNT, 403, null, true)
         }
         return user
       },
     ],
+    beforeOperation: [refuseInactiveReset],
     beforeChange: [enforceAccountRules],
     beforeDelete: [keepLastSuperAdmin],
   },
@@ -219,6 +262,17 @@ export const Users: CollectionConfig = {
       hidden: true,
       // Never a column: Payload hashes the value into `hash`/`salt` and drops it.
       virtual: true,
+      // Only the account's owner or a Super Admin changes a password (a submitted value is
+      // dropped otherwise, and the admin hides "change password"). Invited accounts set
+      // theirs from the invite link.
+      access: {
+        update: ({ req: { user }, id }) => {
+          const u = activeUser(user)
+          return Boolean(
+            u && (u.role === 'superAdmin' || (id != null && String(u.id) === String(id))),
+          )
+        },
+      },
       validate: (value: unknown, { data }: { data: Partial<User> }) => {
         if (typeof value !== 'string' || value === '') return true
         return checkPassword(value, data?.email) ?? true
@@ -291,6 +345,14 @@ export const Users: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'الحساب المعطّل لا يستطيع الدخول، ولا تُحذف أعماله.',
+      },
+    },
+    {
+      name: 'inviteResend',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/ResendInviteButton#ResendInviteButton' },
       },
     },
     {

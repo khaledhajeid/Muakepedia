@@ -148,3 +148,50 @@ input:is(
 html[dir='rtl'] .template-default {
   overflow-x: clip;
 }
+
+/* Users list: invite a new account (src/components/admin/InviteAccount.tsx). */
+.mk-invite {
+  margin-block-end: var(--base);
+}
+
+.mk-invite--open {
+  padding-block: var(--base);
+  border-block: 1px solid var(--theme-elevation-150);
+}
+
+.mk-invite__title {
+  margin: 0 0 calc(var(--base) / 4);
+  font-size: 1.125rem;
+}
+
+.mk-invite__intro {
+  margin: 0 0 var(--base);
+  max-inline-size: 40rem;
+  color: var(--theme-elevation-650);
+}
+
+.mk-invite__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: calc(var(--base) * 0.75) var(--base);
+  max-inline-size: 56rem;
+
+  .field-type {
+    margin: 0;
+  }
+}
+
+.mk-invite__error {
+  margin: calc(var(--base) * 0.75) 0 0;
+  color: var(--theme-error-500);
+}
+
+.mk-invite__actions {
+  display: flex;
+  gap: calc(var(--base) / 2);
+  margin-block-start: var(--base);
+
+  .btn {
+    margin: 0;
+  }
+}

@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { ar } from '@payloadcms/translations/languages/ar'
@@ -67,6 +68,15 @@ export default buildConfig({
     access: { run: runJobs },
     tasks: [],
   },
+  // Invites and password resets go out through Resend when it is configured. Without a key
+  // (local development, tests) Payload only logs each email's recipient and subject.
+  ...(process.env.RESEND_API_KEY && {
+    email: resendAdapter({
+      apiKey: process.env.RESEND_API_KEY,
+      defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || '',
+      defaultFromName: strings.admin.shortName,
+    }),
+  }),
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

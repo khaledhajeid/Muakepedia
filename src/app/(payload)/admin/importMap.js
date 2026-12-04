@@ -1,5 +1,7 @@
+import { ResendInviteButton as ResendInviteButton_f58bea12e7f04596da50ac0fb0bb2120 } from '../../../components/admin/ResendInviteButton'
 import { ResetTotpButton as ResetTotpButton_71e4b70a0626a91b15dc27d7c19b2238 } from '../../../components/admin/ResetTotpButton'
 import { TOTPField as TOTPField_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
+import { InviteAccount as InviteAccount_0d92ede90b139ff2fedce5cf38171c02 } from '../../../components/admin/InviteAccount'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -34,8 +36,10 @@ import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc056
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/components/admin/ResendInviteButton#ResendInviteButton": ResendInviteButton_f58bea12e7f04596da50ac0fb0bb2120,
   "/components/admin/ResetTotpButton#ResetTotpButton": ResetTotpButton_71e4b70a0626a91b15dc27d7c19b2238,
   "payload-totp/rsc#TOTPField": TOTPField_4eaf6cb33cfb75be01716613e3c9a512,
+  "/components/admin/InviteAccount#InviteAccount": InviteAccount_0d92ede90b139ff2fedce5cf38171c02,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
