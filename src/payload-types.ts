@@ -77,6 +77,7 @@ export interface Config {
     'node-changes': NodeChange;
     'tree-releases': TreeRelease;
     redirects: Redirect;
+    'audit-log': AuditLog;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
@@ -105,6 +106,7 @@ export interface Config {
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
@@ -748,6 +750,45 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * كل إنشاء وتعديل ونشر وحذف ودخول في لوحة التحرير: ماذا حدث، ولأي عنصر، ومن قام به، ومتى. يُكتب تلقائيًا ولا يُعدَّل ولا يُحذف.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log".
+ */
+export interface AuditLog {
+  id: number;
+  action:
+    | 'create'
+    | 'update'
+    | 'publish'
+    | 'unpublish'
+    | 'delete'
+    | 'login'
+    | 'logout'
+    | 'passwordReset'
+    | 'unlock'
+    | 'invite'
+    | 'totpReset';
+  entityLabel?: string | null;
+  docTitle?: string | null;
+  docId?: string | null;
+  changedFields?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  actor?: (number | null) | User;
+  actorEmail?: string | null;
+  entity: string;
+  summary?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "totp-attempts".
  */
@@ -911,6 +952,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'audit-log';
+        value: number | AuditLog;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1296,6 +1341,23 @@ export interface RedirectsSelect<T extends boolean = true> {
   toNode?: T;
   toPath?: T;
   reason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-log_select".
+ */
+export interface AuditLogSelect<T extends boolean = true> {
+  action?: T;
+  entityLabel?: T;
+  docTitle?: T;
+  docId?: T;
+  changedFields?: T;
+  actor?: T;
+  actorEmail?: T;
+  entity?: T;
+  summary?: T;
   updatedAt?: T;
   createdAt?: T;
 }

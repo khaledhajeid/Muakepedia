@@ -4,6 +4,7 @@ import { APIError, NotFound, ValidationError } from 'payload'
 import { totpAccess } from 'payload-totp'
 
 import { activeUser, relationId } from '@/access/roles'
+import { recordAudit } from '@/audit/AuditLog'
 import { ar } from '@/i18n/ar'
 import type { User } from '@/payload-types'
 
@@ -95,6 +96,13 @@ export async function sendInvite(req: PayloadRequest, user: User): Promise<void>
       url: setPasswordURL(token),
       footer: ar.email.invite.footer,
     }),
+  })
+  // The token update above names no field worth logging; the invite logs itself.
+  await recordAudit(req, {
+    action: 'invite',
+    entity: 'users',
+    docId: user.id,
+    docTitle: user.email,
   })
 }
 

@@ -20,6 +20,7 @@ import { NodeChanges } from './collections/NodeChanges'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
 import { ar as strings } from './i18n/ar'
+import { auditLog } from './audit/plugin'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
 
@@ -128,6 +129,9 @@ export default buildConfig({
       allowed: MEDIA_MIME_TYPES,
       required: Boolean(process.env.R2_BUCKET),
     }),
+    // Audit log of every admin change and sign-in (src/audit). Before payload-totp, so the
+    // log is behind its 2FA access check like everything else.
+    auditLog(),
     // Must stay last: it wraps the access of every collection added before it.
     payloadTotp({
       collection: 'users',
