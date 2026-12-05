@@ -45,8 +45,19 @@ const newVersionForNewText: GlobalBeforeChangeHook = async ({ data, req }) => {
     overrideAccess: true,
     req,
   })) as unknown as Record<string, unknown>
-  if (live?._status !== 'published' || live.versionLabel !== data.versionLabel) return data
-  if (CONTENT.every((key) => sameValue(key, live[key], data[key]))) return data
+  if (live?._status !== 'published') return data
+  // A publish may carry only the status (a bare API call publishes the latest draft as is),
+  // so what goes live is the request's fields over the latest draft.
+  const latest = (await req.payload.findGlobal({
+    slug: POLICY_SLUG,
+    depth: 0,
+    draft: true,
+    overrideAccess: true,
+    req,
+  })) as unknown as Record<string, unknown>
+  const next = (key: string) => (key in data ? data[key] : latest?.[key])
+  if (live.versionLabel !== next('versionLabel')) return data
+  if (CONTENT.every((key) => sameValue(key, live[key], next(key)))) return data
   throw new ValidationError({
     global: POLICY_SLUG,
     errors: [{ path: 'versionLabel', message: t.errors.sameVersion }],

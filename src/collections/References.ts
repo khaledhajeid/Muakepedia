@@ -10,6 +10,7 @@ import type {
 } from 'payload'
 import { ValidationError } from 'payload'
 
+import { verifiedOrServer } from '@/access/tree'
 import { activeUser, hasRole } from '@/access/roles'
 import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
@@ -58,7 +59,8 @@ const managersOrOwn: Access = ({ req }) => {
   if (isManager(user)) return true
   return { createdBy: { equals: user.id } }
 }
-const staffOnly: FieldAccess = ({ req }) => Boolean(activeUser(req.user))
+/** Staff ids on public rows: 2FA-verified staff (or trusted server code) only. */
+const staffOnly: FieldAccess = ({ req }) => verifiedOrServer({ req })
 const never: FieldAccess = () => false
 /** Derived fields have nothing to show until the reference is saved. */
 const saved = (data: Partial<Reference>) => data?.id != null

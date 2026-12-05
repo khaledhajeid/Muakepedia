@@ -264,6 +264,24 @@ describe('Redirects', () => {
       expect(docs[0].type).toBe('merged')
     })
 
+    it('still edits and merges a node archived with its whole branch', async () => {
+      const update = (id: number, data: Partial<ClassificationNode>) =>
+        payload.update({ collection: 'classification-nodes', id, data, ...as(superAdmin) })
+      const keep = await node({ level: 'L2', parent: domain.id })
+      const branch = await node({ level: 'L2', parent: domain.id })
+      const leaf = await node({ level: 'L3', parent: branch.id })
+      await update(leaf.id, { status: 'archived' })
+      await update(branch.id, { status: 'archived' })
+
+      await update(leaf.id, { definition: `تصحيح ${tag}` })
+      const science = await node({ level: 'L3', parent: keep.id })
+      const merged = await update(leaf.id, { mergedInto: science.id })
+      expect(relationId(merged.mergedInto as number)).toBe(science.id)
+      // Reviving it, or placing a new node, under the archived branch is still refused.
+      await rejectsOn(update(leaf.id, { status: 'proposed' }), 'parent')
+      await rejectsOn(node({ level: 'L3', parent: branch.id }), 'parent')
+    })
+
     it('keeps node merges to the Super Admin', async () => {
       // A knowledge engineer edits L4/L5 nodes, but merging is a major change.
       const science = await node({ level: 'L3', parent: field.id })

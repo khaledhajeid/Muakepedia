@@ -1,4 +1,5 @@
-import type { Access, CollectionConfig, PayloadRequest } from 'payload'
+import { after } from 'next/server'
+import { createLocalReq, type Access, type CollectionConfig, type PayloadRequest } from 'payload'
 
 import { isSuperAdmin } from '@/access/roles'
 import { ar } from '@/i18n/ar'
@@ -89,15 +90,39 @@ export async function recordAudit(req: PayloadRequest, entry: AuditEntry): Promi
 }
 
 /**
- * For events that must not fail the operation they describe (sign-in, sign-out): a broken
- * log is reported, not allowed to lock everyone out.
+ * For events that must not fail the operation they describe (sign-in, sign-out, password
+ * reset, unlock). Payload runs their hooks inside the operation's transaction, where a failed
+ * insert rolls the whole transaction back (the sign-in's new session with it), and a write on
+ * a separate connection would wait on that transaction's lock on the account. So the entry is
+ * written once the request is done: after the response inside a request, otherwise as soon
+ * as the caller lets go. A broken log is reported, never allowed to lock everyone out.
  */
-export async function recordAuditSafely(req: PayloadRequest, entry: AuditEntry): Promise<void> {
-  try {
-    await recordAudit(req, entry)
-  } catch (err) {
-    req.payload.logger.error({ err, msg: 'Audit entry failed', action: entry.action })
+export function recordAuditSafely(req: PayloadRequest, entry: AuditEntry): Promise<void> {
+  const actor = entry.actor === undefined ? staffUser(req.user) : entry.actor
+  const write = async () => {
+    try {
+      await recordAudit(await createLocalReq({ context: {} }, req.payload), { ...entry, actor })
+    } catch (err) {
+      req.payload.logger.error({ err, msg: 'Audit entry failed', action: entry.action })
+    }
   }
+  try {
+    after(write)
+    return Promise.resolve()
+  } catch {
+    // Outside a request (Local API, scripts): run detached; `pending` lets tests wait for it.
+    const running = write()
+    pending.add(running)
+    void running.finally(() => pending.delete(running))
+    return Promise.resolve()
+  }
+}
+
+const pending = new Set<Promise<void>>()
+
+/** Waits for detached entries still being written (tests). */
+export const auditSettled = async (): Promise<void> => {
+  await Promise.all([...pending])
 }
 
 export const AuditLog: CollectionConfig = {

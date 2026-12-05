@@ -142,9 +142,10 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
     }
   }
 
-  // A deactivated account's pending invite or reset link stops working.
+  // A deactivated account's pending invite or reset link stops working, and its sessions
+  // end: Payload's own checks (token refresh, edit locks) don't know about `active`.
   if (operation === 'update' && data.active === false) {
-    data = { ...data, resetPasswordToken: null, resetPasswordExpiration: null }
+    data = { ...data, resetPasswordToken: null, resetPasswordExpiration: null, sessions: [] }
   }
 
   // Only reviewers have a supervisor, and only editors have scope nodes.

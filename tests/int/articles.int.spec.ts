@@ -285,6 +285,43 @@ describe('Articles', () => {
       expect(relationId(published.primaryNode as number)).toBe(fieldA.id)
     })
 
+    it('lets an editor reach a draft moved into their scope, not take down its live version', async () => {
+      const theirs = await article({ primaryNode: domainB.id }, otherEditor)
+      await payload.update({
+        collection: 'articles',
+        id: theirs.id,
+        data: { primaryNode: fieldA.id },
+        draft: true,
+        ...as(superAdmin),
+      })
+      // The draft is theirs to work on…
+      await payload.update({
+        collection: 'articles',
+        id: theirs.id,
+        data: { summary: `ملخص ${tag}` },
+        draft: true,
+        ...as(editor),
+      })
+      // …but unpublishing or archiving acts where the article is live, outside their scope.
+      for (const data of [{ _status: 'draft' as const }, { archived: true }]) {
+        await rejectsOn(
+          payload.update({ collection: 'articles', id: theirs.id, data, ...as(editor) }),
+          'primaryNode',
+        )
+      }
+      const live = await get(theirs.id)
+      expect(live._status).toBe('published')
+      expect(live.archived ?? false).toBe(false)
+      // The editor whose scope it is live in still can.
+      const archived = await payload.update({
+        collection: 'articles',
+        id: theirs.id,
+        data: { archived: true },
+        ...as(otherEditor),
+      })
+      expect(archived.archived).toBe(true)
+    })
+
     it('keeps editors off articles placed outside their subtrees', async () => {
       const theirs = await article({ primaryNode: domainB.id }, otherEditor)
       await expect(

@@ -8,10 +8,17 @@
  * 2FA setup. Day to day, a Super Admin uses the button on the user's admin page instead.
  */
 import config from '@payload-config'
-import { getPayload } from 'payload'
+import { createLocalReq, getPayload } from 'payload'
+
+import { recordAudit } from '@/audit/AuditLog'
 
 async function resetTotp(): Promise<void> {
-  const email = process.argv.slice(2).find((arg) => arg.includes('@'))
+  // Payload stores emails lower-cased.
+  const email = process.argv
+    .slice(2)
+    .find((arg) => arg.includes('@'))
+    ?.trim()
+    .toLowerCase()
   if (!email) throw new Error('Usage: pnpm reset-totp <email>')
 
   const payload = await getPayload({ config })
@@ -29,6 +36,15 @@ async function resetTotp(): Promise<void> {
     id: user.id,
     data: { totpSecret: null, sessions: [] },
     overrideAccess: true,
+  })
+  // The fields cleared are not diffed by the audit hooks, so the reset is logged here, as the
+  // button's endpoint does; no one is signed in, so the actor is the system.
+  await recordAudit(await createLocalReq({}, payload), {
+    action: 'totpReset',
+    entity: 'users',
+    docId: user.id,
+    docTitle: user.email,
+    actor: null,
   })
   payload.logger.info(`2FA reset for ${email}; it will set up a new authenticator at next login.`)
 }

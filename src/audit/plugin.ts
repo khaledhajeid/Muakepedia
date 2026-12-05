@@ -7,6 +7,7 @@ import type {
   CollectionBeforeChangeHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
+  CollectionSlug,
   Field,
   GlobalAfterChangeHook,
   GlobalConfig,
@@ -55,7 +56,7 @@ const IGNORED_FIELDS = new Set([
 
 /** Set per document by `beforeOperation`: how the update was asked for. */
 const OPS = 'mk:audit:ops'
-type OpFlags = { autosave: boolean; draft: boolean; password?: boolean }
+type OpFlags = { autosave: boolean; draft: boolean; password?: boolean; livePublished?: boolean }
 const opKey = (slug: string, id: unknown) => `${slug}:${String(id)}`
 
 /** Names of top-level fields that hold no stored data (`ui`, `virtual`), to skip in diffs. */
@@ -134,6 +135,34 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
     return args
   }
 
+  // An unpublish is a non-draft save of `_status: 'draft'` over a live row that was published.
+  // `previousDoc` is the latest version, a draft whenever one is pending, so the live row's
+  // status is read here, before the save replaces it.
+  const noteLive: CollectionBeforeChangeHook = async ({ data, operation, originalDoc, req }) => {
+    if (operation !== 'update' || data?._status !== 'draft' || originalDoc?.id == null) return data
+    const ops = (req.context[OPS] ?? {}) as Record<string, OpFlags>
+    const key = opKey(slug, originalDoc.id)
+    const flags = ops[key] ?? ops[opKey(slug, '*')]
+    if (!flags || flags.draft) return data
+    const { docs } = await req.payload.find({
+      collection: slug as CollectionSlug,
+      where: { id: { equals: originalDoc.id } },
+      draft: false,
+      limit: 1,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      req,
+      select: { _status: true } as never,
+    })
+    ops[key] = {
+      ...flags,
+      livePublished: (docs[0] as { _status?: string })?._status === 'published',
+    }
+    req.context[OPS] = ops
+    return data
+  }
+
   // Runs after field access, so a password the user may not set is already gone.
   const notePassword: CollectionBeforeChangeHook = ({ data, operation, originalDoc, req }) => {
     if (operation === 'update' && typeof data?.password === 'string' && data.password) {
@@ -167,7 +196,7 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
       fields = changedFields(previousDoc, doc, stored)
       // Payload drops the new password before these hooks; `notePassword` saw it.
       if (flags?.password) fields.push('password')
-      const wasPublished = previousDoc?._status === 'published'
+      const wasPublished = flags?.livePublished ?? previousDoc?._status === 'published'
       // Publishing is asked for explicitly; a background write to a live document (a hook
       // keeping a mirror in sync) is an update, not a new publication.
       if (drafts && doc._status === 'published' && (data?._status === 'published' || !wasPublished))
@@ -203,6 +232,7 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
     hooks: {
       ...hooks,
       beforeOperation: [...(hooks.beforeOperation ?? []), noteOp],
+      beforeChange: [...(hooks.beforeChange ?? []), ...(drafts ? [noteLive] : [])],
       afterChange: [...(hooks.afterChange ?? []), afterChange],
       afterDelete: [...(hooks.afterDelete ?? []), afterDelete],
     },
@@ -236,7 +266,7 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
 
   audited.hooks = {
     ...audited.hooks,
-    beforeChange: [...(hooks.beforeChange ?? []), notePassword],
+    beforeChange: [...(audited.hooks?.beforeChange ?? []), notePassword],
     afterLogin: [...(hooks.afterLogin ?? []), afterLogin],
     afterLogout: [...(hooks.afterLogout ?? []), afterLogout],
     afterOperation: [...(hooks.afterOperation ?? []), afterOperation],

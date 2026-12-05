@@ -204,6 +204,18 @@ describe('Site pages and settings', () => {
     const live = await payload.findGlobal({ slug: 'editorial-policy', ...anonymous })
     expect(live.versionLabel).toBe(`${version}.1`)
 
+    // Nor by publishing a changed draft with the status alone.
+    await payload.updateGlobal({
+      slug: 'editorial-policy',
+      data: { body: richText(`مسودة ثانية ${tag}`) },
+      draft: true,
+      ...as(superAdmin),
+    })
+    await expect(published({})).rejects.toThrow()
+    expect(
+      JSON.stringify((await payload.findGlobal({ slug: 'editorial-policy', ...anonymous })).body),
+    ).not.toContain(`مسودة ثانية ${tag}`)
+
     await expect(published({ versionLabel: 'v2' })).rejects.toThrow()
     await expect(published({ versionLabel: '10.0' }).then(() => true)).resolves.toBe(true)
     await expect(

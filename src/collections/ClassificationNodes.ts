@@ -143,11 +143,16 @@ const enforceTreeRules: CollectionBeforeChangeHook<ClassificationNode> = async (
 
   // §4.1–4.2: graded hierarchy under a typed relation.
   const parent = await loadParent(req, parentId)
+  // An archived node that stays where it is may still be edited (or merged) under its
+  // archived parent; only placing or reviving a node there is refused.
+  const staysArchived =
+    prev != null && status === 'archived' && parentId === relationId(prev.parent)
   for (const { field, issue } of placementIssues(
     level,
     parentId == null ? null : parent,
     relationType,
   )) {
+    if (issue === 'parentArchived' && staysArchived) continue
     fail(req, field, errors[issue])
   }
 
@@ -473,7 +478,9 @@ export const ClassificationNodes: CollectionConfig = {
       // Offer only live nodes exactly one level up.
       filterOptions: ({ data, id }) => {
         const above = LEVELS[LEVELS.indexOf(data?.level) - 1]
-        const and: Where[] = [{ status: { not_equals: 'archived' } }]
+        // An archived node keeps its archived parent (enforceTreeRules refuses moving under one).
+        const and: Where[] =
+          data?.status === 'archived' ? [] : [{ status: { not_equals: 'archived' } }]
         if (above) and.push({ level: { equals: above } })
         if (id) and.push({ id: { not_equals: id } })
         return { and }

@@ -6,6 +6,7 @@ import type {
   Where,
 } from 'payload'
 
+import { verifiedOrServer } from '@/access/tree'
 import { activeUser, hasRole } from '@/access/roles'
 import { verifiedStaff } from '@/access/tree'
 import { keepCited } from '@/hooks/keepCited'
@@ -184,7 +185,7 @@ export const Media: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       index: true,
-      access: { create: never, update: never, read: ({ req }) => Boolean(activeUser(req.user)) },
+      access: { create: never, update: never, read: ({ req }) => verifiedOrServer({ req }) },
       admin: { position: 'sidebar', readOnly: true },
     },
   ],
