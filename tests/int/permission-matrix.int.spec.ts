@@ -57,7 +57,7 @@ const PUBLIC_COLLECTIONS: Record<string, 'all' | 'filtered'> = {
 }
 
 /** Staff-only collections: nothing for visitors. */
-const STAFF_COLLECTIONS = ['users', 'redirects', 'node-changes', 'audit-log']
+const STAFF_COLLECTIONS = ['users', 'redirects', 'node-changes', 'audit-log', 'infobox-templates']
 
 /** Written only by hooks, never through the API, Super Admin included. */
 const APPEND_ONLY = ['node-changes', 'audit-log']

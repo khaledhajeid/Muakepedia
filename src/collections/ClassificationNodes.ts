@@ -366,6 +366,14 @@ export const ClassificationNodes: CollectionConfig = {
               admin: { description: 'تعريف محرَّر يستند إلى مصدر.' },
             },
             { name: 'definitionSource', label: 'مصدر التعريف', type: 'text' },
+            {
+              name: 'infoboxTemplate',
+              label: ar.infoboxes.nodeTemplate,
+              type: 'relationship',
+              relationTo: 'infobox-templates',
+              index: true,
+              admin: { description: ar.infoboxes.nodeTemplateHint },
+            },
           ],
         },
         {

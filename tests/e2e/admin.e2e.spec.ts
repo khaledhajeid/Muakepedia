@@ -337,6 +337,61 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test("an infobox lists its template's properties and checks their values", async () => {
+    const stamp = Date.now()
+    const created = await page.request.post('/api/infobox-templates', {
+      data: {
+        name: `قالب للتجربة ${stamp}`,
+        fields: [
+          { key: 'scientificName', label: 'الاسم العلمي', kind: 'text', required: true },
+          { key: 'mesh', label: 'معرّف MeSH', kind: 'authority', authority: 'mesh' },
+        ],
+      },
+    })
+    expect(created.ok()).toBe(true)
+    const template = (await created.json()).doc as { id: number }
+    const drafted = await page.request.post('/api/articles?draft=true', {
+      data: { titleAr: `مقالة ببطاقة ${stamp}`, infoboxTemplate: template.id },
+    })
+    expect(drafted.ok()).toBe(true)
+    const article = (await drafted.json()).doc as { id: number }
+
+    await page.goto(`/admin/collections/articles/${article.id}`)
+    // One click adds a row per property, labelled and keyed by the template.
+    await page.getByRole('button', { name: 'إضافة خصائص القالب' }).click()
+    await expect(page.getByText('كل خصائص القالب مضافة.')).toBeVisible()
+    const rows = page.locator('#field-infobox .array-field__row')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.nth(0)).toContainText('الاسم العلمي')
+    await expect(rows.nth(1)).toContainText('معرّف MeSH')
+    await expect(rows.nth(1)).toContainText('المعرّف في MeSH وحده')
+
+    await page.locator('#field-infobox__0__value').fill('Homo sapiens')
+    await page.locator('#field-infobox__1__value').fill('d009369')
+    // Autosave sends the draft; the server stores the identifier normalized.
+    await expect
+      .poll(
+        async () => {
+          const res = await page.request.get(`/api/articles/${article.id}?draft=true&depth=0`)
+          return ((await res.json()).infobox ?? []).map((r: { value: string }) => r.value)
+        },
+        { timeout: 15_000 },
+      )
+      .toEqual(['Homo sapiens', 'D009369'])
+
+    // The template's own page: each row labelled with its kind, the authority only on identifiers.
+    await page.goto(`/admin/collections/infobox-templates/${template.id}`)
+    const templateRows = page.locator('#field-fields .array-field__row')
+    await expect(templateRows.nth(0)).toContainText('الاسم العلمي · نص قصير · مطلوبة للنشر')
+    await expect(templateRows.nth(1)).toContainText('معرّف MeSH · معرّف في ملف استنادي')
+    await expect(page.locator('#field-fields__0__authority')).toHaveCount(0)
+    await expect(page.locator('#field-fields__1__authority')).toBeVisible()
+    await page.screenshot({ path: test.info().outputPath('infobox-template.png'), fullPage: true })
+
+    expect((await page.request.delete(`/api/articles/${article.id}`)).ok()).toBe(true)
+    expect((await page.request.delete(`/api/infobox-templates/${template.id}`)).ok()).toBe(true)
+  })
+
   test('callouts, videos and authority identifiers preview as they are filled in', async () => {
     await page.goto('/admin/collections/articles/create')
     const body = page.locator('.field-type.rich-text-lexical').first()

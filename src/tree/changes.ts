@@ -42,6 +42,7 @@ export const NODE_CARD_FIELDS = [
   'alternatesEn',
   'definition',
   'definitionSource',
+  'infoboxTemplate',
   'scope',
   'includes',
   'excludes',
