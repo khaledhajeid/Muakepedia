@@ -12,6 +12,7 @@ import type { Block } from 'payload'
 
 import { ar } from '../../i18n/ar'
 import { CitationBlock } from '../citation/block'
+import { ChemBlock, MathBlock } from '../math/block'
 import { FIGURE_BLOCK, FIGURE_CAPTION_MAX_CHARS, FIGURE_SIZES } from '../figures'
 import { plainText } from '../footnotes'
 import { safeLinkFeature } from '../linkFeature'
@@ -51,7 +52,7 @@ export const FigureBlock: Block = {
           SubscriptFeature(),
           SuperscriptFeature(),
           safeLinkFeature(),
-          BlocksFeature({ inlineBlocks: [CitationBlock] }),
+          BlocksFeature({ inlineBlocks: [CitationBlock, MathBlock, ChemBlock] }),
           PasteCleanupFeature(),
           InlineToolbarFeature(),
         ],

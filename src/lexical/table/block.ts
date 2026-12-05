@@ -13,6 +13,7 @@ import type { Block } from 'payload'
 
 import { ar } from '../../i18n/ar'
 import { CitationBlock } from '../citation/block'
+import { ChemBlock, MathBlock } from '../math/block'
 import { plainText } from '../footnotes'
 import { safeLinkFeature } from '../linkFeature'
 import { PasteCleanupFeature } from '../pasteCleanupFeature/feature.server'
@@ -36,7 +37,7 @@ const inlineFeatures = () => [
   SubscriptFeature(),
   SuperscriptFeature(),
   safeLinkFeature(),
-  BlocksFeature({ inlineBlocks: [CitationBlock] }),
+  BlocksFeature({ inlineBlocks: [CitationBlock, MathBlock, ChemBlock] }),
   PasteCleanupFeature(),
   InlineToolbarFeature(),
 ]

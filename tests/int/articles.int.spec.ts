@@ -630,6 +630,114 @@ describe('Articles', () => {
     })
   })
 
+  describe('body formulas (P2-06)', () => {
+    const t = (text: string) => ({
+      type: 'text',
+      text,
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    })
+    const p = (...children: object[]) => ({
+      type: 'paragraph',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 1,
+      textFormat: 0,
+      textStyle: '',
+      children,
+    })
+    const root = (...children: object[]) => ({
+      root: { type: 'root', direction: 'rtl', format: '', indent: 0, version: 1, children },
+    })
+    let seq = 0
+    const id = () => `fx-${Date.now()}-${++seq}`
+    const inline = (blockType: string, fields: Record<string, unknown>) => ({
+      type: 'inlineBlock',
+      version: 1,
+      fields: { id: id(), blockType, ...fields },
+    })
+    const equation = (fields: Record<string, unknown>) => ({
+      type: 'block',
+      version: 2,
+      format: '',
+      fields: { id: id(), blockType: 'equation', ...fields },
+    })
+    const body = (...nodes: object[]) => root(...nodes) as unknown as Article['body']
+
+    it('saves inline math and chemistry and equations, in the body and in table cells', async () => {
+      const created = await article({
+        body: body(
+          p(
+            t('الطاقة '),
+            inline('math', { tex: 'E = mc^2' }),
+            t(' والماء '),
+            inline('chem', { formula: 'H2O' }),
+          ),
+          equation({ notation: 'math', tex: '\\int_0^1 x^2\\,dx = \\frac{1}{3}' }),
+          equation({ notation: 'chem', tex: 'CH4 + 2O2 -> CO2 + 2H2O' }),
+          {
+            type: 'block',
+            version: 2,
+            format: '',
+            fields: {
+              id: id(),
+              blockType: 'table',
+              title: 'صيغ',
+              grid: root({
+                type: 'table',
+                direction: 'rtl',
+                format: '',
+                indent: 0,
+                version: 1,
+                children: [
+                  {
+                    type: 'tablerow',
+                    direction: 'rtl',
+                    format: '',
+                    indent: 0,
+                    version: 1,
+                    children: [
+                      {
+                        type: 'tablecell',
+                        direction: 'rtl',
+                        format: '',
+                        indent: 0,
+                        version: 1,
+                        backgroundColor: null,
+                        colSpan: 1,
+                        rowSpan: 1,
+                        headerState: 0,
+                        children: [p(inline('chem', { formula: 'NaCl' }))],
+                      },
+                    ],
+                  },
+                ],
+              }),
+            },
+          },
+        ),
+      })
+      expect(created.id).toBeTruthy()
+    })
+
+    it('refuses formulas KaTeX can’t render, untrusted commands and overlong sources', async () => {
+      const refused = (...nodes: object[]) =>
+        expect(article({ body: body(...nodes) })).rejects.toThrow()
+      await refused(p(inline('math', { tex: '\\frac{1}{' })))
+      await refused(p(inline('math', { tex: '  ' })))
+      await refused(p(inline('math', { tex: '\\href{javascript:alert(1)}{x}' })))
+      await refused(p(inline('chem', { formula: '\\htmlStyle{color:red}{H2O}' })))
+      await refused(p(inline('math', { tex: 'x'.repeat(501) })))
+      await refused(equation({ notation: 'math', tex: 'x'.repeat(2001) }))
+      await refused(equation({ notation: 'physics', tex: 'x' }))
+      await refused(equation({ notation: 'chem', tex: '\\includegraphics{https://x.test/a.png}' }))
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)
