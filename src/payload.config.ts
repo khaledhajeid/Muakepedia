@@ -29,6 +29,12 @@ import { ar as strings } from './i18n/ar'
 import { auditLog } from './audit/plugin'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
+import {
+  isPendingPrefix,
+  mediaPlacement,
+  PENDING_PREFIX,
+  PUBLIC_PREFIX,
+} from './lib/mediaPlacement'
 
 /** Public R2 address of a stored file. Arabic and spaces stay in the key, percent-encoded here. */
 const r2URL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
@@ -36,6 +42,15 @@ const r2URL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
     .filter(Boolean)
     .map(encodeURIComponent)
     .join('/')}`
+
+/**
+ * Media: approved files from R2's public URL; pending ones through Payload's file route, which
+ * finds the record by its (unique) filename and checks read access before serving it.
+ */
+const mediaURL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
+  isPendingPrefix(prefix)
+    ? `/api/media/file/${encodeURIComponent(filename)}`
+    : r2URL({ filename, prefix })
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -118,7 +133,13 @@ export default buildConfig({
       alwaysInsertFields: true,
       clientUploads: true,
       collections: {
-        media: { prefix: 'media', disablePayloadAccessControl: true, generateFileURL: r2URL },
+        // Approved files from R2's public URL; pending ones (blocked there) through Payload's
+        // file route, which checks read access and redirects to a short-lived signed link.
+        media: {
+          prefix: PUBLIC_PREFIX,
+          generateFileURL: mediaURL,
+          signedDownloads: { expiresIn: 300 },
+        },
         documents: {
           prefix: 'documents',
           disablePayloadAccessControl: true,
@@ -140,8 +161,11 @@ export default buildConfig({
     guardClientUploads({
       path: '/storage-s3-generate-signed-url',
       allowed: { media: MEDIA_MIME_TYPES, documents: DOCUMENT_MIME_TYPES },
+      folders: { media: PENDING_PREFIX },
       required: Boolean(process.env.R2_BUCKET),
     }),
+    // Pending media in R2's blocked folder until approved (src/lib/mediaPlacement.ts).
+    mediaPlacement({ enabled: Boolean(process.env.R2_BUCKET) }),
     // Audit log of every admin change and sign-in (src/audit). Before payload-totp, so the
     // log is behind its 2FA access check like everything else.
     auditLog(),
