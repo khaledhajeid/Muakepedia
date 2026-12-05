@@ -90,7 +90,13 @@ export const Media: CollectionConfig = {
     beforeChange: [stampUpload],
     beforeDelete: [
       keepCited(
-        (id): Where => ({ or: [{ leadMedia: { equals: id } }, { 'seo.image': { equals: id } }] }),
+        (id): Where => ({
+          or: [
+            { leadMedia: { equals: id } },
+            { 'seo.image': { equals: id } },
+            { bodyMedia: { in: [id] } },
+          ],
+        }),
         ar.articles.cited.media,
       ),
     ],

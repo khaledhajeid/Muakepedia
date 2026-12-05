@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
+import sharp from 'sharp'
 
 import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
@@ -209,6 +210,52 @@ test.describe('Admin Panel', () => {
     const id = page.url().match(/articles\/(\d+)/)![1]
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
     expect((await page.request.delete(`/api/references/${reference.id}`)).ok()).toBe(true)
+  })
+
+  test('figures preview the image with its number, caption and credit', async () => {
+    const alt = `صورة شكل ${Date.now()}`
+    const png = await sharp({
+      create: { width: 48, height: 32, channels: 3, background: '#2b5d7a' },
+    })
+      .png()
+      .toBuffer()
+    const uploaded = await page.request.post('/api/media', {
+      multipart: {
+        file: { name: 'figure-e2e.png', mimeType: 'image/png', buffer: png },
+        _payload: JSON.stringify({ alt, credit: 'ناسا', license: 'publicDomain' }),
+      },
+    })
+    expect(uploaded.ok()).toBe(true)
+    const media = (await uploaded.json()).doc as { id: number }
+
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]').first()
+    await editable.click()
+    await page.keyboard.type('مقدمة')
+    await page.keyboard.press('Enter')
+
+    await body.getByRole('button', { name: 'blocks dropdown', exact: true }).click()
+    await page.locator('.toolbar-popup__dropdown-items span.text', { hasText: /^شكل$/ }).click()
+    // A new figure shows its empty preview, with its fields right below it.
+    const figure = body.locator('.mk-figure')
+    await expect(figure.locator('.mk-figure__empty')).toHaveText('لم تُختر صورة بعد')
+    await figure.getByRole('button', { name: 'اختر من القائمة' }).click()
+    const list = page.locator('.drawer__content').last()
+    await list.locator('tr', { hasText: alt }).locator('a, button').first().click()
+    await expect(list).toBeHidden()
+    await figure.locator('.mk-figure__fields [contenteditable="true"]').first().click()
+    await page.keyboard.type('مخطط الخلية')
+
+    await expect(figure.locator('.mk-figure__number')).toHaveText('الشكل 1')
+    await expect(figure.locator('.mk-figure__caption')).toContainText('مخطط الخلية')
+    await expect(figure.locator('.mk-figure__credit')).toHaveText('ناسا · ملكية عامة')
+    await expect(figure.locator('.mk-figure__frame img')).toHaveAttribute('alt', alt)
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+    expect((await page.request.delete(`/api/media/${media.id}`)).ok()).toBe(true)
   })
 
   test('reviewers can edit an article in scope but not publish or delete it', async ({

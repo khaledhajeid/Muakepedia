@@ -207,7 +207,7 @@ html[dir='rtl'] .template-default {
   margin-inline-start: 2.5rem;
 }
 
-/* Footnote chip in the body (src/lexical/footnote/Label.tsx): its number, then the note's start. */
+/* Footnote chip in the body (src/lexical/footnote/Chip.tsx): its number, then the note's start. */
 .mk-footnote {
   display: inline-flex;
   align-items: baseline;
@@ -248,4 +248,69 @@ html[dir='rtl'] .template-default {
 
 .mk-citation[data-state='missing'] {
   color: var(--theme-error-650, var(--theme-elevation-650));
+}
+
+/* Figure in the body (P2-04): image, number and caption, credit and license. */
+.mk-figure__label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mk-figure__number {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-figure__body {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.mk-figure__frame {
+  display: grid;
+  place-items: center;
+  min-block-size: 6rem;
+  max-block-size: 16rem;
+  overflow: hidden;
+  border-radius: var(--style-radius-s, 3px);
+  background: var(--theme-elevation-50);
+}
+
+.mk-figure__frame img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 16rem;
+  object-fit: contain;
+}
+
+.mk-figure__empty,
+.mk-figure__muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-figure__caption {
+  display: grid;
+  gap: 0.2rem;
+  line-height: 1.6;
+}
+
+.mk-figure__credit {
+  font-size: 0.85em;
+  color: var(--theme-elevation-650);
+}
+
+.mk-figure__pending {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--theme-warning-750, var(--theme-text));
+}
+
+.mk-figure__fields {
+  padding: 0 0.75rem 0.75rem;
+  border-block-start: 1px solid var(--theme-elevation-100);
+  padding-block-start: 0.75rem;
 }

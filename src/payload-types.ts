@@ -462,6 +462,7 @@ export interface Article {
    * مراجع المقالة من مكتبة المراجع.
    */
   references?: (number | Reference)[] | null;
+  bodyMedia?: (number | Media)[] | null;
   seo?: {
     /**
      * لمحركات البحث. يُستعمل عنوان المقالة إن تُرك فارغًا.
@@ -1141,6 +1142,7 @@ export interface ArticlesSelect<T extends boolean = true> {
   keywords?: T;
   authors?: T;
   references?: T;
+  bodyMedia?: T;
   seo?:
     | T
     | {
@@ -1805,6 +1807,38 @@ export interface CitationBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'citation';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "FigureBlock".
+ */
+export interface FigureBlock {
+  /**
+   * من مكتبة الوسائط. النسبة والترخيص يأتيان من سجل الصورة.
+   */
+  media: number | Media;
+  /**
+   * يظهر تحت الشكل بعد رقمه. اتركه فارغًا لاستعمال تعليق الصورة في المكتبة. يمكن أن يستشهد بمصدر.
+   */
+  caption?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  size?: ('column' | 'wide') | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'figure';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
