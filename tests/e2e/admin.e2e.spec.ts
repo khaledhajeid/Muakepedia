@@ -258,6 +258,35 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/media/${media.id}`)).ok()).toBe(true)
   })
 
+  test('tables start as a grid with a header row and show their number and title', async () => {
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    await body.locator('[contenteditable="true"]').first().click()
+    await page.keyboard.type('مقدمة')
+    await page.keyboard.press('Enter')
+
+    await body.getByRole('button', { name: 'blocks dropdown', exact: true }).click()
+    await page.locator('.toolbar-popup__dropdown-items span.text', { hasText: /^جدول$/ }).click()
+    const table = body.locator('.mk-table')
+    await expect(table.locator('.mk-table__number')).toHaveText('الجدول 1')
+    await expect(table.locator('.mk-table__title')).toHaveText('بلا عنوان')
+    // A new table: one header row and two body rows of three columns.
+    const grid = table.locator('.mk-table__fields table').first()
+    await expect(grid.locator('tr')).toHaveCount(3)
+    await expect(grid.locator('th')).toHaveCount(3)
+    await expect(grid.locator('td')).toHaveCount(6)
+
+    await table.locator('.mk-table__fields input[type="text"]').first().fill('توزيع العناصر')
+    await expect(table.locator('.mk-table__title')).toHaveText('توزيع العناصر')
+    await grid.locator('th').first().click()
+    await page.keyboard.type('العنصر')
+    await expect(grid.locator('th').first()).toHaveText('العنصر')
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {

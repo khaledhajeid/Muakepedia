@@ -21,6 +21,7 @@ import { FigureBlock } from './figure/block'
 import { FootnoteBlock } from './footnote/block'
 import { safeLinkFeature } from './linkFeature'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
+import { TableBlock } from './table/block'
 
 /**
  * The rich-text editor for every rich-text field (articles, About, editorial policy).
@@ -30,8 +31,8 @@ import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
  * or internal to an article). No alignment, colours, underline or strikethrough: typography is
  * the site's. Citations are author–date inline blocks pointing at References
  * (src/lexical/citations.ts); footnotes (content notes) are inline blocks numbered by position
- * (src/lexical/footnotes.ts); figures are numbered image blocks (src/lexical/figures.ts).
- * Tables and math arrive as their own nodes in later phase-2 tasks. Pastes from Word/Google Docs are cleaned first (`PasteCleanupFeature`).
+ * (src/lexical/footnotes.ts); figures and tables are numbered blocks (src/lexical/figures.ts,
+ * src/lexical/tables.ts). Math arrives as its own node in a later phase-2 task. Pastes from Word/Google Docs are cleaned first (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
 export const richTextEditor = lexicalEditor({
@@ -50,7 +51,10 @@ export const richTextEditor = lexicalEditor({
     BlockquoteFeature(),
     safeLinkFeature(),
     // Sources are cited author–date (citations); footnotes are content notes only.
-    BlocksFeature({ blocks: [FigureBlock], inlineBlocks: [CitationBlock, FootnoteBlock] }),
+    BlocksFeature({
+      blocks: [FigureBlock, TableBlock],
+      inlineBlocks: [CitationBlock, FootnoteBlock],
+    }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),
     InlineToolbarFeature(),

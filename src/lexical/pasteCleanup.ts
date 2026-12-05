@@ -44,7 +44,12 @@ const DROP = new Set([
 ])
 
 /** Attributes kept, per element; everything else (class, id, style, dir, lang, align…) goes. */
-const KEEP_ATTRS: Record<string, string[]> = { A: ['href'] }
+const KEEP_ATTRS: Record<string, string[]> = {
+  A: ['href'],
+  // Merged cells in a pasted table.
+  TD: ['colspan', 'rowspan'],
+  TH: ['colspan', 'rowspan'],
+}
 
 const HEADING = /^H([1-6])$/
 const MAX_HEADING = 4

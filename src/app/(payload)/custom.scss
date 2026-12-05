@@ -314,3 +314,32 @@ html[dir='rtl'] .template-default {
   border-block-start: 1px solid var(--theme-elevation-100);
   padding-block-start: 0.75rem;
 }
+
+/* Table in the body (P2-05): number and title in the block header, then its fields. */
+.mk-table__label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.mk-table__number {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-table__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-table__muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-table__fields {
+  padding: 0.75rem;
+}
