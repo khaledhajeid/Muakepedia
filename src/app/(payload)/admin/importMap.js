@@ -33,6 +33,10 @@ import { FootnoteChip as FootnoteChip_c81841e3b79ca6194ac86cd1942fc649 } from '.
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { IndentFeatureClient as IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { InfoboxKeyField as InfoboxKeyField_142c978a54b15a5f16d07463b310df96 } from '../../../components/admin/infobox/InfoboxKeyField'
+import { InfoboxRowLabel as InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b } from '../../../components/admin/infobox/InfoboxRowLabel'
+import { InfoboxFill as InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2 } from '../../../components/admin/infobox/InfoboxFill'
+import { TemplateRowLabel as TemplateRowLabel_2781bf0ae64623081285957f920348fd } from '../../../components/admin/infobox/TemplateRowLabel'
 import { AuditDocLink as AuditDocLink_9ec4488377a39d31961405d0c8adf63e } from '../../../components/admin/AuditDocLink'
 import { Icon as Icon_dfe4008080d895d460898c3a6155e9ba } from '../../../components/admin/Icon'
 import { Logo as Logo_91a09b539d3c86b0aebf520e7564ce08 } from '../../../components/admin/Logo'
@@ -80,6 +84,10 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#IndentFeatureClient": IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/infobox/InfoboxKeyField#InfoboxKeyField": InfoboxKeyField_142c978a54b15a5f16d07463b310df96,
+  "/components/admin/infobox/InfoboxRowLabel#InfoboxRowLabel": InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b,
+  "/components/admin/infobox/InfoboxFill#InfoboxFill": InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2,
+  "/components/admin/infobox/TemplateRowLabel#TemplateRowLabel": TemplateRowLabel_2781bf0ae64623081285957f920348fd,
   "/components/admin/AuditDocLink#AuditDocLink": AuditDocLink_9ec4488377a39d31961405d0c8adf63e,
   "/components/admin/Icon#Icon": Icon_dfe4008080d895d460898c3a6155e9ba,
   "/components/admin/Logo#Logo": Logo_91a09b539d3c86b0aebf520e7564ce08,

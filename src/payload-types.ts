@@ -73,6 +73,7 @@ export interface Config {
     media: Media;
     references: Reference;
     'classification-nodes': ClassificationNode;
+    'infobox-templates': InfoboxTemplate;
     'node-relations': NodeRelation;
     'node-changes': NodeChange;
     'tree-releases': TreeRelease;
@@ -104,6 +105,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
+    'infobox-templates': InfoboxTemplatesSelect<false> | InfoboxTemplatesSelect<true>;
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
@@ -242,6 +244,10 @@ export interface ClassificationNode {
    */
   definition?: string | null;
   definitionSource?: string | null;
+  /**
+   * تأخذه مقالات هذا المدخل والمداخل التي تحته، ما لم يُسند إليها قالب آخر.
+   */
+  infoboxTemplate?: (number | null) | InfoboxTemplate;
   scope?: string | null;
   includes?:
     | {
@@ -304,6 +310,34 @@ export interface ClassificationNode {
   path?: string | null;
   label?: string | null;
   nameKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * لكل نوع من الموضوعات (مفهوم، كائن حي، مركّب كيميائي…) قالب يحدد خصائص بطاقته التعريفية. يُسند القالب إلى مدخل في الشجرة فتأخذه المداخل التي تحته ومقالاتها.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "infobox-templates".
+ */
+export interface InfoboxTemplate {
+  id: number;
+  /**
+   * نوع الموضوع، مثل: كائن حي.
+   */
+  name: string;
+  description?: string | null;
+  fields: {
+    label: string;
+    /**
+     * كلمة إنجليزية قصيرة بلا مسافات، مثل ⁦scientificName⁩. لا تغيّرها بعد أن تستعملها المقالات.
+     */
+    key: string;
+    kind: 'text' | 'list' | 'year' | 'authority' | 'node' | 'formula';
+    authority?: ('mesh' | 'wikidata' | 'chebi' | 'pubchem' | 'ncbiTaxon' | 'gbif' | 'lcsh') | null;
+    required?: boolean | null;
+    hint?: string | null;
+    id?: string | null;
+  }[];
   updatedAt: string;
   createdAt: string;
 }
@@ -429,11 +463,15 @@ export interface Article {
     [k: string]: unknown;
   } | null;
   /**
-   * أزواج «الخاصية: القيمة» تظهر في بطاقة جانبية، مثل: الاسم العلمي، أول من وصفه.
+   * يُؤخذ من الموضع الرئيس في الشجرة عند الحفظ إن تُرك فارغًا. غيّره إن كان موضوع المقالة من نوع آخر.
+   */
+  infoboxTemplate?: (number | null) | InfoboxTemplate;
+  /**
+   * أسطر «الخاصية: القيمة» تظهر في بطاقة جانبية. الخصائص يحددها القالب، والمطلوب منها شرط للنشر.
    */
   infobox?:
     | {
-        label: string;
+        key: string;
         value: string;
         id?: string | null;
       }[]
@@ -1012,6 +1050,10 @@ export interface PayloadLockedDocument {
         value: number | ClassificationNode;
       } | null)
     | ({
+        relationTo: 'infobox-templates';
+        value: number | InfoboxTemplate;
+      } | null)
+    | ({
         relationTo: 'node-relations';
         value: number | NodeRelation;
       } | null)
@@ -1123,10 +1165,11 @@ export interface ArticlesSelect<T extends boolean = true> {
   summary?: T;
   leadMedia?: T;
   body?: T;
+  infoboxTemplate?: T;
   infobox?:
     | T
     | {
-        label?: T;
+        key?: T;
         value?: T;
         id?: T;
       };
@@ -1327,6 +1370,7 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
       };
   definition?: T;
   definitionSource?: T;
+  infoboxTemplate?: T;
   scope?: T;
   includes?:
     | T
@@ -1362,6 +1406,27 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
   path?: T;
   label?: T;
   nameKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "infobox-templates_select".
+ */
+export interface InfoboxTemplatesSelect<T extends boolean = true> {
+  name?: T;
+  description?: T;
+  fields?:
+    | T
+    | {
+        label?: T;
+        key?: T;
+        kind?: T;
+        authority?: T;
+        required?: T;
+        hint?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

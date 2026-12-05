@@ -15,6 +15,7 @@ import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
+import { InfoboxTemplates } from './collections/InfoboxTemplates'
 import { NodeChanges } from './collections/NodeChanges'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
@@ -94,6 +95,7 @@ export default buildConfig({
     Media,
     References,
     ClassificationNodes,
+    InfoboxTemplates,
     NodeRelations,
     NodeChanges,
     TreeReleases,

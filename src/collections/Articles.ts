@@ -16,6 +16,7 @@ import { AUTO_REDIRECT } from '@/collections/Redirects'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
+import { checkInfobox } from '@/hooks/articleInfobox'
 import { ar } from '@/i18n/ar'
 import { citedReferenceIds } from '@/lexical/citations'
 import { bodyMediaIds } from '@/lexical/bodyMedia'
@@ -545,7 +546,7 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
-    beforeChange: [enforceArticle, deriveBodyUses, rememberPublicSlug],
+    beforeChange: [enforceArticle, deriveBodyUses, checkInfobox, rememberPublicSlug],
     afterChange: [mirrorLatestNode, syncRedirects],
   },
   fields: [
@@ -577,20 +578,43 @@ export const Articles: CollectionConfig = {
             },
             { name: 'body', label: t.body, type: 'richText' },
             {
+              name: 'infoboxTemplate',
+              label: t.infoboxTemplate,
+              type: 'relationship',
+              relationTo: 'infobox-templates',
+              index: true,
+              admin: { description: t.infoboxTemplateHint },
+            },
+            {
               name: 'infobox',
               label: t.infobox,
               labels: { singular: t.infoboxRow, plural: t.infoboxRows },
               type: 'array',
-              admin: { description: t.infoboxHint },
+              admin: {
+                description: t.infoboxHint,
+                components: {
+                  RowLabel: '/components/admin/infobox/InfoboxRowLabel#InfoboxRowLabel',
+                },
+              },
               fields: [
                 {
-                  type: 'row',
-                  fields: [
-                    { name: 'label', label: t.infoboxLabel, type: 'text', required: true },
-                    { name: 'value', label: t.infoboxValue, type: 'text', required: true },
-                  ],
+                  name: 'key',
+                  label: t.infoboxKey,
+                  type: 'text',
+                  required: true,
+                  admin: {
+                    components: {
+                      Field: '/components/admin/infobox/InfoboxKeyField#InfoboxKeyField',
+                    },
+                  },
                 },
+                { name: 'value', label: t.infoboxValue, type: 'textarea', required: true },
               ],
+            },
+            {
+              name: 'infoboxFill',
+              type: 'ui',
+              admin: { components: { Field: '/components/admin/infobox/InfoboxFill#InfoboxFill' } },
             },
           ],
         },

@@ -648,3 +648,19 @@ html[data-theme='dark'] .mk-callout--definition {
   font-weight: 600;
   color: var(--theme-warning-750, var(--theme-text));
 }
+
+/* Infobox templates (P2-08): a row's kind beside its label, and the "add the template's
+   properties" button under an article's infobox rows. */
+.mk-row-meta {
+  color: var(--theme-elevation-500);
+}
+
+.mk-infobox-fill {
+  margin-block: calc(var(--base) * -0.5) var(--base);
+}
+
+.mk-infobox-fill__done {
+  margin-block: calc(var(--base) * -0.5) var(--base);
+  color: var(--theme-elevation-500);
+  font-size: 0.8125rem;
+}
