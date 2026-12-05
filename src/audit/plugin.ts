@@ -112,9 +112,15 @@ const titleOf = (collection: CollectionConfig, doc: Record<string, unknown>): st
 const hasDrafts = (collection: CollectionConfig) =>
   Boolean(typeof collection.versions === 'object' && collection.versions?.drafts)
 
+const hasAutosave = (collection: CollectionConfig) => {
+  const drafts = typeof collection.versions === 'object' ? collection.versions?.drafts : null
+  return Boolean(typeof drafts === 'object' && drafts?.autosave)
+}
+
 function withAuditHooks(collection: CollectionConfig): CollectionConfig {
   const stored = storedFieldNames(collection.fields)
   const drafts = hasDrafts(collection)
+  const autosaves = hasAutosave(collection)
   const slug = collection.slug
 
   const noteOp: CollectionBeforeOperationHook = ({ args, operation, req }) => {
@@ -152,7 +158,10 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
       const ops = (req.context[OPS] ?? {}) as Record<string, OpFlags>
       const flags = ops[opKey(slug, doc.id)] ?? ops[opKey(slug, '*')]
       delete ops[opKey(slug, doc.id)]
-      if (flags?.autosave) return doc
+      // `autosave` comes from the request's query, so it is believed only for what an
+      // autosave can be: a draft save in a collection that autosaves. Anything else is logged.
+      const autosave = autosaves && flags?.autosave && flags.draft && doc._status !== 'published'
+      if (autosave) return doc
       fields = changedFields(previousDoc, doc, stored)
       // Payload drops the new password before these hooks; `notePassword` saw it.
       if (flags?.password) fields.push('password')

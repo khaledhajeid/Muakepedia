@@ -174,6 +174,27 @@ describe('Audit log', () => {
       'publish',
       'unpublish',
     ])
+
+    // Claiming an autosave does not hide a change that no autosave could make.
+    await payload.update({
+      collection: 'articles',
+      id: draft.id,
+      data: { _status: 'published' },
+      draft: true,
+      autosave: true,
+      ...as(superAdmin),
+    })
+    expect((await actions('articles', draft.id)).at(-1)).toBe('publish')
+    await payload.update({
+      collection: 'users',
+      id: editor.id,
+      data: { name: `محرر ${tag}` },
+      autosave: true,
+      draft: true,
+      ...as(superAdmin),
+    })
+    const named = (await entries('users', editor.id)).filter((e) => e.action === 'update')
+    expect(named.some((e) => (e.changedFields as string[] | null)?.includes('name'))).toBe(true)
   })
 
   it('names a password change without its value, and logs invites and resets by name', async () => {
@@ -184,7 +205,9 @@ describe('Audit log', () => {
       ...as(editor),
     })
     // The account's own creation (by the test setup, with no one signed in) comes first.
-    const [created, change] = await entries('users', editor.id)
+    const log = await entries('users', editor.id)
+    const [created] = log
+    const change = log[log.length - 1]
     expect(created.action).toBe('create')
     expect(created.actor ?? null).toBeNull()
     expect(created.actorEmail).toBe('النظام')
