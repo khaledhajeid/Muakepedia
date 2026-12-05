@@ -260,6 +260,52 @@ describe('Articles', () => {
     })
   })
 
+  describe('body footnotes (P2-02)', () => {
+    const t = (text: string) => ({
+      type: 'text',
+      text,
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    })
+    const p = (...children: object[]) => ({
+      type: 'paragraph',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 1,
+      textFormat: 0,
+      textStyle: '',
+      children,
+    })
+    const root = (...children: object[]) => ({
+      root: { type: 'root', direction: 'rtl', format: '', indent: 0, version: 1, children },
+    })
+    const withNote = (note: string) =>
+      root(
+        p(t('نص'), {
+          type: 'inlineBlock',
+          version: 1,
+          fields: { id: `fn-${Date.now()}`, blockType: 'footnote', note: root(p(t(note))) },
+        }),
+      ) as unknown as Article['body']
+
+    it('stores a footnote and returns it with the body', async () => {
+      const created = await article({ body: withNote('شرح موجز') })
+      const { collectFootnotes, plainText } = await import('@/lexical/footnotes')
+      const notes = collectFootnotes(created.body)
+      expect(notes).toHaveLength(1)
+      expect(plainText(notes[0].note)).toBe('شرح موجز')
+    })
+
+    it('refuses an empty or overlong note', async () => {
+      await expect(article({ body: withNote('  ') })).rejects.toThrow()
+      await expect(article({ body: withNote('أ'.repeat(1201)) })).rejects.toThrow()
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)

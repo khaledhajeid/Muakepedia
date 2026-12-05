@@ -1,5 +1,6 @@
 import {
   BlockquoteFeature,
+  BlocksFeature,
   BoldFeature,
   FixedToolbarFeature,
   HeadingFeature,
@@ -7,30 +8,17 @@ import {
   InlineToolbarFeature,
   ItalicFeature,
   lexicalEditor,
-  LinkFeature,
   OrderedListFeature,
   ParagraphFeature,
   SubscriptFeature,
   SuperscriptFeature,
   UnorderedListFeature,
 } from '@payloadcms/richtext-lexical'
-import type { Field } from 'payload'
 
 import { ar } from '../i18n/ar'
-import { isSafeLinkUrl } from './linkUrl'
+import { FootnoteBlock } from './footnote/block'
+import { safeLinkFeature } from './linkFeature'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
-
-/** A link's URL must pass `isSafeLinkUrl`, on the server too (internal links store no URL). */
-const withSafeUrl = (fields: Field[]): Field[] =>
-  fields.map((field) =>
-    'name' in field && field.name === 'url' && field.type === 'text'
-      ? {
-          ...field,
-          validate: (value: unknown, { siblingData }: { siblingData?: { linkType?: string } }) =>
-            siblingData?.linkType === 'internal' || isSafeLinkUrl(value) || ar.editor.unsafeLink,
-        }
-      : field,
-  )
 
 /**
  * The rich-text editor for every rich-text field (articles, About, editorial policy).
@@ -38,7 +26,8 @@ const withSafeUrl = (fields: Field[]): Field[] =>
  * Kept deliberately small for an encyclopedia: section headings h2–h4 (the title is the page's
  * h1), bold, italic, sub/superscript (formulas, units), lists, quotations and links (external,
  * or internal to an article). No alignment, colours, underline or strikethrough: typography is
- * the site's. Figures, tables, footnotes, citations and math arrive as their own nodes in later
+ * the site's. Footnotes (content notes) are inline blocks numbered by position (src/lexical/footnotes.ts).
+ * Figures, tables, citations and math arrive as their own nodes in later
  * phase-2 tasks. Pastes from Word/Google Docs are cleaned first (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
@@ -56,11 +45,9 @@ export const richTextEditor = lexicalEditor({
     // Tab nests list items; paragraphs and headings are never indented.
     IndentFeature({ disabledNodes: ['paragraph', 'heading', 'quote'], disableTabNode: true }),
     BlockquoteFeature(),
-    LinkFeature({
-      enabledCollections: ['articles'],
-      maxDepth: 1,
-      fields: ({ defaultFields }) => withSafeUrl(defaultFields as Field[]),
-    }),
+    safeLinkFeature(),
+    // Footnotes: content notes only; sources are cited author–date (P2-03).
+    BlocksFeature({ inlineBlocks: [FootnoteBlock] }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),
     InlineToolbarFeature(),

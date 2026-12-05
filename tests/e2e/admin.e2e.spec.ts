@@ -137,6 +137,43 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test('footnotes are inserted inline and numbered by their position', async () => {
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]').first()
+    await editable.click()
+
+    const addNote = async (text: string) => {
+      // The toolbar's insert menu, where editors find it.
+      await body.getByRole('button', { name: 'inlineBlocks dropdown' }).click()
+      await page.locator('.toolbar-popup__dropdown-items span.text', { hasText: 'هامش' }).click()
+      const drawer = page.locator('.drawer__content').last()
+      await drawer.locator('[contenteditable="true"]').click()
+      await page.keyboard.type(text)
+      await drawer.getByRole('button', { name: /^حفظ/ }).click()
+      await expect(drawer).toBeHidden()
+    }
+
+    await page.keyboard.type('جملة أولى')
+    await addNote('الشرح الثاني')
+    // A note added earlier in the text takes number 1 and pushes the other to 2.
+    await editable.getByText('جملة أولى').click()
+    await page.keyboard.press('Home')
+    await page.keyboard.type('بداية')
+    await addNote('الشرح الأول')
+
+    const chips = body.locator('.mk-footnote')
+    await expect(chips).toHaveCount(2)
+    await expect(chips.nth(0)).toContainText('1')
+    await expect(chips.nth(0)).toContainText('الشرح الأول')
+    await expect(chips.nth(1)).toContainText('2')
+    await expect(chips.nth(1)).toContainText('الشرح الثاني')
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {
