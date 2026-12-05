@@ -18,7 +18,8 @@ const nextConfig: NextConfig = {
           {
             protocol: r2.protocol.replace(':', '') as 'https' | 'http',
             hostname: r2.hostname,
-            pathname: '/media/**',
+            // Media sits under `media/` below the public URL, which may carry a path itself.
+            pathname: `${r2.pathname.replace(/\/$/, '')}/media/**`,
           },
         ]
       : [],

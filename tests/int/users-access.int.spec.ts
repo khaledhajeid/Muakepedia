@@ -202,6 +202,21 @@ describe('Users access', () => {
   })
 
   it('a deactivated reviewer is locked out', async () => {
+    await payload.login({
+      collection: 'users',
+      data: { email: email('reviewer-a'), password: PASSWORD },
+    })
+    const sessions = async () =>
+      (
+        (await payload.findByID({
+          collection: 'users',
+          id: reviewerA.id,
+          overrideAccess: true,
+          showHiddenFields: true,
+        })) as User & { sessions?: unknown[] | null }
+      ).sessions ?? []
+    expect((await sessions()).length).toBeGreaterThan(0)
+
     const off = await payload.update({
       collection: 'users',
       id: reviewerA.id,
@@ -209,6 +224,8 @@ describe('Users access', () => {
       ...as(editorA),
     })
     expect(off.active).toBe(false)
+    // Its sessions end, so Payload's own checks (token refresh, edit locks) refuse it too.
+    expect(await sessions()).toEqual([])
 
     await expect(
       payload.login({

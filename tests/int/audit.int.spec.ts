@@ -6,6 +6,7 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
+import { auditSettled } from '@/audit/AuditLog'
 import { inviteAccount } from '@/auth/invite'
 import config from '@/payload.config'
 import type { Article, AuditLog, ClassificationNode, User } from '@/payload-types'
@@ -197,6 +198,28 @@ describe('Audit log', () => {
     expect(named.some((e) => (e.changedFields as string[] | null)?.includes('name'))).toBe(true)
   })
 
+  it('records an unpublish while a draft is pending', async () => {
+    const live = await payload.create({
+      collection: 'articles',
+      data: { titleAr: `مقالة ${tag} حية`, primaryNode: node.id, _status: 'published' } as Article,
+      ...as(superAdmin),
+    })
+    await payload.update({
+      collection: 'articles',
+      id: live.id,
+      data: { summary: `ملخص ${tag}` },
+      draft: true,
+      ...as(superAdmin),
+    })
+    await payload.update({
+      collection: 'articles',
+      id: live.id,
+      data: { _status: 'draft' },
+      ...as(superAdmin),
+    })
+    expect((await actions('articles', live.id)).at(-1)).toBe('unpublish')
+  })
+
   it('names a password change without its value, and logs invites and resets by name', async () => {
     await payload.update({
       collection: 'users',
@@ -232,6 +255,7 @@ describe('Audit log', () => {
       collection: 'users',
       data: { email: email('admin'), password: PASSWORD },
     })
+    await auditSettled()
     const [login] = (await entries('users', superAdmin.id)).filter((e) => e.action === 'login')
     expect(login.actor).toBe(superAdmin.id)
 
@@ -246,6 +270,7 @@ describe('Audit log', () => {
       data: { token: token as string, password: 'Reset-Audit-Password-88' },
       overrideAccess: true,
     })
+    await auditSettled()
     expect(await actions('users', superAdmin.id)).toContain('passwordReset')
   })
 

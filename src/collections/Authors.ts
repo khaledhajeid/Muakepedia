@@ -135,7 +135,10 @@ export const Authors: CollectionConfig = {
       label: t.photo,
       type: 'upload',
       relationTo: 'media',
-      filterOptions: { mimeType: { contains: 'image' } },
+      // Approved images only: a reviewer's pending upload is not yet fit for a public page.
+      filterOptions: {
+        and: [{ status: { equals: 'approved' } }, { mimeType: { contains: 'image' } }],
+      },
     },
     {
       name: 'slug',

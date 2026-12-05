@@ -105,7 +105,8 @@ const update: Access = async (args) => {
 const hardDelete: Access = async (args) =>
   (await verifiedOrServer(args)) && isSuperAdmin(args.req.user)
 
-const staffOnly: FieldAccess = ({ req }) => Boolean(activeUser(req.user))
+/** Staff ids on public rows: 2FA-verified staff (or trusted server code) only. */
+const staffOnly: FieldAccess = ({ req }) => verifiedOrServer({ req })
 const never: FieldAccess = () => false
 /** Archive and feature: Super Admin and editors (the document itself is scope-checked). */
 const publishers: FieldAccess = ({ req }) => mayPublish(req.user)
@@ -124,6 +125,9 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
     req.context[BLIND_PUBLISH] =
       data._status === 'published' && Object.keys(data).every((k) => BLIND_KEYS.has(k))
   }
+  req.context[LIVE_WRITE] =
+    (operation === 'update' || operation === 'restoreVersion') &&
+    !(args as { draft?: boolean }).draft
   if (overrideAccess || (operation !== 'update' && operation !== 'restoreVersion')) return
   const user = activeUser(req.user)
   if (user && !mayPublish(user) && !(args as { draft?: boolean }).draft) {
@@ -132,6 +136,7 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
 }
 
 const BLIND_PUBLISH = 'mk:articles:blindPublish'
+const LIVE_WRITE = 'mk:articles:liveWrite'
 const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
 const saved = (data: Partial<Article>) => data?.id != null
 
@@ -183,6 +188,22 @@ const loadLive = async (req: PayloadRequest, id: number): Promise<Article | null
     select: { slug: true },
   })
   return (docs[0] as Article | undefined) ?? null
+}
+
+/** The node path an article is published under now, or null when it is not public. */
+const livePlacement = async (req: PayloadRequest, id: number): Promise<string | null> => {
+  const { docs } = await req.payload.find({
+    collection: slug,
+    where: { and: [{ id: { equals: id } }, { _status: { equals: 'published' } }] },
+    limit: 1,
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    select: { primaryNode: true },
+  })
+  const nodeId = relationId(docs[0]?.primaryNode ?? null)
+  return nodeId == null ? null : ((await loadNode(req, nodeId))?.path ?? null)
 }
 
 const isPublisher = async (req: PayloadRequest, id: number): Promise<boolean> => {
@@ -295,6 +316,19 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
   out.latestNode = nodeId
+
+  // A write to the live row (unpublish, archive, a non-draft save) changes what readers see
+  // where the article is published now, which the draft's placement may not share: it needs
+  // publishing scope there too.
+  if (prev && user && user.role !== 'superAdmin' && req.context[LIVE_WRITE]) {
+    const livePath = await livePlacement(req, prev.id)
+    if (
+      livePath &&
+      !can(user, 'article.publish', { scope: await scopeForRequest(req), nodePath: livePath })
+    ) {
+      fail(req, 'primaryNode', errors.outOfScope)
+    }
+  }
 
   // Knowledge links: distinct nodes other than the primary placement; new ones approved.
   if (Array.isArray(data.crossLinks)) {
