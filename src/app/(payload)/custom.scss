@@ -195,3 +195,14 @@ html[dir='rtl'] .template-default {
     margin: 0;
   }
 }
+
+/*
+ * Rich-text editor (src/lexical/editor.ts): list items indent on their own start side, so
+ * Arabic items step in from the right and an English item from the left. The editor's own
+ * rule uses a physical left margin unless an item carries dir="rtl".
+ */
+.LexicalEditorTheme__listItem,
+.LexicalEditorTheme__listItem[dir='rtl'] {
+  margin: 0 0 0.4em;
+  margin-inline-start: 2.5rem;
+}
