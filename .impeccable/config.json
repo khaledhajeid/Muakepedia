@@ -1,0 +1,32 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-05T16:02:25.100Z",
+        "reason": "Claude: test fixture reproducing Word/Google Docs clipboard HTML, not UI styling"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "arial",
+        "createdAt": "2026-12-05T16:02:25.120Z",
+        "reason": "Claude: test fixture reproducing Word/Google Docs clipboard HTML, not UI styling"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "simplified arabic",
+        "createdAt": "2026-12-05T16:02:25.136Z",
+        "reason": "Claude: test fixture reproducing Word/Google Docs clipboard HTML, not UI styling"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "symbol'\\''><span style='\\''mso-list:ignore'\\''>·<span style='\\''font:7.0pt \"times new roman\"'\\''>&nbsp",
+        "createdAt": "2026-12-05T16:02:25.158Z",
+        "reason": "Claude: test fixture reproducing Word/Google Docs clipboard HTML, not UI styling"
+      }
+    ]
+  }
+}
