@@ -9,7 +9,7 @@ Uploads go to R2 whenever `R2_BUCKET` is set. Without it, which is normal for lo
 ### 1. Bucket
 
 1. In the Cloudflare dashboard, go to **R2 → Create bucket**. Use one bucket per environment, e.g. `muakepedia-media` for production and `muakepedia-media-preview` for previews.
-2. In the bucket's **Settings → Public access**, connect a custom domain (recommended, e.g. `media.<domain>`). The `r2.dev` subdomain works for testing but is rate-limited. That public URL is `R2_PUBLIC_URL`.
+2. In the bucket's **Settings → Public access**, connect a custom domain (e.g. `media.<domain>`; the domain must be on Cloudflare). That public URL is `R2_PUBLIC_URL`. **Keep the `r2.dev` subdomain disabled**: it bypasses the firewall rule in step 5, which would make pending uploads public.
 3. In the bucket's **Settings → CORS policy**, add the rule below. Browsers upload directly to R2, past Vercel's 4.5 MB request limit, so R2 must accept `PUT` from the site:
 
    ```json
@@ -29,6 +29,19 @@ Uploads go to R2 whenever `R2_BUCKET` is set. Without it, which is normal for lo
    ```
 
 4. In the bucket's **Settings → Object lifecycle rules**, add a rule that aborts incomplete multipart uploads after 7 days.
+5. **Block pending uploads (required, free).** A reviewer's upload is stored under `media/pending/` until an editor approves it, then moved to `media/` (`src/lib/mediaPlacement.ts`). On the media domain's zone, go to **Security → WAF → Custom rules → Create rule**:
+   - Name: `Block pending media`
+   - Expression (Edit expression), matching the decoded path and refusing encoded slashes, which Cloudflare leaves encoded but R2 decodes into the key:
+
+     ```
+     (http.host eq "media.<domain>" and (starts_with(lower(url_decode(raw.http.request.uri.path)), "/media/pending") or contains(lower(raw.http.request.uri.path), "%2f") or contains(lower(raw.http.request.uri.path), "%5c")))
+     ```
+
+   - Action: **Block**
+
+   The free plan includes 5 custom rules. Check it afterwards: once an image is pending, its `media.<domain>/media/pending/…` address must answer 403, and so must the same address with the slashes written `%2F` (`/media%2Fpending/…`, `/media/pending%2F…`). Every other hostname that serves the bucket needs the same rule.
+
+   Setting an approved image back to pending removes its public copy, but Cloudflare's cache may keep serving it until it expires: purge that URL (**Caching → Configuration → Custom purge**) when it matters. Staff still see pending images in the admin, served through `/api/media/file/…` after a permission check, then redirected to a short-lived signed R2 link.
 
 ### 2. API token
 
@@ -44,11 +57,11 @@ Go to **R2 → Manage API tokens → Create API token**, with permission **Objec
 | `R2_ACCESS_KEY_ID`     | From step 2                                                                  | yes       |
 | `R2_SECRET_ACCESS_KEY` | From step 2                                                                  | yes       |
 
-Set them for Production, plus Preview with the preview bucket, then redeploy. Files are stored under the `media/` key prefix.
+Set them for Production, plus Preview with the preview bucket, then redeploy. Files are stored under the `media/` key prefix (`media/pending/` while awaiting approval) and `documents/`.
 
 ### Notes
 
-- **Every file in the bucket is public by URL.** A reviewer's pending upload is kept out of the public API and from listings until an editor approves it, but anyone who knows its file URL can open it. Don't upload material that must stay confidential.
+- **Approved media files are public by URL**; pending ones are not, as long as the WAF rule in step 1.5 is in place and `r2.dev` stays off. Documents (the policy PDF, under `documents/`) are public as soon as they are uploaded.
 - Direct uploads are signed only for the accepted image types (`src/lib/clientUploadGuard.ts`). As defence in depth, add a Cloudflare **Transform Rule** on the media hostname that sets `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; img-src 'self'; sandbox`. Prefer a media hostname that cookies on the main site are not scoped to (don't set cookies on the parent domain).
 - Accepted formats: JPEG, PNG, WebP, AVIF and GIF, up to 20 MB. SVG is refused because it can carry scripts.
 - Each upload also gets `thumbnail` (400×300), `card` (768 wide) and `feature` (1600 wide) as WebP, plus `og` (1200×630 JPEG) for social previews.

@@ -66,6 +66,21 @@ describe('client upload guard (P1-10)', () => {
     }
   })
 
+  it('signs media for the pending folder, whatever folder the browser names', async () => {
+    const inner = vi.fn<PayloadHandler>(async (req) => Response.json(await req.json!()))
+    const guarded = guardSignedURLHandler(inner, byCollection, { media: 'media/pending' })
+    for (const docPrefix of [undefined, 'media', '../media', 'media/pending/x']) {
+      const res = await guarded(
+        request({ collectionSlug: 'media', mimeType: 'image/png', filename: 'a.png', docPrefix }),
+      )
+      expect((await res.json()).docPrefix).toBe('media/pending')
+    }
+    const doc = await guarded(
+      request({ collectionSlug: 'documents', mimeType: 'application/pdf', filename: 'a.pdf' }),
+    )
+    expect((await doc.json()).docPrefix).toBeUndefined()
+  })
+
   it('wraps the storage endpoint, and fails loudly if it is missing', () => {
     const handler: PayloadHandler = async () => new Response()
     const other = { path: '/other', method: 'get' as const, handler }

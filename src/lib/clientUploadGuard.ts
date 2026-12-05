@@ -23,6 +23,9 @@ export type ClientUploadRequest = {
   filename?: unknown
 }
 
+/** Folder a collection's direct uploads are signed for, whatever the browser asks. */
+export type FolderByCollection = Record<string, string>
+
 /** Accepted types for each upload collection, by slug; a collection not listed accepts nothing. */
 export type AllowedByCollection = Record<string, readonly string[]>
 
@@ -46,6 +49,7 @@ export function clientUploadAllowed(
 export function guardSignedURLHandler(
   handler: PayloadHandler,
   allowed: AllowedByCollection,
+  folders: FolderByCollection = {},
 ): PayloadHandler {
   return async (req) => {
     const body = ((await req.json?.()) ?? {}) as ClientUploadRequest
@@ -54,6 +58,8 @@ export function guardSignedURLHandler(
     if (!clientUploadAllowed(body, types)) {
       throw new APIError('This file type is not accepted.', 400)
     }
+    // Media starts in the folder the public domain blocks (src/lib/mediaPlacement.ts).
+    if (Object.hasOwn(folders, slug)) (body as Record<string, unknown>).docPrefix = folders[slug]
     // The body stream is spent; hand the parsed body to the wrapped handler.
     req.json = async () => body
     return handler(req)
@@ -69,10 +75,12 @@ export const guardClientUploads =
   ({
     path,
     allowed,
+    folders,
     required,
   }: {
     path: string
     allowed: AllowedByCollection
+    folders?: FolderByCollection
     required: boolean
   }): Plugin =>
   (config) => {
@@ -80,7 +88,7 @@ export const guardClientUploads =
     const endpoints = (config.endpoints ?? []).map((endpoint): Endpoint => {
       if (!endpoint.path.startsWith(path)) return endpoint
       found = true
-      return { ...endpoint, handler: guardSignedURLHandler(endpoint.handler, allowed) }
+      return { ...endpoint, handler: guardSignedURLHandler(endpoint.handler, allowed, folders) }
     })
     if (required && !found) throw new Error(`Client upload endpoint ${path} not found`)
     return { ...config, endpoints }
