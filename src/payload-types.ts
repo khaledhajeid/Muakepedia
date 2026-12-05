@@ -1778,6 +1778,36 @@ export interface TaskSchedulePublish {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CitationBlock".
+ */
+export interface CitationBlock {
+  /**
+   * المصدر الذي اطّلعت عليه بنفسك. يُضاف تلقائيًا إلى مراجع المقالة عند الحفظ.
+   */
+  reference: number | Reference;
+  mode?: ('parenthetical' | 'narrative') | null;
+  volume?: string | null;
+  locatorType?: ('page' | 'paragraph' | 'chapter' | 'section' | 'folio') | null;
+  /**
+   * رقم الصفحة أو المدى، مثل 25 أو 25-27.
+   */
+  locator?: string | null;
+  /**
+   * الاقتباس الحرفي يحتاج إلى رقم الصفحة أو الموضع.
+   */
+  directQuote?: boolean | null;
+  /**
+   * حين لم تطّلع على الأصل: اختر أعلاه المصدر الوسيط الذي قرأته، واكتب هنا مؤلف الأصل وسنته. الأصل لا يُضاف إلى قائمة المراجع.
+   */
+  secondary?: boolean | null;
+  originalAuthor?: string | null;
+  originalYear?: string | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'citation';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FootnoteBlock".
  */
 export interface FootnoteBlock {
