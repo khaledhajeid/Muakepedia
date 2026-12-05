@@ -77,6 +77,8 @@ export interface Config {
     'node-changes': NodeChange;
     'tree-releases': TreeRelease;
     redirects: Redirect;
+    'team-members': TeamMember;
+    documents: Document;
     'audit-log': AuditLog;
     'totp-attempts': TotpAttempt;
     'payload-kv': PayloadKv;
@@ -106,6 +108,8 @@ export interface Config {
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
+    'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
+    documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -118,8 +122,18 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+    home: Home;
+    about: About;
+    'editorial-policy': EditorialPolicy;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    home: HomeSelect<false> | HomeSelect<true>;
+    about: AboutSelect<false> | AboutSelect<true>;
+    'editorial-policy': EditorialPolicySelect<false> | EditorialPolicySelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -750,6 +764,65 @@ export interface Redirect {
   createdAt: string;
 }
 /**
+ * أعضاء فريق الموسوعة في صفحة «عن الموسوعة». لا يظهر العضو إلا بموافقته، ولا يُعرض بريده للزوار أبدًا.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members".
+ */
+export interface TeamMember {
+  id: number;
+  name: string;
+  /**
+   * مثل: رئيس التحرير، محرر الحقل.
+   */
+  role?: string | null;
+  group: 'leadership' | 'editorial' | 'knowledgeEngineering' | 'advisory' | 'technical';
+  /**
+   * الأصغر أولًا داخل القسم.
+   */
+  order?: number | null;
+  bio?: string | null;
+  photo?: (number | null) | Media;
+  /**
+   * إن كان للعضو مقالات في الموسوعة.
+   */
+  author?: (number | null) | Author;
+  /**
+   * لا يظهر العضو للزوار قبل موافقته.
+   */
+  listed?: boolean | null;
+  /**
+   * لا يُعرض للزوار. تُرسل إليه رسائل نموذج التواصل إن وافق العضو.
+   */
+  email?: string | null;
+  contactable?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * ملفات PDF الرسمية، مثل نسخة السياسة التحريرية للتنزيل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents".
+ */
+export interface Document {
+  id: number;
+  title: string;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * كل إنشاء وتعديل ونشر وحذف ودخول في لوحة التحرير: ماذا حدث، ولأي عنصر، ومن قام به، ومتى. يُكتب تلقائيًا ولا يُعدَّل ولا يُحذف.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -952,6 +1025,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'redirects';
         value: number | Redirect;
+      } | null)
+    | ({
+        relationTo: 'team-members';
+        value: number | TeamMember;
+      } | null)
+    | ({
+        relationTo: 'documents';
+        value: number | Document;
       } | null)
     | ({
         relationTo: 'audit-log';
@@ -1346,6 +1427,44 @@ export interface RedirectsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "team-members_select".
+ */
+export interface TeamMembersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
+  group?: T;
+  order?: T;
+  bio?: T;
+  photo?: T;
+  author?: T;
+  listed?: T;
+  email?: T;
+  contactable?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "documents_select".
+ */
+export interface DocumentsSelect<T extends boolean = true> {
+  title?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "audit-log_select".
  */
 export interface AuditLogSelect<T extends boolean = true> {
@@ -1440,6 +1559,192 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * بيانات التواصل الرسمية وروابط الحسابات الاجتماعية التي تظهر في تذييل الموقع وصفحة التواصل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  contactEmail?: string | null;
+  /**
+   * بالصيغة الدولية، مبدوءًا برمز الدولة.
+   */
+  phone?: string | null;
+  address?: string | null;
+  socials?:
+    | {
+        platform: 'x' | 'facebook' | 'instagram' | 'youtube' | 'linkedin' | 'telegram' | 'whatsapp' | 'tiktok';
+        url: string;
+        id?: string | null;
+      }[]
+    | null;
+  banner?: {
+    enabled?: boolean | null;
+    /**
+     * مثلًا: «الموسوعة في إصدار تجريبي».
+     */
+    text?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * نصوص الصفحة الرئيسة وأقسامها. تأتي المجالات من شجرة التصنيف، والمقالات المميزة من خيار «مميزة» في كل مقالة.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home".
+ */
+export interface Home {
+  id: number;
+  heroTitle: string;
+  heroText?: string | null;
+  featuredLimit: number;
+  latestLimit: number;
+  showIndex?: boolean | null;
+  showNewsletter?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * صفحة «عن الموسوعة». يُعرض فريق العمل تحتها من «فريق العمل».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about".
+ */
+export interface About {
+  id: number;
+  title: string;
+  intro?: string | null;
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  teamHeading?: string | null;
+  teamIntro?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * النص المعتمد للسياسة التحريرية. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-policy".
+ */
+export interface EditorialPolicy {
+  id: number;
+  title: string;
+  /**
+   * مثل 1.0 أو 1.1. يلزم رقم جديد عند نشر أي تعديل على نص منشور.
+   */
+  versionLabel: string;
+  effectiveDate: string;
+  changeSummary?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * اختيارية: النسخة المعتمدة للتنزيل. يبقى النص أعلاه هو المرجع.
+   */
+  pdf?: (number | null) | Document;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  contactEmail?: T;
+  phone?: T;
+  address?: T;
+  socials?:
+    | T
+    | {
+        platform?: T;
+        url?: T;
+        id?: T;
+      };
+  banner?:
+    | T
+    | {
+        enabled?: T;
+        text?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "home_select".
+ */
+export interface HomeSelect<T extends boolean = true> {
+  heroTitle?: T;
+  heroText?: T;
+  featuredLimit?: T;
+  latestLimit?: T;
+  showIndex?: T;
+  showNewsletter?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "about_select".
+ */
+export interface AboutSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  body?: T;
+  teamHeading?: T;
+  teamIntro?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-policy_select".
+ */
+export interface EditorialPolicySelect<T extends boolean = true> {
+  title?: T;
+  versionLabel?: T;
+  effectiveDate?: T;
+  changeSummary?: T;
+  body?: T;
+  pdf?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

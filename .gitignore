@@ -17,6 +17,7 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 /media
+/documents
 /blob-report/
 /playwright/.cache/
 *.pem

@@ -6,7 +6,7 @@ import type { User } from '@/payload-types'
 
 /*
  * The admin audit log (P1-16): one entry for every create, update, publish, unpublish and
- * delete in any collection, and for sign-ins, sign-outs, password resets, unlocks, invites
+ * delete in any collection, every change to a global (site pages and settings, P1-17), and for sign-ins, sign-outs, password resets, unlocks, invites
  * and 2FA resets. Each entry records what happened, to which document, by whom and when.
  *
  * - Entries are written only by the hooks in `./plugin.ts` and the auth endpoints; no one
@@ -55,7 +55,9 @@ const labelOf = (req: PayloadRequest, slug: string): string => {
   const label = (
     req.payload.collections as Record<string, { config: CollectionConfig } | undefined>
   )[slug]?.config.labels?.singular
-  return typeof label === 'string' ? label : slug
+  if (typeof label === 'string') return label
+  const global = req.payload.config.globals.find((g) => g.slug === slug)?.label
+  return typeof global === 'string' ? global : slug
 }
 
 const staffUser = (user: PayloadRequest['user']): Pick<User, 'id' | 'email'> | null =>

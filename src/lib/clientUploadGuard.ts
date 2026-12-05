@@ -14,9 +14,17 @@ const EXTENSIONS: Record<string, readonly string[]> = {
   'image/webp': ['webp'],
   'image/avif': ['avif'],
   'image/gif': ['gif'],
+  'application/pdf': ['pdf'],
 }
 
-export type ClientUploadRequest = { mimeType?: unknown; filename?: unknown }
+export type ClientUploadRequest = {
+  collectionSlug?: unknown
+  mimeType?: unknown
+  filename?: unknown
+}
+
+/** Accepted types for each upload collection, by slug; a collection not listed accepts nothing. */
+export type AllowedByCollection = Record<string, readonly string[]>
 
 /** Whether a requested client upload names an allowed type, with a matching file extension. */
 export function clientUploadAllowed(
@@ -31,14 +39,19 @@ export function clientUploadAllowed(
   return Boolean(ext && filename.includes('.') && EXTENSIONS[type]?.includes(ext))
 }
 
-/** Wraps a signed-URL handler so it only signs uploads `clientUploadAllowed` accepts. */
+/**
+ * Wraps a signed-URL handler so it only signs uploads `clientUploadAllowed` accepts for the
+ * collection the request names.
+ */
 export function guardSignedURLHandler(
   handler: PayloadHandler,
-  allowed: readonly string[],
+  allowed: AllowedByCollection,
 ): PayloadHandler {
   return async (req) => {
     const body = ((await req.json?.()) ?? {}) as ClientUploadRequest
-    if (!clientUploadAllowed(body, allowed)) {
+    const slug = typeof body.collectionSlug === 'string' ? body.collectionSlug : ''
+    const types = Object.hasOwn(allowed, slug) ? allowed[slug]! : []
+    if (!clientUploadAllowed(body, types)) {
       throw new APIError('This file type is not accepted.', 400)
     }
     // The body stream is spent; hand the parsed body to the wrapped handler.
@@ -59,7 +72,7 @@ export const guardClientUploads =
     required,
   }: {
     path: string
-    allowed: readonly string[]
+    allowed: AllowedByCollection
     required: boolean
   }): Plugin =>
   (config) => {
