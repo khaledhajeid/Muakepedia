@@ -206,3 +206,24 @@ html[dir='rtl'] .template-default {
   margin: 0 0 0.4em;
   margin-inline-start: 2.5rem;
 }
+
+/* Footnote chip in the body (src/lexical/footnote/Label.tsx): its number, then the note's start. */
+.mk-footnote {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  max-inline-size: 22rem;
+}
+
+.mk-footnote__number {
+  font-weight: 700;
+  color: var(--theme-success-750, var(--theme-text));
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-footnote__text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--theme-elevation-650);
+}
