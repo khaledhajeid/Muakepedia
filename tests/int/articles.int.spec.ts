@@ -199,6 +199,67 @@ describe('Articles', () => {
     })
   })
 
+  describe('body links (P2-01)', () => {
+    const body = (url: string) =>
+      ({
+        root: {
+          type: 'root',
+          direction: 'rtl',
+          format: '',
+          indent: 0,
+          version: 1,
+          children: [
+            {
+              type: 'paragraph',
+              direction: 'rtl',
+              format: '',
+              indent: 0,
+              version: 1,
+              textFormat: 0,
+              textStyle: '',
+              children: [
+                {
+                  type: 'link',
+                  direction: 'rtl',
+                  format: '',
+                  indent: 0,
+                  version: 3,
+                  fields: { linkType: 'custom', url, newTab: false },
+                  children: [
+                    {
+                      type: 'text',
+                      text: 'رابط',
+                      detail: 0,
+                      format: 0,
+                      mode: 'normal',
+                      style: '',
+                      version: 1,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      }) as unknown as Article['body']
+
+    it('stores web, mail and site links', async () => {
+      for (const url of ['https://example.org/a', 'mailto:a@example.org', '/مقالة/أ']) {
+        await expect(article({ body: body(url) })).resolves.toMatchObject({ id: expect.anything() })
+      }
+    })
+
+    it('refuses script, data and protocol-relative links, even through the API', async () => {
+      for (const url of [
+        'javascript://example.com/%0Aalert(1)',
+        'data:text/html,x',
+        '//evil.example',
+      ]) {
+        await expect(article({ body: body(url) })).rejects.toThrow()
+      }
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)

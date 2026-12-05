@@ -95,6 +95,48 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test('article body editor: encyclopedia toolbar, and a Word paste becomes a clean list', async () => {
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]')
+    await expect(editable).toBeVisible()
+    await expect(body).toContainText('اضغط / لإدراج')
+    // Fixed toolbar: no alignment control (typography is the site's).
+    const toolbar = body.locator('.fixed-toolbar')
+    await expect(toolbar).toBeVisible()
+    await expect(toolbar.locator('.toolbar-popup__dropdown-align')).toHaveCount(0)
+
+    await editable.click()
+    // What Word puts on the clipboard for a two-item bulleted list, a spacer and a footnote anchor.
+    const word = `<html xmlns:o="urn:schemas-microsoft-com:office:office"><body><!--StartFragment-->
+      <h1 dir=RTL style='text-align:right'>مقدمة</h1>
+      <p class=MsoListParagraphCxSpFirst dir=RTL style='margin-right:36pt;text-indent:-18pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span></span><![endif]><span lang=AR-SA>البند الأول</span></p>
+      <p class=MsoListParagraphCxSpLast dir=RTL style='margin-right:36pt;text-indent:-18pt;mso-list:l0 level1 lfo1'><![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span></span><![endif]><span lang=AR-SA>البند الثاني</span></p>
+      <p class=MsoNormal><o:p>&nbsp;</o:p></p>
+      <p class=MsoNormal align=right style='text-align:right'><span lang=AR-SA>نص<a href="#_ftn1">[1]</a></span></p>
+      <!--EndFragment--></body></html>`
+    await editable.evaluate((el, html) => {
+      const data = new DataTransfer()
+      data.setData('text/html', html)
+      data.setData('text/plain', 'مقدمة البند الأول البند الثاني نص[1]')
+      el.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }),
+      )
+    }, word)
+
+    await expect(editable.locator('h2')).toHaveText('مقدمة')
+    await expect(editable.locator('ul > li')).toHaveText(['البند الأول', 'البند الثاني'])
+    await expect(editable).not.toContainText('·')
+    await expect(editable.locator('a')).toHaveCount(0)
+    await expect(editable.locator('[style*="text-align"]')).toHaveCount(0)
+    await expect(editable.locator('p', { hasText: 'نص[1]' })).toHaveCount(1)
+
+    // Discard: the paste autosaved a draft.
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {

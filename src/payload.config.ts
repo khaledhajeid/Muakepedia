@@ -1,6 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { resendAdapter } from '@payloadcms/email-resend'
-import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { ar } from '@payloadcms/translations/languages/ar'
 import path from 'path'
@@ -26,6 +25,7 @@ import { Home } from './globals/Home'
 import { About } from './globals/About'
 import { EditorialPolicy } from './globals/EditorialPolicy'
 import { ar as strings } from './i18n/ar'
+import { richTextEditor } from './lexical/editor'
 import { auditLog } from './audit/plugin'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
@@ -118,7 +118,8 @@ export default buildConfig({
       defaultFromName: strings.admin.shortName,
     }),
   }),
-  editor: lexicalEditor(),
+  // Shared rich-text editor (src/lexical/editor.ts).
+  editor: richTextEditor,
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
