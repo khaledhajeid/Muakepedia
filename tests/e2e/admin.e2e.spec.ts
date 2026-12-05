@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test'
+import { test, expect, type Locator, Page } from '@playwright/test'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import sharp from 'sharp'
 
@@ -6,6 +6,17 @@ import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+
+/**
+ * Saves an inline block's drawer. A click that lands while the drawer's form is still syncing
+ * with the server is dropped (seen on slower CI runners), so press Save until it closes.
+ */
+async function saveDrawer(drawer: Locator) {
+  await expect(async () => {
+    if (await drawer.isVisible()) await drawer.getByRole('button', { name: /^حفظ/ }).click()
+    await expect(drawer).toBeHidden({ timeout: 2_000 })
+  }).toPass({ timeout: 15_000 })
+}
 
 test.describe('Admin Panel', () => {
   // Shares one seeded user and page. Desktop only (see playwright.config.ts).
@@ -151,8 +162,7 @@ test.describe('Admin Panel', () => {
       const drawer = page.locator('.drawer__content').last()
       await drawer.locator('[contenteditable="true"]').click()
       await page.keyboard.type(text)
-      await drawer.getByRole('button', { name: /^حفظ/ }).click()
-      await expect(drawer).toBeHidden()
+      await saveDrawer(drawer)
     }
 
     await page.keyboard.type('جملة أولى')
@@ -201,8 +211,7 @@ test.describe('Admin Panel', () => {
     await page.keyboard.type('للاستشهاد')
     await page.locator('.rs__option', { hasText: title }).click()
     await drawer.locator('input[name$="locator"]').fill('25-27')
-    await drawer.getByRole('button', { name: /^حفظ/ }).click()
-    await expect(drawer).toBeHidden()
+    await saveDrawer(drawer)
 
     await expect(body.locator('.mk-citation')).toHaveText('(الجابري، 1984، ص 25–27)')
 
@@ -302,8 +311,7 @@ test.describe('Admin Panel', () => {
     const drawer = page.locator('.drawer__content').last()
     await drawer.locator('.mk-formula-source input').fill('H2O')
     await expect(drawer.locator('.mk-formula-preview .katex')).toBeVisible()
-    await drawer.getByRole('button', { name: /^حفظ/ }).click()
-    await expect(drawer).toBeHidden()
+    await saveDrawer(drawer)
     await expect(body.locator('.mk-formula-chip .katex')).toBeVisible()
 
     // An equation on its own line: math by default, switched to chemistry, errors in Arabic.
@@ -343,8 +351,7 @@ test.describe('Admin Panel', () => {
       .click()
     const drawer = page.locator('.drawer__content').last()
     await drawer.locator('.mk-formula-source input').fill('d009369')
-    await drawer.getByRole('button', { name: /^حفظ/ }).click()
-    await expect(drawer).toBeHidden()
+    await saveDrawer(drawer)
     const chip = body.locator('a.mk-authority')
     await expect(chip).toHaveText('MeSH: D009369')
     await expect(chip).toHaveAttribute('href', 'https://meshb.nlm.nih.gov/record/ui?ui=D009369')

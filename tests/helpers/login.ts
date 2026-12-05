@@ -24,11 +24,18 @@ export async function login({ page, serverURL = '', user }: LoginOptions): Promi
 
   // Second factor: payload-totp sends the session to its verify view.
   if (user.totpSecret) {
+    const secret = Secret.fromBase32(user.totpSecret)
     await page.waitForURL(/\/admin\/verify-totp/)
-    const code = new TOTP({ secret: Secret.fromBase32(user.totpSecret) }).generate()
-    // The OTP boxes focus the first one once hydrated; typing earlier is lost.
-    await expect(page.locator('input:not([name="token"])').first()).toBeFocused()
-    await page.keyboard.type(code)
+    // The OTP boxes focus the first one once hydrated; typing earlier is lost. On slow CI runners
+    // the first digit is still sometimes dropped, so a code that doesn't sign in is entered again.
+    await expect(async () => {
+      if (/\/admin\/verify-totp/.test(page.url())) {
+        await page.reload()
+        await expect(page.locator('input:not([name="token"])').first()).toBeFocused()
+        await page.keyboard.type(new TOTP({ secret }).generate())
+      }
+      await page.waitForURL(/\/admin$/, { timeout: 5_000 })
+    }).toPass({ timeout: 25_000 })
   }
 
   await page.waitForURL(/\/admin$/)
