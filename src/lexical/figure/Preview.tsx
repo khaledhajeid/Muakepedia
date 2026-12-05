@@ -1,8 +1,6 @@
 'use client'
 
-import { BlockNode, useBlockComponentContext } from '@payloadcms/richtext-lexical/client'
-import { $getRoot, $isElementNode, type LexicalNode } from '@payloadcms/richtext-lexical/lexical'
-import { useLexicalComposerContext } from '@payloadcms/richtext-lexical/lexical/react/LexicalComposerContext'
+import { useBlockComponentContext } from '@payloadcms/richtext-lexical/client'
 import { useLexicalEditable } from '@payloadcms/richtext-lexical/lexical/react/useLexicalEditable'
 import { RenderFields, useConfig, useFormFields } from '@payloadcms/ui'
 import { useEffect, useState } from 'react'
@@ -10,6 +8,7 @@ import { useEffect, useState } from 'react'
 import { ar } from '../../i18n/ar'
 import { FIGURE_BLOCK, figureMediaId, type FigureFields } from '../figures'
 import { plainText } from '../footnotes'
+import { useBlockNumber } from '../useBlockNumber'
 
 const t = ar.editor.figure
 const licenses = ar.media.licenses as Record<string, string>
@@ -25,23 +24,6 @@ type MediaDoc = {
 }
 type Loaded = MediaDoc | 'missing'
 
-/** Position (from 1) of the figure with this key among the body's figures. */
-function $figureNumber(key: string): number {
-  let count = 0
-  let found = 0
-  const walk = (node: LexicalNode) => {
-    if (found) return
-    if (node instanceof BlockNode && node.getFields().blockType === FIGURE_BLOCK) {
-      count += 1
-      if (node.getKey() === key) found = count
-      return
-    }
-    if ($isElementNode(node)) node.getChildren().forEach(walk)
-  }
-  walk($getRoot())
-  return found
-}
-
 /**
  * The figure in the body as readers will see it: the image, "الشكل N" and its caption, and
  * the credit and license from the media library. Its number follows the text as figures are
@@ -52,22 +34,14 @@ function $figureNumber(key: string): number {
 export const FigurePreview = () => {
   const { BlockCollapsible, formSchema, nodeKey } = useBlockComponentContext()
   const editable = useLexicalEditable()
-  const [editor] = useLexicalComposerContext()
   const { config } = useConfig()
   const fields = useFormFields(([f]) => ({
     media: f.media?.value,
     caption: f.caption?.value,
   })) as FigureFields
   const id = figureMediaId(fields)
-  const [number, setNumber] = useState(0)
+  const number = useBlockNumber(nodeKey, FIGURE_BLOCK)
   const [loaded, setLoaded] = useState<{ id: string; doc: Loaded } | null>(null)
-
-  useEffect(() => {
-    if (!nodeKey) return
-    const update = () => setNumber(editor.getEditorState().read(() => $figureNumber(nodeKey)))
-    update()
-    return editor.registerMutationListener(BlockNode, update, { skipInitialization: true })
-  }, [editor, nodeKey])
 
   useEffect(() => {
     if (id == null) return

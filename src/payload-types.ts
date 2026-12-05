@@ -1842,6 +1842,55 @@ export interface FigureBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TableBlock".
+ */
+export interface TableBlock {
+  /**
+   * يظهر فوق الجدول بعد رقمه، مثل: «توزيع العناصر في القشرة الأرضية».
+   */
+  title: string;
+  /**
+   * الصف الأول عناوين الأعمدة. من قائمة الخلية: أضف صفوفًا أو أعمدة أو احذفها، أو ادمج خلايا. يمكن لصق جدول من Word أو Google Docs.
+   */
+  grid: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * يظهر تحت الجدول بعد «المصدر:». اتركه فارغًا إن كانت البيانات من إعداد الكاتب. يمكن أن يستشهد بمرجع.
+   */
+  source?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'table';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FootnoteBlock".
  */
 export interface FootnoteBlock {

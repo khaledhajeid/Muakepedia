@@ -103,6 +103,15 @@ describe('cleanPastedHTML: Google Docs and the web', () => {
     )
   })
 
+  it('keeps a pasted table’s merged cells and drops its styling', () => {
+    const out = clean(
+      '<table border=1 style="width:100%"><tr><th colspan="2" style="background:red" class=x>العنصر</th></tr><tr><td rowspan=2 width=40>O</td><td>46.6</td></tr></table>',
+    )
+    expect(out).toBe(
+      '<table><tbody><tr><th colspan="2">العنصر</th></tr><tr><td rowspan="2">O</td><td>46.6</td></tr></tbody></table>',
+    )
+  })
+
   it('shifts headings so the highest becomes h2, capped at h4', () => {
     expect(clean('<h1>أ</h1><h2>ب</h2><h3>ج</h3><h5>د</h5>')).toBe(
       '<h2>أ</h2><h3>ب</h3><h4>ج</h4><h4>د</h4>',

@@ -510,6 +510,126 @@ describe('Articles', () => {
     })
   })
 
+  describe('body tables (P2-05)', () => {
+    const t = (text: string) => ({
+      type: 'text',
+      text,
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    })
+    const p = (...children: object[]) => ({
+      type: 'paragraph',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 1,
+      textFormat: 0,
+      textStyle: '',
+      children,
+    })
+    const root = (...children: object[]) => ({
+      root: { type: 'root', direction: 'rtl', format: '', indent: 0, version: 1, children },
+    })
+    const el = { direction: 'rtl', format: '', indent: 0, version: 1 }
+    const cell = (header: boolean, ...content: object[]) => ({
+      type: 'tablecell',
+      ...el,
+      backgroundColor: null,
+      colSpan: 1,
+      rowSpan: 1,
+      headerState: header ? 1 : 0,
+      children: [p(...content)],
+    })
+    const row = (...cells: object[]) => ({ type: 'tablerow', ...el, children: cells })
+    const grid = (columns: number, ...extra: object[]) =>
+      root(
+        {
+          type: 'table',
+          ...el,
+          children: [
+            row(...Array.from({ length: columns }, (_, i) => cell(true, t(`عمود ${i + 1}`)))),
+            row(...Array.from({ length: columns }, () => cell(false, t('1')))),
+          ],
+        },
+        ...extra,
+      )
+    let seq = 0
+    const table = (fields: Record<string, unknown>) => ({
+      type: 'block',
+      version: 2,
+      format: '',
+      fields: { id: `tbl-${Date.now()}-${++seq}`, blockType: 'table', ...fields },
+    })
+    const body = (...nodes: object[]) => root(p(t('مقدمة')), ...nodes) as unknown as Article['body']
+    const cite = (reference: number) => ({
+      type: 'inlineBlock',
+      version: 1,
+      fields: { id: `tcite-${Date.now()}-${++seq}`, blockType: 'citation', reference },
+    })
+
+    it('saves numbered tables and adds the references their cells and sources cite', async () => {
+      const ref = (title: string) =>
+        payload.create({
+          collection: 'references',
+          data: {
+            type: 'book',
+            title: `${title} ${tag}`,
+            year: 2001,
+            contributors: [{ role: 'author', kind: 'person', family: 'حسن' }],
+          },
+          overrideAccess: true,
+        })
+      const inCell = await ref('في خلية')
+      const inSource = await ref('في المصدر')
+      const created = await article({
+        body: body(
+          table({ title: 'أول', grid: grid(3) }),
+          table({
+            title: 'ثانٍ',
+            grid: root({
+              type: 'table',
+              ...el,
+              children: [row(cell(true, t('القيمة')), cell(false, t('46.6 '), cite(inCell.id)))],
+            }),
+            source: root(p(t('مقتبس من '), cite(inSource.id))),
+          }),
+        ),
+      })
+      const { collectTables } = await import('@/lexical/tables')
+      expect(collectTables(created.body).map((x) => x.number)).toEqual([1, 2])
+      const refs = ((await get(created.id)).references ?? []).map((r) =>
+        typeof r === 'object' ? r.id : r,
+      )
+      expect(refs).toEqual(expect.arrayContaining([inCell.id, inSource.id]))
+    })
+
+    it('refuses a table without a title, an empty or oversized grid, or stray text', async () => {
+      const refused = (fields: Record<string, unknown>) =>
+        expect(article({ body: body(table(fields)) })).rejects.toThrow()
+      await refused({ grid: grid(2) })
+      await refused({ title: '  ', grid: grid(2) })
+      await refused({ title: 'أ'.repeat(201), grid: grid(2) })
+      await refused({ title: 'فارغ' })
+      await refused({ title: 'عريض', grid: grid(11) })
+      await refused({ title: 'نص خارجه', grid: grid(2, p(t('سطر خارج الجدول'))) })
+      await refused({
+        title: 'جدولان',
+        grid: root(...(grid(2).root.children as object[]), ...(grid(2).root.children as object[])),
+      })
+      await refused({
+        title: 'مصدر طويل',
+        grid: grid(2),
+        source: root(p(t('م'.repeat(401)))),
+      })
+      await expect(
+        article({ body: body(table({ title: 'سليم', grid: grid(10, p()) })) }),
+      ).resolves.toBeTruthy()
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)
