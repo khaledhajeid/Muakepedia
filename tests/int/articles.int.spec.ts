@@ -406,6 +406,110 @@ describe('Articles', () => {
     })
   })
 
+  describe('body figures (P2-04)', () => {
+    const t = (text: string) => ({
+      type: 'text',
+      text,
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    })
+    const p = (...children: object[]) => ({
+      type: 'paragraph',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 1,
+      textFormat: 0,
+      textStyle: '',
+      children,
+    })
+    const root = (...children: object[]) => ({
+      root: { type: 'root', direction: 'rtl', format: '', indent: 0, version: 1, children },
+    })
+    let seq = 0
+    const figure = (fields: Record<string, unknown>) => ({
+      type: 'block',
+      version: 2,
+      format: '',
+      fields: { id: `fig-${Date.now()}-${++seq}`, blockType: 'figure', ...fields },
+    })
+    const body = (...nodes: object[]) => root(p(t('مقدمة')), ...nodes) as unknown as Article['body']
+    const image = async (status: 'approved' | 'pending') => {
+      const png = await sharp({
+        create: { width: 32, height: 32, channels: 3, background: '#2b5d7a' },
+      })
+        .png()
+        .toBuffer()
+      return payload.create({
+        collection: 'media',
+        data: { alt: `شكل ${tag}`, credit: 'موسوعة مُواكب', license: 'own', status } as Media,
+        file: { data: png, mimetype: 'image/png', name: `${tag}-${++seq}.png`, size: png.length },
+        overrideAccess: true,
+      })
+    }
+
+    it('keeps the images figures show on the article and protects them', async () => {
+      const first = await image('approved')
+      const second = await image('approved')
+      const created = await article({
+        body: body(
+          figure({ media: first.id, caption: root(p(t('مخطط الخلية'))) }),
+          figure({ media: second.id, size: 'wide' }),
+          figure({ media: first.id }),
+        ),
+      })
+      expect((await get(created.id)).bodyMedia).toEqual([first.id, second.id])
+      const { collectFigures } = await import('@/lexical/figures')
+      expect(collectFigures(created.body).map((f) => f.number)).toEqual([1, 2, 3])
+
+      await expect(
+        payload.delete({ collection: 'media', id: second.id, overrideAccess: true }),
+      ).rejects.toThrow()
+
+      // Removing the figure releases the image.
+      await payload.update({
+        collection: 'articles',
+        id: created.id,
+        data: { body: body(figure({ media: first.id })) },
+        ...as(editor),
+      })
+      expect((await get(created.id)).bodyMedia).toEqual([first.id])
+      await payload.delete({ collection: 'media', id: second.id, overrideAccess: true })
+    })
+
+    it('refuses to publish a figure whose image awaits approval', async () => {
+      const pending = await image('pending')
+      await expect(article({ body: body(figure({ media: pending.id })) })).rejects.toThrow()
+      const draft = await article({ body: body(figure({ media: pending.id })) }, editor, true)
+      expect((await get(draft.id, true)).bodyMedia).toEqual([pending.id])
+
+      await payload.update({
+        collection: 'media',
+        id: pending.id,
+        data: { status: 'approved' },
+        overrideAccess: true,
+      })
+      const published = await payload.update({
+        collection: 'articles',
+        id: draft.id,
+        data: { _status: 'published' },
+        ...as(editor),
+      })
+      expect(published._status).toBe('published')
+    })
+
+    it('refuses a figure without an image or with an overlong caption', async () => {
+      const ok = await image('approved')
+      await expect(article({ body: body(figure({})) })).rejects.toThrow()
+      await expect(
+        article({ body: body(figure({ media: ok.id, caption: root(p(t('أ'.repeat(601)))) })) }),
+      ).rejects.toThrow()
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)
