@@ -53,23 +53,40 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 ## Phase 2 — Scientific Editor & Editorial Workflow
 
 - [ ] **P2-01** 📚 Lexical editor config: headings, lists, links, RTL defaults, paste cleanup (Word/Google Docs)
-- [ ] **P2-02** Inline **footnote** node (content + optional reference link), auto-numbering, Ibid./op. cit. support
-- [ ] **P2-03** **Citation-ref** inline node → References collection
+- [ ] **P2-02** Inline **footnote** node for content notes (explanations, not citations), auto-numbering — _Doc 2 §5.2 adopts APA 7 (author–date), so citations go through P2-03, and Ibid./op. cit. are dropped_
+- [ ] **P2-03** **Citation-ref** inline node → References collection, rendered APA 7 author–date `(المؤلف، السنة، ص)`, with page/locator; flags a reference cited only through an intermediate source (Doc 2 §5.2.3)
 - [ ] **P2-04** **Figure** block (media, caption, auto-number, credit)
 - [ ] **P2-05** **Captioned table** block (title, rows, source line, auto-number)
 - [ ] **P2-06** **Math** (KaTeX inline/block) + **chemistry** (mhchem)
 - [ ] **P2-07** Callout, video embed, gallery, internal-article link, external authority link
 - [ ] **P2-08** Infobox templates per node type (configurable key/value schemas)
-- [ ] **P2-09** 📚 References import: DOI lookup (Crossref API), BibTeX/RIS paste; Chicago rendering via citation-js
+- [ ] **P2-09** 📚 References import: DOI lookup (Crossref API), BibTeX/RIS paste; **APA 7 rendering adapted for Arabic sources** via citation-js (Doc 2 §5.2); source tier (1st/2nd/3rd, Doc 2 §5.1), access date and archived-copy URL for web sources
 - [ ] **P2-10** Lexical → React renderer for public site (all custom nodes) + unit tests
 - [ ] **P2-11** `RevisionRequests`: reviewer submits draft → assigned editor queue — _P1-19: enforce PLAN §8 "approve reviewer revisions: own reviewers" on publish (today any in-scope editor can publish another editor's reviewer's draft)_
 - [ ] **P2-12** Revision review UI: side-by-side diff, comments, approve (publish) / request changes / reject; notifications (email + admin badge)
-- [ ] **P2-13** Admin dashboard widgets: my queue, pending revisions, feedback count, stale articles (review due), recent activity
+- [ ] **P2-13** Admin dashboard widgets: my queue, pending revisions, feedback count, stale articles (review due), recent activity, **weighted production units** (A=5, B=3, C=2, D=1, Doc 1 §13.2) and quality indicators (Doc 1 table 17: share passing the checklist, meeting minimum references, terms with a verifiable source)
 - [ ] **P2-14** Node Proposal workflow (12-field form, minor/major routing, 6 steps, decision + changelog)
 - [ ] **P2-15** Live preview of draft article in admin
 - [ ] **P2-15a** Move hard-coded Arabic admin strings (Users, ClassificationNodes, NodeRelations, passwordPolicy) into `src/i18n/ar.ts` (P1-19 review)
 - [ ] **P2-16** 🔍 Phase-2 review → 🗜
-- [-] **P2b** _(dropped — no existing content per P0-00; see P7-01/P7-02)_ Concepts (MAC), Terms (MAT), Dossiers (MAD), Research Units, AxisValues + inline glossary-term node
+
+### Phase 2 — additions from foundational Docs 1–2 (read 2026-12-05)
+
+_Docs 1–2 = `docs/reference/01-…` (theoretical framework) and `02-…` (editorial & scientific policy). Both are v0.1 drafts "for approval"; where they conflict on an editorial matter, Doc 2 wins (its preface). Numbers marked «يقترح» in the docs (minimum references, review intervals, thresholds, weights) are calibrated after the pilot, so they live in a settings global, never in code._
+
+- [x] **P2-00** Read Docs 1–2; align PLAN (§2a, §1, §4, §5.2, §6, §7, §8, §11) and this tracker
+- [ ] **P2-17** Article **levels A–D** with their names (A تأصيلي رئيسي · B تخصصي · C فرعي · D مصطلحي/مرجعي, Doc 1 §9.2); level required to publish; new global `EditorialStandards` per level: minimum references and tier rule (A 10 mostly tier 1 · B 6, half tier 1 · C 3, ≥1 tier 1 · D 1 + one per Arabic equivalent), review interval (A/B 12 months, C 18, D on trigger + annual sample), minimum sections (Doc 2 table 12, used as the new-article template), planning weight. `reviewDueAt` defaults from the level
+- [ ] **P2-18** **Editorial stage + declared review level** (Doc 2 §6.4, §6.2, §15): stage `draft → editing → peerReview → approved → published → underRevision → withdrawn` beside Payload's `_status`; the badge shows only the review actually recorded (internal editorial review / internal specialist review / external peer review complete), never «محكّم» without a recorded report. Publish gate per level (A external expert · B specialist · C independent internal · D double terminology check), or an explicit, labelled exception logged in P2-25
+- [ ] **P2-19** **Versions & corrections** (Doc 2 §9.1, Doc 1 §11): article version `major.minor`; minor correction bumps minor + `lastReviewedAt`; **substantial correction** bumps major and requires a public correction notice (date, reason) and changelog line; earlier versions stay readable and citable (`/a/MAA-…/v/2.0`, SEP-style fixed versions)
+- [ ] **P2-20** **Withdrawal** (COPE retraction guidelines, Doc 2 §9.3): `withdrawn` differs from archive: the URL stays live with a withdrawal notice (reason, date) instead of a redirect; body removed from the page and search, original kept internally. Decided by the scientific editor with the Super Admin; audited
+- [ ] **P2-21** **Pre-publish quality checklist** (Doc 2 Appendix A, 16 items) per version: auto-checked items (level, dossier, stable ID, minimum references by level, image licence/credit/alt, complete metadata, internal links resolve, terms linked, upper/lower articles set) + attested items (first sentence defines, each reference consulted directly, originality check, novelty/attribution claims documented, language review); signed by the scientific editor (user + date); publish blocked until complete; stored with the version
+- [ ] **P2-22** **Credits & disclosures** on articles (Doc 2 §8, §10): named scientific editor; reviewers (internal; public only with their consent); conflict-of-interest statement; AI-use disclosure (always internal; public when substantial); acknowledgements; licence. **An author can't approve their own article** (Doc 2 §3.1): link `Authors` ↔ `Users` and block publishing by a user who is a listed author 🛡
+- [ ] **P2-23** **Review reports & COI declarations** (Doc 2 Appendices B–C, §6.3): confidential `ReviewReports` (article + version, reviewer as user or external person, 4 ratings, recommendation accept / minor / re-review / reject, text or file, COI), readable by editors in scope and the Super Admin only; reviewer identity never shown to authors; retention period setting 🛡
+- [ ] **P2-24** **Article relations** upward / downward / associative (Doc 1 assumption 6, Doc 2 §10 «المواد الأعلى والأدنى»): typed article-to-article links (broader / narrower / related), mirrored both ways; counts toward the checklist's minimum links
+- [ ] **P2-25** **Editorial decision log** (Doc 2 §15.5, §14.2): append-only record of policy exceptions, complaint outcomes and withdrawals, with decider and rationale
+- [ ] **P2-26** 📚 **Concepts (MAC) & Terms (MAT), lean MVP**: required at launch by Doc 2 §15.3 («قاعدة مصطلحات تعمل ولو بصورة أولية»). Concept-oriented model (ISO 704 / TBX; terms as their own records like SKOS-XL labels): **Concept** = definition + source (or flagged as team-authored), field node, scope note, broader/narrower/related concepts, linked articles; **Term** = Arabic / original-language / abbreviation, preferred / alternate / proposed, category (stable · renewing · unstable in Arabic · new/proposed), editorial status (documented · under verification · proposed · disputed), source, coiner (only with a source), novelty-search protocol when claimed new; history of definition/equivalent changes, merges, splits, deprecations. «موثّق» needs the terminology officer + a second checker. New `terminologist` capability. Public term pages (DefinedTerm JSON-LD) + inline glossary-term node 🛡
+- [ ] **P2-27** 📚 **Research dossiers (MAD), lean MVP**: required at launch by Doc 2 §15.3 (at least one documented pilot dossier). 7 sections (Doc 1 table 5); lifecycle proposed → approved for selection → building → approved for production → in production → complete (v1.0) → updating, with the two «approved» gates decided by leadership; selection scoring (6 weighted criteria, ≥2 independent assessors, 1–5 with reasons, weighted /100; suggested threshold 65 and no criterion below 2, both configurable), selection decision record with alternatives considered and COI; each article in one primary dossier (+ cross-referenced); public dossier page (rationale, scope, exclusions)
+- [~] **P2b** _(reopened 2026-12-05 by Docs 1–2: Concepts/Terms → P2-26, Dossiers → P2-27; **Research Units and AxisValues stay post-launch**)_
 
 ## Phase 3 — Public Site (impeccable for all UI)
 
@@ -77,19 +94,19 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P3-02** **Home**: intro/hero, search, 7 domains, featured articles, latest articles, A–Z teaser, newsletter
 - [ ] **P3-03** **Knowledge classification** page: expandable L1–L5 tree with codes, counts, in-tree filter, keyboard accessible
 - [ ] **P3-04** Classification node page: card (definition, scope, includes/excludes, typed links), child nodes, articles
-- [ ] **P3-05** **Article page** — header, breadcrumbs, byline + bio hover card, meta strip (ID, updated, reading time)
-- [ ] **P3-06** Article — action bar: suggest-edit modal (with selected text), cite modal (Chicago/APA/MLA/BibTeX/RIS + copy), share
+- [ ] **P3-05** **Article page** — header, breadcrumbs, byline + bio hover card, meta strip (ID, level, version, published / last reviewed dates, review badge, reading time)
+- [ ] **P3-06** Article — action bar: suggest-edit modal (with selected text), cite modal (**APA 7 default** + Chicago/MLA/BibTeX/RIS, version-specific + copy), share
 - [ ] **P3-07** Article — lead figure, infobox, summary block (reading time + word count)
 - [ ] **P3-08** Article — sticky TOC + scroll-spy, reading-progress bar
-- [ ] **P3-09** Article — footnote popovers w/ copy, back-links, Footnotes + References sections
-- [ ] **P3-10** Article — cross-links panel by relation type, related articles, level/review badges, codes, "cite this version"
+- [ ] **P3-09** Article — author–date citation popovers w/ copy, content-note popovers, back-links, Notes + References (APA 7, alphabetical) sections
+- [ ] **P3-10** Article — cross-links panel by relation type, upper/lower/related articles, dossier, linked terms, related articles, level/review badges, codes, "cite this version"; disclosures block (Doc 2 §10): editor, reviewers with consent, COI, AI use, licence, changelog + correction notices, feedback link
 - [ ] **P3-11** Article — font-size/contrast controls, print stylesheet, PDF export
 - [ ] **P3-12** 📚 Meilisearch: index schema, Arabic normalization/synonyms, sync hooks, reindex script
 - [ ] **P3-13** Search page (facets: domain, field, level) + header autocomplete
 - [ ] **P3-14** A–Z index page (Arabic alphabet)
 - [ ] **P3-15** Author pages
 - [ ] **P3-16** About page + team grid (protected emails)
-- [ ] **P3-17** Editorial policy page (HTML + PDF download + version)
+- [ ] **P3-17** Policy pages (HTML + PDF download + version): editorial & scientific policy (Doc 2), theoretical framework (Doc 1), selection-decision summaries — _publish the docs only once approved; they are v0.1 drafts_
 - [ ] **P3-18** Contact page (form + official email/phone)
 - [ ] **P3-19** 404/500 pages with search; archived-article tombstone
 - [ ] **P3-20** ISR + on-demand revalidation on publish
@@ -97,8 +114,8 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 
 ## Phase 4 — Feedback & Communications
 
-- [ ] **P4-01** Feedback endpoint: validation (zod), Turnstile, rate limit, routing to scope editors
-- [ ] **P4-02** Feedback inbox in admin (statuses, assignment, notes)
+- [ ] **P4-01** Feedback endpoint: validation (zod), Turnstile, rate limit, routing to scope editors; types: suggestion · correction report · complaint (Doc 2 §9.1, §14.2)
+- [ ] **P4-02** Feedback inbox in admin (statuses, assignment, notes); every report dated; submitter told the outcome; a complaint is judged by someone not involved in the decision; outcomes go to the decision log (P2-25)
 - [ ] **P4-03** Contact endpoint + `ContactMessages` inbox + auto-reply
 - [ ] **P4-04** 📚 Resend: transactional templates (Arabic RTL email), invite, notifications
 - [ ] **P4-05** Newsletter: double opt-in via Resend Audiences, unsubscribe
@@ -113,6 +130,7 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P5-05** Security headers (CSP, HSTS, etc.), dependency audit, upload validation
 - [ ] **P5-06** Backups: Neon PITR verified + nightly `pg_dump` to R2 + restore drill
 - [ ] **P5-07** Sentry, uptime monitor, analytics wired
+- [ ] **P5-07a** Quality audit tools (Doc 2 §5.2.5, §13.2): scheduled external-link checker (with archived-copy fallback) and a quarterly random-sample report of articles and terms for the post-publication audit
 - [ ] **P5-08** 🔍 full review + 🛡 full security review → 🗜
 
 ## Phase 6 — Launch
@@ -123,12 +141,14 @@ Plan: [`docs/PLAN.md`](./PLAN.md)
 - [ ] **P6-04** Staging UAT with editors; fix list
 - [ ] **P6-05** Editor & reviewer guide (Arabic)
 - [ ] **P6-06** Go-live + post-launch monitoring
+- [ ] **P6-07** Launch content gate (Doc 2 §15): only content meeting its level's minimum review, or labelled with the review it actually had; no placeholder content, invented stats, reviewers or partners; one pilot dossier documented end to end (Doc 1 Appendix A)
 
 ## Phase 7 — Post-launch
 
-- [ ] **P7-01** Concepts/Terms registries (if not in MVP)
-- [ ] **P7-02** Dossiers & Research Units (if not in MVP)
+- [ ] **P7-01** Concepts/Terms beyond the lean MVP (P2-26): terminology centre workflow, SKOS / TBX export (FAIR), PROV-O style change history
+- [ ] **P7-02** Research Units (+ dossiers beyond the lean MVP, P2-27: CRediT contributor roles, studies)
 - [ ] **P7-03** Subject & Area axis browsing (ISO 3166-1)
 - [ ] **P7-04** Cross-link graph view
 - [ ] **P7-05** Crossref DOI registration
 - [ ] **P7-06** English UI
+- [ ] **P7-07** Media & education layer (Doc 1 §12, Doc 2 §12): podcast episodes, workshops, explainers per dossier, labelled «محتوى تثقيفي» and kept apart from peer-reviewed entries; guest affiliations disclosed; funding/partners declared
