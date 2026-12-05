@@ -287,6 +287,48 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test('formulas render as they are typed, inline and as equations', async () => {
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]').first()
+    await editable.click()
+    await page.keyboard.type('صيغة الماء ')
+
+    // Inline chemistry: the drawer previews the formula live, the chip shows it rendered.
+    await body.getByRole('button', { name: 'inlineBlocks dropdown' }).click()
+    await page
+      .locator('.toolbar-popup__dropdown-items span.text', { hasText: /^صيغة كيميائية$/ })
+      .click()
+    const drawer = page.locator('.drawer__content').last()
+    await drawer.locator('.mk-formula-source input').fill('H2O')
+    await expect(drawer.locator('.mk-formula-preview .katex')).toBeVisible()
+    await drawer.getByRole('button', { name: /^حفظ/ }).click()
+    await expect(drawer).toBeHidden()
+    await expect(body.locator('.mk-formula-chip .katex')).toBeVisible()
+
+    // An equation on its own line: math by default, switched to chemistry, errors in Arabic.
+    await editable.click()
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await body.getByRole('button', { name: 'blocks dropdown', exact: true }).click()
+    await page.locator('.toolbar-popup__dropdown-items span.text', { hasText: /^معادلة$/ }).click()
+    const equation = body.locator('.mk-equation')
+    await expect(equation.locator('.mk-equation__label')).toHaveText('معادلة رياضية')
+    const source = equation.locator('.mk-formula-source textarea')
+    await source.fill('\\frac{1}{')
+    await expect(equation.locator('.mk-formula-preview__error')).toContainText('تعذّرت قراءة الصيغة')
+    await source.fill('\\frac{a}{b} = c')
+    await expect(equation.locator('.mk-formula-preview .katex-display')).toBeVisible()
+    await equation.getByText('كيميائية (mhchem)').click()
+    await expect(equation.locator('.mk-equation__label')).toHaveText('معادلة كيميائية')
+    await source.fill('CH4 + 2O2 -> CO2 + 2H2O')
+    await expect(equation.locator('.mk-formula-preview .katex-display')).toBeVisible()
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {

@@ -20,6 +20,7 @@ import { CitationBlock } from './citation/block'
 import { FigureBlock } from './figure/block'
 import { FootnoteBlock } from './footnote/block'
 import { safeLinkFeature } from './linkFeature'
+import { ChemBlock, EquationBlock, MathBlock } from './math/block'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
 import { TableBlock } from './table/block'
 
@@ -32,7 +33,9 @@ import { TableBlock } from './table/block'
  * the site's. Citations are author–date inline blocks pointing at References
  * (src/lexical/citations.ts); footnotes (content notes) are inline blocks numbered by position
  * (src/lexical/footnotes.ts); figures and tables are numbered blocks (src/lexical/figures.ts,
- * src/lexical/tables.ts). Math arrives as its own node in a later phase-2 task. Pastes from Word/Google Docs are cleaned first (`PasteCleanupFeature`).
+ * src/lexical/tables.ts); formulas are LaTeX (math) or mhchem (chemistry) sources rendered by
+ * KaTeX, inline or as an equation on its own line (src/lexical/math.ts). Pastes from
+ * Word/Google Docs are cleaned first (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
 export const richTextEditor = lexicalEditor({
@@ -52,8 +55,8 @@ export const richTextEditor = lexicalEditor({
     safeLinkFeature(),
     // Sources are cited author–date (citations); footnotes are content notes only.
     BlocksFeature({
-      blocks: [FigureBlock, TableBlock],
-      inlineBlocks: [CitationBlock, FootnoteBlock],
+      blocks: [FigureBlock, TableBlock, EquationBlock],
+      inlineBlocks: [CitationBlock, FootnoteBlock, MathBlock, ChemBlock],
     }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),

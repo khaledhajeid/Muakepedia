@@ -10,6 +10,9 @@ import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e0
 import { PasteCleanupClientFeature as PasteCleanupClientFeature_a9dafac555d1b40710bbb6adcb85fa9b } from '../../../lexical/pasteCleanupFeature/feature.client'
 import { BlocksFeatureClient as BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CitationChip as CitationChip_37bd63fb2399ced0061b5381a2f95bde } from '../../../lexical/citation/Chip'
+import { FormulaField as FormulaField_a448858a757031146c3c975e141072f4 } from '../../../lexical/math/Preview'
+import { MathChip as MathChip_c0cc3535bc652076d2e4cf2ec527251f } from '../../../lexical/math/Chip'
+import { ChemChip as ChemChip_c0cc3535bc652076d2e4cf2ec527251f } from '../../../lexical/math/Chip'
 import { LinkFeatureClient as LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SuperscriptFeatureClient as SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SubscriptFeatureClient as SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -19,6 +22,7 @@ import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997e
 import { FigurePreview as FigurePreview_034ec3baa58be737998fee0d41f40090 } from '../../../lexical/figure/Preview'
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TablePreview as TablePreview_07c6b6c5271abc164be969edf0a1c68f } from '../../../lexical/table/Preview'
+import { EquationPreview as EquationPreview_0b0f17f0021fe49192d62f9c5135249c } from '../../../lexical/math/Equation'
 import { FootnoteChip as FootnoteChip_c81841e3b79ca6194ac86cd1942fc649 } from '../../../lexical/footnote/Chip'
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { IndentFeatureClient as IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -49,6 +53,9 @@ export const importMap = {
   "/lexical/pasteCleanupFeature/feature.client#PasteCleanupClientFeature": PasteCleanupClientFeature_a9dafac555d1b40710bbb6adcb85fa9b,
   "@payloadcms/richtext-lexical/client#BlocksFeatureClient": BlocksFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/lexical/citation/Chip#CitationChip": CitationChip_37bd63fb2399ced0061b5381a2f95bde,
+  "/lexical/math/Preview#FormulaField": FormulaField_a448858a757031146c3c975e141072f4,
+  "/lexical/math/Chip#MathChip": MathChip_c0cc3535bc652076d2e4cf2ec527251f,
+  "/lexical/math/Chip#ChemChip": ChemChip_c0cc3535bc652076d2e4cf2ec527251f,
   "@payloadcms/richtext-lexical/client#LinkFeatureClient": LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#SuperscriptFeatureClient": SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#SubscriptFeatureClient": SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
@@ -58,6 +65,7 @@ export const importMap = {
   "/lexical/figure/Preview#FigurePreview": FigurePreview_034ec3baa58be737998fee0d41f40090,
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/lexical/table/Preview#TablePreview": TablePreview_07c6b6c5271abc164be969edf0a1c68f,
+  "/lexical/math/Equation#EquationPreview": EquationPreview_0b0f17f0021fe49192d62f9c5135249c,
   "/lexical/footnote/Chip#FootnoteChip": FootnoteChip_c81841e3b79ca6194ac86cd1942fc649,
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#IndentFeatureClient": IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,

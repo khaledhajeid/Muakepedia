@@ -343,3 +343,91 @@ html[dir='rtl'] .template-default {
 .mk-table__fields {
   padding: 0.75rem;
 }
+
+/*
+ * Math and chemistry (P2-06, src/lexical/math): sources are LaTeX/mhchem code, typed and read
+ * left-to-right; formulas render left-to-right inside the Arabic text.
+ */
+.mk-formula-source input,
+.mk-formula-source textarea {
+  direction: ltr;
+  text-align: left;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+}
+
+.mk-formula {
+  unicode-bidi: isolate;
+}
+
+.mk-formula--display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.mk-formula-preview {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.mk-formula-preview__label {
+  font-size: 0.8125rem;
+  color: var(--theme-elevation-650);
+}
+
+.mk-formula-preview__body {
+  min-block-size: 2.75rem;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s, 3px);
+  background: var(--theme-elevation-50);
+  font-size: 1.125rem;
+}
+
+.mk-formula-preview__body > .mk-formula--display {
+  flex: 1;
+}
+
+.mk-formula-preview__muted {
+  font-size: 0.875rem;
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-formula-preview__error {
+  font-size: 0.875rem;
+  color: var(--theme-error-750, var(--theme-error-500));
+}
+
+.mk-formula-chip {
+  display: inline-block;
+  max-inline-size: 26rem;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.mk-formula-chip--muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-formula-chip--error {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875em;
+  color: var(--theme-error-750, var(--theme-error-500));
+  text-decoration: underline wavy;
+  text-underline-offset: 0.2em;
+  unicode-bidi: isolate;
+}
+
+.mk-equation__label {
+  font-weight: 700;
+}
+
+.mk-equation__fields {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}

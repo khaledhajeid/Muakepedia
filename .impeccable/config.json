@@ -26,6 +26,12 @@
         "value": "symbol'\\''><span style='\\''mso-list:ignore'\\''>·<span style='\\''font:7.0pt \"times new roman\"'\\''>&nbsp",
         "createdAt": "2026-12-05T16:02:25.158Z",
         "reason": "Claude: test fixture reproducing Word/Google Docs clipboard HTML, not UI styling"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "sf mono",
+        "createdAt": "2026-12-05T22:44:58.362Z",
+        "reason": "Claude: admin-only monospace stack for LaTeX/mhchem source fields (code input), not site typography"
       }
     ]
   }

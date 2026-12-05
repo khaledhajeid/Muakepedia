@@ -1810,6 +1810,32 @@ export interface CitationBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MathBlock".
+ */
+export interface MathBlock {
+  /**
+   * بصيغة LaTeX دون علامات $، مثل: E = mc^2 أو \frac{a}{b}. للنص العربي: \text{السرعة}.
+   */
+  tex: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'math';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ChemBlock".
+ */
+export interface ChemBlock {
+  /**
+   * اكتب الصيغة كما هي، والأرقام تصبح سفلية تلقائيًا: H2O، أو SO4^2-، أو معادلة: 2H2 + O2 -> 2H2O.
+   */
+  formula: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'chem';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "FigureBlock".
  */
 export interface FigureBlock {
@@ -1888,6 +1914,20 @@ export interface TableBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'table';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "EquationBlock".
+ */
+export interface EquationBlock {
+  notation: 'math' | 'chem';
+  /**
+   * تُعرض في سطر مستقل وسط الصفحة. الرياضية بصيغة LaTeX دون علامات $؛ والكيميائية كما تُكتب، مثل: CH4 + 2O2 -> CO2 + 2H2O.
+   */
+  tex: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'equation';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
