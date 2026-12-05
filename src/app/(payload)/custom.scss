@@ -227,3 +227,25 @@ html[dir='rtl'] .template-default {
   text-overflow: ellipsis;
   color: var(--theme-elevation-650);
 }
+
+/* Citation chip (P2-03): the in-text citation as readers see it. */
+.mk-citation {
+  display: inline-block;
+  max-inline-size: 26rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--theme-success-750, var(--theme-text));
+  unicode-bidi: isolate;
+}
+
+.mk-citation[data-state='empty'],
+.mk-citation[data-state='loading'],
+.mk-citation[data-state='missing'] {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-citation[data-state='missing'] {
+  color: var(--theme-error-650, var(--theme-elevation-650));
+}

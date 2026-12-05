@@ -16,6 +16,7 @@ import {
 } from '@payloadcms/richtext-lexical'
 
 import { ar } from '../i18n/ar'
+import { CitationBlock } from './citation/block'
 import { FootnoteBlock } from './footnote/block'
 import { safeLinkFeature } from './linkFeature'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
@@ -26,8 +27,9 @@ import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
  * Kept deliberately small for an encyclopedia: section headings h2–h4 (the title is the page's
  * h1), bold, italic, sub/superscript (formulas, units), lists, quotations and links (external,
  * or internal to an article). No alignment, colours, underline or strikethrough: typography is
- * the site's. Footnotes (content notes) are inline blocks numbered by position (src/lexical/footnotes.ts).
- * Figures, tables, citations and math arrive as their own nodes in later
+ * the site's. Citations are author–date inline blocks pointing at References
+ * (src/lexical/citations.ts); footnotes (content notes) are inline blocks numbered by position
+ * (src/lexical/footnotes.ts). Figures, tables and math arrive as their own nodes in later
  * phase-2 tasks. Pastes from Word/Google Docs are cleaned first (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
@@ -46,8 +48,8 @@ export const richTextEditor = lexicalEditor({
     IndentFeature({ disabledNodes: ['paragraph', 'heading', 'quote'], disableTabNode: true }),
     BlockquoteFeature(),
     safeLinkFeature(),
-    // Footnotes: content notes only; sources are cited author–date (P2-03).
-    BlocksFeature({ inlineBlocks: [FootnoteBlock] }),
+    // Sources are cited author–date (citations); footnotes are content notes only.
+    BlocksFeature({ inlineBlocks: [CitationBlock, FootnoteBlock] }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),
     InlineToolbarFeature(),

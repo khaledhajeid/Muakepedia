@@ -174,6 +174,43 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test('citations show the author–date form worked out from the reference', async () => {
+    const title = `كتاب للاستشهاد ${Date.now()}`
+    const created = await page.request.post('/api/references', {
+      data: {
+        type: 'book',
+        title,
+        year: 1984,
+        contributors: [{ role: 'author', kind: 'person', family: 'الجابري' }],
+      },
+    })
+    expect(created.ok()).toBe(true)
+    const reference = (await created.json()).doc as { id: number }
+
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]').first()
+    await editable.click()
+    await page.keyboard.type('يرى الباحث')
+
+    await body.getByRole('button', { name: 'inlineBlocks dropdown' }).click()
+    await page.locator('.toolbar-popup__dropdown-items span.text', { hasText: 'استشهاد' }).click()
+    const drawer = page.locator('.drawer__content').last()
+    await drawer.locator('.rs__control').first().click()
+    await page.keyboard.type('للاستشهاد')
+    await page.locator('.rs__option', { hasText: title }).click()
+    await drawer.locator('input[name$="locator"]').fill('25-27')
+    await drawer.getByRole('button', { name: /^حفظ/ }).click()
+    await expect(drawer).toBeHidden()
+
+    await expect(body.locator('.mk-citation')).toHaveText('(الجابري، 1984، ص 25–27)')
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+    expect((await page.request.delete(`/api/references/${reference.id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {

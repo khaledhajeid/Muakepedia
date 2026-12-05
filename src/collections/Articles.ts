@@ -17,6 +17,7 @@ import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { ar } from '@/i18n/ar'
+import { citedReferenceIds } from '@/lexical/citations'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
@@ -407,6 +408,23 @@ const liveSlug = async (req: PayloadRequest, id: number) => {
   return row as Pick<Article, 'slug' | 'publishedAt'>
 }
 
+/**
+ * Every reference the body cites is in the article's references (APA 7: everything cited is
+ * listed), so the bibliography is complete and a cited reference can't be deleted
+ * (`keepCited` on References). Editors may still list works the body doesn't cite.
+ */
+const addCitedReferences: CollectionBeforeChangeHook<Article> = ({ data, originalDoc }) => {
+  if (data.body === undefined) return data
+  const cited = citedReferenceIds(data.body)
+  if (!cited.length) return data
+  const listed = (data.references ?? originalDoc?.references ?? []).map((r) =>
+    typeof r === 'object' && r !== null ? r.id : r,
+  )
+  const have = new Set(listed.map(String))
+  const missing = cited.filter((id) => !have.has(String(id))).map(Number)
+  return missing.length ? { ...data, references: [...listed, ...missing] } : data
+}
+
 const rememberPublicSlug: CollectionBeforeChangeHook<Article> = async ({
   operation,
   originalDoc,
@@ -506,7 +524,7 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
-    beforeChange: [enforceArticle, rememberPublicSlug],
+    beforeChange: [enforceArticle, addCitedReferences, rememberPublicSlug],
     afterChange: [mirrorLatestNode, syncRedirects],
   },
   fields: [

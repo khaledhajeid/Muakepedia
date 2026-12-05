@@ -1,4 +1,5 @@
 import {
+  BlocksFeature,
   BoldFeature,
   InlineToolbarFeature,
   ItalicFeature,
@@ -10,6 +11,7 @@ import {
 import type { Block } from 'payload'
 
 import { ar } from '../../i18n/ar'
+import { CitationBlock } from '../citation/block'
 import { FOOTNOTE_BLOCK, FOOTNOTE_MAX_CHARS, plainText } from '../footnotes'
 import { safeLinkFeature } from '../linkFeature'
 import { PasteCleanupFeature } from '../pasteCleanupFeature/feature.server'
@@ -32,7 +34,8 @@ export const FootnoteBlock: Block = {
       type: 'richText',
       required: true,
       admin: { description: t.noteHint },
-      // A note is short running text: no headings, lists, quotations or nested notes.
+      // A note is short running text: no headings, lists, quotations or nested notes; it may
+      // cite a source.
       editor: lexicalEditor({
         features: () => [
           ParagraphFeature(),
@@ -41,6 +44,7 @@ export const FootnoteBlock: Block = {
           SubscriptFeature(),
           SuperscriptFeature(),
           safeLinkFeature(),
+          BlocksFeature({ inlineBlocks: [CitationBlock] }),
           PasteCleanupFeature(),
           InlineToolbarFeature(),
         ],
