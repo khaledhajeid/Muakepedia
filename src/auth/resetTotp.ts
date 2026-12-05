@@ -2,6 +2,7 @@ import { NotFound, type Endpoint } from 'payload'
 import { totpAccess } from 'payload-totp'
 
 import { isSuperAdmin } from '@/access/roles'
+import { recordAudit } from '@/audit/AuditLog'
 
 /**
  * POST /api/users/:id/reset-totp — a Super Admin, in a 2FA-verified session, clears
@@ -24,12 +25,18 @@ export const resetTotpEndpoint: Endpoint = {
     }
 
     try {
-      await req.payload.update({
+      const account = await req.payload.update({
         collection: 'users',
         id,
         data: { totpSecret: null, sessions: [] },
         overrideAccess: true,
         req,
+      })
+      await recordAudit(req, {
+        action: 'totpReset',
+        entity: 'users',
+        docId: account.id,
+        docTitle: account.email,
       })
     } catch (err) {
       if (err instanceof NotFound) {

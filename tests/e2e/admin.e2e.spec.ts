@@ -230,6 +230,21 @@ test.describe('Admin Panel', () => {
       })
       await resend.click()
       await expect(editorPage.getByText('أُرسلت الدعوة من جديد.')).toBeVisible()
+      // The audit log is Super Admin's alone: editors don't even see it in the menu.
+      await expect(editorPage.locator('a[href$="/collections/audit-log"]')).toHaveCount(0)
+
+      // Super Admin sees both invites in the log, and can open the account from an entry.
+      await page.goto('/admin/collections/audit-log')
+      const rows = page.locator('.table tbody tr').filter({ hasText: invitee })
+      await expect(rows.filter({ hasText: 'إرسال دعوة' })).toHaveCount(2)
+      await expect(rows.filter({ hasText: 'إنشاء' })).toHaveCount(1)
+      await page.screenshot({ path: testInfo.outputPath('audit-list.png'), fullPage: true })
+      await rows.filter({ hasText: 'إنشاء' }).locator('a').first().click()
+      const open = page.getByRole('link', { name: 'فتح العنصر' })
+      await expect(open).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('audit-entry.png'), fullPage: true })
+      await open.click()
+      await expect(page).toHaveURL(new RegExp(`/collections/users/${docs[0]!.id}$`))
     } finally {
       await context.close()
       await payload.delete({
