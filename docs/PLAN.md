@@ -23,6 +23,7 @@
 | URL slugs                                                | **Arabic slugs** (e.g. `/مقالة/التضاد-البيوكيميائي`); stable ID route `/a/MAA-000123` redirects to canonical slug                                                                                              |
 | Editor publishing                                        | Editors publish directly **within their permitted subtree** — no second approval, **but** never their own article and only once the level's minimum review is recorded (Doc 2 §3.1, §6.2)                      |
 | Concepts/Terms (MAC/MAT), Dossiers (MAD), Research Units | **Lean Concepts/Terms and Dossiers are MVP** (Doc 2 §15.3 requires a working term base and one documented pilot dossier at launch; reverses P0-00 on 2026-12-05). Research Units + AxisValues stay post-launch |
+| Content licence                                          | **CC BY-SA 4.0** on every article, term and dossier page (Doc 2 §8.5; decided 2026-12-05)                                                                                                                      |
 | UI language                                              | **Arabic only at launch** (codebase kept i18n-ready, no English UI shipped)                                                                                                                                    |
 | Frontend design                                          | **impeccable** skill, starting with `impeccable init`                                                                                                                                                          |
 | Commits                                                  | **No AI/Claude signature or co-author lines** in commits or PRs                                                                                                                                                |
@@ -213,4 +214,4 @@ Knowledge Engineer capability adds minor tree decisions + proposal queue. **Term
 6. Launch (content import, domain, prod cutover, editor guide)
 7. Post-launch (research units, terminology export, media & education layer, axes, graph view, DOIs, English UI)
 
-**Dates (Doc 1 §13.3):** launch target **2027-01-01**; Phase 2 of the encyclopedia Jan–Mar 2027; Phase 3 Apr–Jun 2027. Phases 2–6 above don't fit before 2027-01-01, so the launch scope needs an owner decision (see TASKS P6-07).
+**Dates (Doc 1 §13.3):** launch target **2027-01-01**; Phase 2 of the encyclopedia Jan–Mar 2027; Phase 3 Apr–Jun 2027. Owner decision (2026-12-05): keep the date for now and postpone if it becomes clear near the date that the launch scope won't be ready.
