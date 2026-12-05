@@ -13,6 +13,7 @@ import { CitationChip as CitationChip_37bd63fb2399ced0061b5381a2f95bde } from '.
 import { FormulaField as FormulaField_a448858a757031146c3c975e141072f4 } from '../../../lexical/math/Preview'
 import { MathChip as MathChip_c0cc3535bc652076d2e4cf2ec527251f } from '../../../lexical/math/Chip'
 import { ChemChip as ChemChip_c0cc3535bc652076d2e4cf2ec527251f } from '../../../lexical/math/Chip'
+import { AuthorityChip as AuthorityChip_376021183d49359b90de8650b6bd8e3a } from '../../../lexical/authority/Chip'
 import { LinkFeatureClient as LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SuperscriptFeatureClient as SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SubscriptFeatureClient as SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -20,14 +21,17 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { ParagraphFeatureClient as ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { FigurePreview as FigurePreview_034ec3baa58be737998fee0d41f40090 } from '../../../lexical/figure/Preview'
+import { GalleryPreview as GalleryPreview_fd13fc3285e6630561acebc42c50fe0e } from '../../../lexical/gallery/Preview'
 import { TableFeatureClient as TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { TablePreview as TablePreview_07c6b6c5271abc164be969edf0a1c68f } from '../../../lexical/table/Preview'
 import { EquationPreview as EquationPreview_0b0f17f0021fe49192d62f9c5135249c } from '../../../lexical/math/Equation'
+import { OrderedListFeatureClient as OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { UnorderedListFeatureClient as UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { CalloutPreview as CalloutPreview_b74d7918067da533f75ab330a5886b43 } from '../../../lexical/callout/Preview'
+import { VideoPreview as VideoPreview_ab4f5198c71456b30ddece32d9c5ffed } from '../../../lexical/video/Preview'
 import { FootnoteChip as FootnoteChip_c81841e3b79ca6194ac86cd1942fc649 } from '../../../lexical/footnote/Chip'
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { IndentFeatureClient as IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { OrderedListFeatureClient as OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
-import { UnorderedListFeatureClient as UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { AuditDocLink as AuditDocLink_9ec4488377a39d31961405d0c8adf63e } from '../../../components/admin/AuditDocLink'
 import { Icon as Icon_dfe4008080d895d460898c3a6155e9ba } from '../../../components/admin/Icon'
@@ -56,6 +60,7 @@ export const importMap = {
   "/lexical/math/Preview#FormulaField": FormulaField_a448858a757031146c3c975e141072f4,
   "/lexical/math/Chip#MathChip": MathChip_c0cc3535bc652076d2e4cf2ec527251f,
   "/lexical/math/Chip#ChemChip": ChemChip_c0cc3535bc652076d2e4cf2ec527251f,
+  "/lexical/authority/Chip#AuthorityChip": AuthorityChip_376021183d49359b90de8650b6bd8e3a,
   "@payloadcms/richtext-lexical/client#LinkFeatureClient": LinkFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#SuperscriptFeatureClient": SuperscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#SubscriptFeatureClient": SubscriptFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
@@ -63,14 +68,17 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ParagraphFeatureClient": ParagraphFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/lexical/figure/Preview#FigurePreview": FigurePreview_034ec3baa58be737998fee0d41f40090,
+  "/lexical/gallery/Preview#GalleryPreview": GalleryPreview_fd13fc3285e6630561acebc42c50fe0e,
   "@payloadcms/richtext-lexical/client#TableFeatureClient": TableFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/lexical/table/Preview#TablePreview": TablePreview_07c6b6c5271abc164be969edf0a1c68f,
   "/lexical/math/Equation#EquationPreview": EquationPreview_0b0f17f0021fe49192d62f9c5135249c,
+  "@payloadcms/richtext-lexical/client#OrderedListFeatureClient": OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "@payloadcms/richtext-lexical/client#UnorderedListFeatureClient": UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/lexical/callout/Preview#CalloutPreview": CalloutPreview_b74d7918067da533f75ab330a5886b43,
+  "/lexical/video/Preview#VideoPreview": VideoPreview_ab4f5198c71456b30ddece32d9c5ffed,
   "/lexical/footnote/Chip#FootnoteChip": FootnoteChip_c81841e3b79ca6194ac86cd1942fc649,
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#IndentFeatureClient": IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#OrderedListFeatureClient": OrderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
-  "@payloadcms/richtext-lexical/client#UnorderedListFeatureClient": UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#HeadingFeatureClient": HeadingFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/AuditDocLink#AuditDocLink": AuditDocLink_9ec4488377a39d31961405d0c8adf63e,
   "/components/admin/Icon#Icon": Icon_dfe4008080d895d460898c3a6155e9ba,

@@ -431,3 +431,220 @@ html[dir='rtl'] .template-default {
   gap: 0.75rem;
   padding: 0.75rem;
 }
+
+/* Identifiers and addresses typed left-to-right (a video's address, P2-07). */
+.mk-ltr-source input {
+  direction: ltr;
+  text-align: left;
+}
+
+/* Authority identifier in the body (P2-07): "MeSH: D009369", linked to its record. */
+.mk-authority {
+  display: inline-block;
+  color: var(--theme-success-750, var(--theme-text));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  unicode-bidi: isolate;
+}
+
+.mk-authority--muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+  text-decoration: none;
+}
+
+.mk-authority--error {
+  color: var(--theme-error-750, var(--theme-error-500));
+  text-decoration: underline wavy;
+}
+
+/*
+ * Callout (P2-07): a whole-box tint and border by kind, its kind named first in the header.
+ * Note is neutral, definition in the brand maroon, example in green, warning in amber.
+ */
+.mk-callout {
+  --mk-callout-tint: var(--theme-elevation-50);
+  --mk-callout-line: var(--theme-elevation-200);
+  --mk-callout-ink: var(--theme-text);
+}
+
+.mk-callout--definition {
+  --mk-callout-tint: color-mix(in oklch, var(--mk-brand) 6%, var(--theme-bg));
+  --mk-callout-line: color-mix(in oklch, var(--mk-brand) 30%, var(--theme-bg));
+  --mk-callout-ink: var(--mk-brand);
+}
+
+html[data-theme='dark'] .mk-callout--definition {
+  --mk-callout-tint: color-mix(in oklch, var(--mk-brand-light) 22%, var(--theme-bg));
+  --mk-callout-line: color-mix(in oklch, var(--mk-brand-light) 60%, var(--theme-bg));
+  --mk-callout-ink: var(--mk-brand-border);
+}
+
+.mk-callout--example {
+  --mk-callout-tint: color-mix(in oklch, oklch(0.62 0.12 160) 8%, var(--theme-bg));
+  --mk-callout-line: color-mix(in oklch, oklch(0.62 0.12 160) 35%, var(--theme-bg));
+  --mk-callout-ink: color-mix(in oklch, oklch(0.55 0.12 160) 65%, var(--theme-text));
+}
+
+.mk-callout--warning {
+  --mk-callout-tint: color-mix(in oklch, var(--theme-warning-500) 10%, var(--theme-bg));
+  --mk-callout-line: color-mix(in oklch, var(--theme-warning-500) 45%, var(--theme-bg));
+  --mk-callout-ink: color-mix(in oklch, var(--theme-warning-500) 55%, var(--theme-text));
+}
+
+.mk-callout > .collapsible,
+.mk-callout .collapsible__toggle-wrap {
+  background: var(--mk-callout-tint);
+}
+
+.mk-callout > .collapsible {
+  border-color: var(--mk-callout-line);
+}
+
+.mk-callout__label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.mk-callout__kind {
+  flex: none;
+  font-weight: 700;
+  color: var(--mk-callout-ink);
+}
+
+.mk-callout__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mk-callout__fields {
+  padding: 0.75rem;
+}
+
+/* Video (P2-07): the player at 16:9, title and credit, then its fields. */
+.mk-video__label,
+.mk-gallery__label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.mk-video__kind,
+.mk-gallery__kind {
+  font-weight: 700;
+}
+
+.mk-video__provider,
+.mk-gallery__count {
+  color: var(--theme-elevation-650);
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mk-video__body {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.75rem;
+}
+
+.mk-video__frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-inline-size: 36rem;
+  overflow: hidden;
+  border-radius: var(--style-radius-s, 3px);
+  background: var(--theme-elevation-50);
+}
+
+.mk-video__frame iframe {
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+
+.mk-video__caption {
+  display: grid;
+  gap: 0.2rem;
+  line-height: 1.6;
+}
+
+.mk-video__credit,
+.mk-gallery__credit {
+  font-size: 0.85em;
+  color: var(--theme-elevation-650);
+}
+
+.mk-video__empty,
+.mk-video__muted,
+.mk-gallery__muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+}
+
+.mk-video__error {
+  max-inline-size: 28rem;
+  padding: 1rem;
+  text-align: center;
+  color: var(--theme-error-750, var(--theme-error-500));
+}
+
+.mk-video__fields,
+.mk-gallery__fields {
+  padding: 0.75rem;
+  border-block-start: 1px solid var(--theme-elevation-100);
+}
+
+/* Gallery (P2-07): thumbnails in order, each with its credit and license. */
+.mk-gallery__body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+}
+
+.mk-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-gallery__item {
+  display: grid;
+  gap: 0.3rem;
+  align-content: start;
+}
+
+.mk-gallery__frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--style-radius-s, 3px);
+  background: var(--theme-elevation-50);
+}
+
+.mk-gallery__frame img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.mk-gallery__muted {
+  margin: 0;
+  font-size: 0.85em;
+}
+
+.mk-gallery__pending {
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--theme-warning-750, var(--theme-text));
+}

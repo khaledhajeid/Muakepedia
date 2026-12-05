@@ -1814,7 +1814,7 @@ export interface CitationBlock {
  */
 export interface MathBlock {
   /**
-   * بصيغة LaTeX دون علامات $، مثل: E = mc^2 أو \frac{a}{b}. للنص العربي: \text{السرعة}.
+   * بصيغة LaTeX دون علامات $، مثل: ⁦E = mc^2⁩ أو ⁦\frac{a}{b}⁩. للنص العربي: ⁦\text{السرعة}⁩.
    */
   tex: string;
   id?: string | null;
@@ -1827,12 +1827,26 @@ export interface MathBlock {
  */
 export interface ChemBlock {
   /**
-   * اكتب الصيغة كما هي، والأرقام تصبح سفلية تلقائيًا: H2O، أو SO4^2-، أو معادلة: 2H2 + O2 -> 2H2O.
+   * اكتب الصيغة كما هي، والأرقام تصبح سفلية تلقائيًا: ⁦H2O⁩، أو ⁦SO4^2-⁩، أو معادلة: ⁦2H2 + O2 -> 2H2O⁩.
    */
   formula: string;
   id?: string | null;
   blockName?: string | null;
   blockType: 'chem';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "AuthorityBlock".
+ */
+export interface AuthorityBlock {
+  authority: 'mesh' | 'wikidata' | 'chebi' | 'pubchem' | 'ncbiTaxon' | 'gbif' | 'lcsh';
+  /**
+   * كما يظهر في سجل المصطلح، مثل: ⁦D009369⁩ في MeSH، أو ⁦Q11173⁩ في Wikidata، أو ⁦15377⁩ في ChEBI.
+   */
+  identifier: string;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'authority';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1865,6 +1879,37 @@ export interface FigureBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'figure';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GalleryBlock".
+ */
+export interface GalleryBlock {
+  /**
+   * من 2 إلى 12 صورة من مكتبة الوسائط، بالترتيب الذي تظهر به. النسبة والترخيص يأتيان من سجل كل صورة.
+   */
+  images: (number | Media)[];
+  /**
+   * يظهر تحت المعرض كله. يمكن أن يستشهد بمصدر.
+   */
+  caption?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'gallery';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1922,12 +1967,83 @@ export interface TableBlock {
 export interface EquationBlock {
   notation: 'math' | 'chem';
   /**
-   * تُعرض في سطر مستقل وسط الصفحة. الرياضية بصيغة LaTeX دون علامات $؛ والكيميائية كما تُكتب، مثل: CH4 + 2O2 -> CO2 + 2H2O.
+   * تُعرض في سطر مستقل وسط الصفحة. الرياضية بصيغة LaTeX دون علامات $؛ والكيميائية كما تُكتب، مثل: ⁦CH4 + 2O2 -> CO2 + 2H2O⁩.
    */
   tex: string;
   id?: string | null;
   blockName?: string | null;
   blockType: 'equation';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CalloutBlock".
+ */
+export interface CalloutBlock {
+  kind: 'note' | 'definition' | 'example' | 'warning';
+  /**
+   * يظهر بعد نوع الإطار، مثل: «تعريف: الانقسام المتساوي». اتركه فارغًا إن لم يلزم.
+   */
+  title?: string | null;
+  /**
+   * فقرة أو فقرتان أو قائمة تُعرض في إطار مستقل عن النص. يمكن أن تستشهد بمصدر وأن تحوي صيغًا.
+   */
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'callout';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "VideoBlock".
+ */
+export interface VideoBlock {
+  /**
+   * الصق رابط الفيديو كما يظهر في المتصفح، من YouTube أو Vimeo أو Cloudflare Stream أو Bunny Stream.
+   */
+  url: string;
+  /**
+   * يظهر تحت الفيديو، ويقرؤه قارئ الشاشة اسمًا للمشغّل.
+   */
+  title: string;
+  /**
+   * صاحب الفيديو أو الجهة الناشرة، مثل: «وكالة ناسا».
+   */
+  credit: string;
+  /**
+   * شرح قصير تحت العنوان. يمكن أن يستشهد بمصدر.
+   */
+  caption?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'video';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

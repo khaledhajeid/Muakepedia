@@ -329,6 +329,61 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
+  test('callouts, videos and authority identifiers preview as they are filled in', async () => {
+    await page.goto('/admin/collections/articles/create')
+    const body = page.locator('.field-type.rich-text-lexical').first()
+    const editable = body.locator('[contenteditable="true"]').first()
+    await editable.click()
+    await page.keyboard.type('السرطان ')
+
+    // Authority identifier: the chip reads "MeSH: D009369" and links to the record.
+    await body.getByRole('button', { name: 'inlineBlocks dropdown' }).click()
+    await page
+      .locator('.toolbar-popup__dropdown-items span.text', { hasText: /^معرّف مرجعي$/ })
+      .click()
+    const drawer = page.locator('.drawer__content').last()
+    await drawer.locator('.mk-formula-source input').fill('d009369')
+    await drawer.getByRole('button', { name: /^حفظ/ }).click()
+    await expect(drawer).toBeHidden()
+    const chip = body.locator('a.mk-authority')
+    await expect(chip).toHaveText('MeSH: D009369')
+    await expect(chip).toHaveAttribute('href', 'https://meshb.nlm.nih.gov/record/ui?ui=D009369')
+
+    // Callout: its kind names the box and tints it.
+    const newBlock = async (name: string) => {
+      await editable.click()
+      await page.keyboard.press('End')
+      await page.keyboard.press('Enter')
+      await body.getByRole('button', { name: 'blocks dropdown', exact: true }).click()
+      await page
+        .locator('.toolbar-popup__dropdown-items span.text', { hasText: new RegExp(`^${name}$`) })
+        .click()
+    }
+    await newBlock('إطار')
+    const callout = body.locator('.mk-callout').first()
+    await expect(callout.locator('.mk-callout__kind')).toHaveText('ملاحظة')
+    await callout.getByText('تعريف', { exact: true }).click()
+    await expect(callout.locator('.mk-callout__kind')).toHaveText('تعريف')
+    await expect(callout).toHaveClass(/mk-callout--definition/)
+
+    // Video: an address we don't embed is named as such; a YouTube one plays without cookies.
+    await newBlock('فيديو')
+    const video = body.locator('.mk-video').first()
+    const url = video.locator('.mk-ltr-source input')
+    await url.fill('https://example.com/watch?v=dQw4w9WgXcQ')
+    await expect(video.locator('.mk-video__error')).toBeVisible()
+    await url.fill('https://youtu.be/dQw4w9WgXcQ?t=30')
+    await expect(video.locator('iframe')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=30',
+    )
+    await expect(video.locator('.mk-video__provider')).toHaveText('YouTube')
+
+    await expect(page).toHaveURL(/\/admin\/collections\/articles\/\d+/, { timeout: 15_000 })
+    const id = page.url().match(/articles\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
+  })
+
   test('reviewers can edit an article in scope but not publish or delete it', async ({
     browser,
   }, testInfo) => {

@@ -16,13 +16,16 @@ import {
 } from '@payloadcms/richtext-lexical'
 
 import { ar } from '../i18n/ar'
-import { CitationBlock } from './citation/block'
+import { CalloutBlock } from './callout/block'
 import { FigureBlock } from './figure/block'
 import { FootnoteBlock } from './footnote/block'
+import { GalleryBlock } from './gallery/block'
 import { safeLinkFeature } from './linkFeature'
-import { ChemBlock, EquationBlock, MathBlock } from './math/block'
+import { EquationBlock } from './math/block'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
+import { textInlineBlocks } from './shortText'
 import { TableBlock } from './table/block'
+import { VideoBlock } from './video/block'
 
 /**
  * The rich-text editor for every rich-text field (articles, About, editorial policy).
@@ -34,8 +37,11 @@ import { TableBlock } from './table/block'
  * (src/lexical/citations.ts); footnotes (content notes) are inline blocks numbered by position
  * (src/lexical/footnotes.ts); figures and tables are numbered blocks (src/lexical/figures.ts,
  * src/lexical/tables.ts); formulas are LaTeX (math) or mhchem (chemistry) sources rendered by
- * KaTeX, inline or as an equation on its own line (src/lexical/math.ts). Pastes from
- * Word/Google Docs are cleaned first (`PasteCleanupFeature`).
+ * KaTeX, inline or as an equation on its own line (src/lexical/math.ts); galleries, callouts
+ * and embedded videos are blocks (src/lexical/galleries.ts, callouts.ts, video.ts), and a
+ * term's identifier in an authority file (MeSH, Wikidata, …) is an inline link
+ * (src/lexical/authorities.ts). Pastes from Word/Google Docs are cleaned first
+ * (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
 export const richTextEditor = lexicalEditor({
@@ -55,8 +61,8 @@ export const richTextEditor = lexicalEditor({
     safeLinkFeature(),
     // Sources are cited author–date (citations); footnotes are content notes only.
     BlocksFeature({
-      blocks: [FigureBlock, TableBlock, EquationBlock],
-      inlineBlocks: [CitationBlock, FootnoteBlock, MathBlock, ChemBlock],
+      blocks: [FigureBlock, GalleryBlock, TableBlock, EquationBlock, CalloutBlock, VideoBlock],
+      inlineBlocks: [textInlineBlocks[0], FootnoteBlock, ...textInlineBlocks.slice(1)],
     }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),
