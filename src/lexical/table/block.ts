@@ -1,22 +1,9 @@
-import {
-  BlocksFeature,
-  BoldFeature,
-  EXPERIMENTAL_TableFeature,
-  InlineToolbarFeature,
-  ItalicFeature,
-  lexicalEditor,
-  ParagraphFeature,
-  SubscriptFeature,
-  SuperscriptFeature,
-} from '@payloadcms/richtext-lexical'
+import { EXPERIMENTAL_TableFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import type { Block } from 'payload'
 
 import { ar } from '../../i18n/ar'
-import { CitationBlock } from '../citation/block'
-import { ChemBlock, MathBlock } from '../math/block'
 import { plainText } from '../footnotes'
-import { safeLinkFeature } from '../linkFeature'
-import { PasteCleanupFeature } from '../pasteCleanupFeature/feature.server'
+import { shortTextEditor, shortTextFeatures } from '../shortText'
 import {
   emptyGrid,
   gridShape,
@@ -28,19 +15,6 @@ import {
 } from '../tables'
 
 const t = ar.editor.table
-
-/** Text a cell or a source line may hold: inline formatting, links and citations. */
-const inlineFeatures = () => [
-  ParagraphFeature(),
-  BoldFeature(),
-  ItalicFeature(),
-  SubscriptFeature(),
-  SuperscriptFeature(),
-  safeLinkFeature(),
-  BlocksFeature({ inlineBlocks: [CitationBlock, MathBlock, ChemBlock] }),
-  PasteCleanupFeature(),
-  InlineToolbarFeature(),
-]
 
 /** A numbered table in the body (src/lexical/tables.ts): title, grid, source line. */
 export const TableBlock: Block = {
@@ -72,7 +46,7 @@ export const TableBlock: Block = {
       defaultValue: emptyGrid(),
       admin: { description: t.gridHint },
       editor: lexicalEditor({
-        features: () => [...inlineFeatures(), EXPERIMENTAL_TableFeature()],
+        features: () => [...shortTextFeatures(), EXPERIMENTAL_TableFeature()],
       }),
       validate: (value: unknown) => {
         const shape = gridShape(value)
@@ -89,7 +63,7 @@ export const TableBlock: Block = {
       label: t.source,
       type: 'richText',
       admin: { description: t.sourceHint },
-      editor: lexicalEditor({ features: inlineFeatures }),
+      editor: shortTextEditor(),
       validate: (value: unknown) =>
         plainText(value).length > TABLE_SOURCE_MAX_CHARS ? t.errors.sourceTooLong : true,
     },

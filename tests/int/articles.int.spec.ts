@@ -738,6 +738,148 @@ describe('Articles', () => {
     })
   })
 
+  describe('callouts, videos, galleries and links (P2-07)', () => {
+    const t = (text: string) => ({
+      type: 'text',
+      text,
+      detail: 0,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      version: 1,
+    })
+    const p = (...children: object[]) => ({
+      type: 'paragraph',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 1,
+      textFormat: 0,
+      textStyle: '',
+      children,
+    })
+    const root = (...children: object[]) => ({
+      root: { type: 'root', direction: 'rtl', format: '', indent: 0, version: 1, children },
+    })
+    let seq = 0
+    const id = () => `p207-${Date.now()}-${++seq}`
+    const block = (blockType: string, fields: Record<string, unknown>) => ({
+      type: 'block',
+      version: 2,
+      format: '',
+      fields: { id: id(), blockType, ...fields },
+    })
+    const inline = (blockType: string, fields: Record<string, unknown>) => ({
+      type: 'inlineBlock',
+      version: 1,
+      fields: { id: id(), blockType, ...fields },
+    })
+    const link = (fields: Record<string, unknown>, text = 'مقالة') => ({
+      type: 'link',
+      direction: 'rtl',
+      format: '',
+      indent: 0,
+      version: 3,
+      fields: { newTab: false, ...fields },
+      children: [t(text)],
+    })
+    const body = (...nodes: object[]) => root(p(t('مقدمة')), ...nodes) as unknown as Article['body']
+    const image = async (status: 'approved' | 'pending') => {
+      const png = await sharp({
+        create: { width: 24, height: 24, channels: 3, background: '#5c1d3a' },
+      })
+        .png()
+        .toBuffer()
+      return payload.create({
+        collection: 'media',
+        data: { alt: `صورة ${tag}`, credit: 'موسوعة مُواكب', license: 'own', status } as Media,
+        file: {
+          data: png,
+          mimetype: 'image/png',
+          name: `p207-${tag}-${++seq}.png`,
+          size: png.length,
+        },
+        overrideAccess: true,
+      })
+    }
+    const callout = (fields: Record<string, unknown> = {}) =>
+      block('callout', { kind: 'definition', body: root(p(t('الخلية وحدة الحياة.'))), ...fields })
+    const video = (fields: Record<string, unknown> = {}) =>
+      block('video', {
+        url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=30',
+        title: 'انقسام الخلية',
+        credit: 'وكالة ناسا',
+        ...fields,
+      })
+
+    it('saves callouts, videos, galleries, authority identifiers and links to articles', async () => {
+      const [a, b] = [await image('approved'), await image('approved')]
+      const target = await article()
+      const created = await article({
+        body: body(
+          callout({
+            title: 'الخلية',
+            body: root(
+              p(t('انظر '), inline('authority', { authority: 'mesh', identifier: 'D002477' })),
+            ),
+          }),
+          callout({ kind: 'warning' }),
+          video({ caption: root(p(t('مشهد مجهري'))) }),
+          video({ url: 'https://vimeo.com/76979871' }),
+          block('gallery', { images: [a.id, b.id], caption: root(p(t('مراحل الانقسام'))) }),
+          p(
+            t('الماء '),
+            inline('authority', { authority: 'chebi', identifier: 'CHEBI:15377' }),
+            t(' و'),
+            link({ linkType: 'internal', doc: { relationTo: 'articles', value: target.id } }),
+          ),
+        ),
+      })
+      expect((await get(created.id)).bodyMedia).toEqual([a.id, b.id])
+
+      // A gallery's images are protected like a figure's.
+      await expect(
+        payload.delete({ collection: 'media', id: b.id, overrideAccess: true }),
+      ).rejects.toThrow()
+    })
+
+    it('refuses to publish a gallery with an image awaiting approval', async () => {
+      const [ok, pending] = [await image('approved'), await image('pending')]
+      const gallery = block('gallery', { images: [ok.id, pending.id] })
+      await expect(article({ body: body(gallery) })).rejects.toThrow()
+      const draft = await article({ body: body(gallery) }, editor, true)
+      expect((await get(draft.id, true)).bodyMedia).toEqual([ok.id, pending.id])
+    })
+
+    it('refuses malformed callouts, videos, galleries and identifiers', async () => {
+      const ok = await image('approved')
+      const refused = (...nodes: object[]) =>
+        expect(article({ body: body(...nodes) })).rejects.toThrow()
+      await refused(callout({ kind: 'tip' }))
+      await refused(callout({ body: root(p(t('  '))) }))
+      await refused(callout({ title: 'ع'.repeat(121) }))
+      await refused(callout({ body: root(p(t('ع'.repeat(1501)))) }))
+      await refused(video({ url: 'https://evil.example/watch?v=dQw4w9WgXcQ' }))
+      await refused(video({ url: 'javascript:alert(1)' }))
+      await refused(video({ title: '' }))
+      await refused(video({ credit: ' ' }))
+      await refused(block('gallery', { images: [ok.id] }))
+      await refused(block('gallery', { images: Array.from({ length: 13 }, () => ok.id) }))
+      await refused(p(inline('authority', { authority: 'mesh', identifier: 'Q42' })))
+      await refused(p(inline('authority', { authority: 'orcid', identifier: '0000' })))
+    })
+
+    it('refuses a link to an article that does not exist', async () => {
+      await expect(
+        article({
+          body: body(
+            p(link({ linkType: 'internal', doc: { relationTo: 'articles', value: 999999999 } })),
+          ),
+        }),
+      ).rejects.toThrow()
+    })
+  })
+
   describe('readers', () => {
     it('see published, unarchived articles only, and never unpublished changes', async () => {
       const draft = await article({}, editor, true)

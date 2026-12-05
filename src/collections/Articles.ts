@@ -18,7 +18,7 @@ import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { ar } from '@/i18n/ar'
 import { citedReferenceIds } from '@/lexical/citations'
-import { figureMediaIds } from '@/lexical/figures'
+import { bodyMediaIds } from '@/lexical/bodyMedia'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
@@ -414,9 +414,9 @@ const liveSlug = async (req: PayloadRequest, id: number) => {
  * - every reference the body cites is in the article's references (APA 7: everything cited is
  *   listed), so the bibliography is complete and a cited reference can't be deleted
  *   (`keepCited` on References). Editors may still list works the body doesn't cite;
- * - `bodyMedia` is exactly the images the body's figures show, so they can't be deleted
- *   (`keepCited` on Media), and an article can't be published while one of them still waits
- *   for an editor's approval: readers could not see it.
+ * - `bodyMedia` is exactly the images the body's figures and galleries show, so they can't be
+ *   deleted (`keepCited` on Media), and an article can't be published while one of them still
+ *   waits for an editor's approval: readers could not see it.
  */
 const deriveBodyUses: CollectionBeforeChangeHook<Article> = async ({ data, originalDoc, req }) => {
   if (data.body === undefined) return data
@@ -432,7 +432,7 @@ const deriveBodyUses: CollectionBeforeChangeHook<Article> = async ({ data, origi
     if (missing.length) out.references = [...listed, ...missing]
   }
 
-  const media = figureMediaIds(data.body).map(Number)
+  const media = bodyMediaIds(data.body).map(Number)
   out.bodyMedia = media
   if (media.length && data._status === 'published') {
     const { totalDocs } = await req.payload.count({
@@ -666,7 +666,7 @@ export const Articles: CollectionConfig = {
               index: true,
               admin: { description: t.referencesHint },
             },
-            // Derived from the body's figures (deriveBodyUses).
+            // Derived from the body's figures and galleries (deriveBodyUses).
             {
               name: 'bodyMedia',
               type: 'relationship',
