@@ -8,6 +8,8 @@ import type {
   CollectionBeforeOperationHook,
   CollectionConfig,
   Field,
+  GlobalAfterChangeHook,
+  GlobalConfig,
   Plugin,
 } from 'payload'
 
@@ -242,8 +244,32 @@ function withAuditHooks(collection: CollectionConfig): CollectionConfig {
   return audited
 }
 
+/** Globals (site pages and settings): every save that changes something, and publishing. */
+function withGlobalAuditHooks(global: GlobalConfig): GlobalConfig {
+  const stored = storedFieldNames(global.fields)
+  const drafts = Boolean(typeof global.versions === 'object' && global.versions?.drafts)
+  const afterChange: GlobalAfterChangeHook = async ({ data, doc, previousDoc, req }) => {
+    const fields = changedFields(previousDoc, doc, stored)
+    const publish = drafts && doc._status === 'published' && data?._status === 'published'
+    if (!publish && fields.length === 0) return doc
+    await recordAudit(req, {
+      action: publish ? 'publish' : 'update',
+      entity: global.slug,
+      docTitle: typeof global.label === 'string' ? global.label : global.slug,
+      fields,
+    })
+    return doc
+  }
+  const hooks = global.hooks ?? {}
+  return {
+    ...global,
+    hooks: { ...hooks, afterChange: [...(hooks.afterChange ?? []), afterChange] },
+  }
+}
+
 export const auditLog = (): Plugin => (config) => ({
   ...config,
+  globals: (config.globals ?? []).map(withGlobalAuditHooks),
   collections: [
     ...(config.collections ?? []).map((c) => (NOT_AUDITED.has(c.slug) ? c : withAuditHooks(c))),
     AuditLog,

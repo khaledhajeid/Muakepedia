@@ -12,14 +12,20 @@ export function AuditDocLink() {
   const {
     config: {
       collections,
+      globals,
       routes: { admin },
     },
   } = useConfig()
 
-  const known = collections.some((c) => c.slug === entity)
-  if (!known || typeof docId !== 'string' || !docId || action === 'delete') return null
-
-  const href = `${admin}/collections/${encodeURIComponent(String(entity))}/${encodeURIComponent(docId)}`
+  if (action === 'delete') return null
+  let href: string
+  if (globals.some((g) => g.slug === entity)) {
+    href = `${admin}/globals/${encodeURIComponent(String(entity))}`
+  } else if (collections.some((c) => c.slug === entity) && typeof docId === 'string' && docId) {
+    href = `${admin}/collections/${encodeURIComponent(String(entity))}/${encodeURIComponent(docId)}`
+  } else {
+    return null
+  }
   return (
     <div className="field-type">
       <Link href={href}>{ar.audit.open}</Link>

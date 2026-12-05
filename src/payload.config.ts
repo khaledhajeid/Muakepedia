@@ -19,10 +19,23 @@ import { ClassificationNodes } from './collections/ClassificationNodes'
 import { NodeChanges } from './collections/NodeChanges'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
+import { TeamMembers } from './collections/TeamMembers'
+import { Documents, DOCUMENT_MIME_TYPES } from './collections/Documents'
+import { SiteSettings } from './globals/SiteSettings'
+import { Home } from './globals/Home'
+import { About } from './globals/About'
+import { EditorialPolicy } from './globals/EditorialPolicy'
 import { ar as strings } from './i18n/ar'
 import { auditLog } from './audit/plugin'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
+
+/** Public R2 address of a stored file. Arabic and spaces stay in the key, percent-encoded here. */
+const r2URL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
+  `${process.env.R2_PUBLIC_URL}/${[...(prefix?.split('/') ?? []), filename]
+    .filter(Boolean)
+    .map(encodeURIComponent)
+    .join('/')}`
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -62,7 +75,11 @@ export default buildConfig({
     NodeChanges,
     TreeReleases,
     Redirects,
+    TeamMembers,
+    Documents,
   ],
+  // Site pages and settings (P1-17): read by the public, changed by the Super Admin.
+  globals: [SiteSettings, Home, About, EditorialPolicy],
   // Background jobs: scheduled publishing of articles (`versions.drafts.schedulePublish`).
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
   jobs: {
@@ -101,15 +118,11 @@ export default buildConfig({
       alwaysInsertFields: true,
       clientUploads: true,
       collections: {
-        media: {
-          prefix: 'media',
+        media: { prefix: 'media', disablePayloadAccessControl: true, generateFileURL: r2URL },
+        documents: {
+          prefix: 'documents',
           disablePayloadAccessControl: true,
-          // Filenames keep their Arabic and spaces in R2; the URL carries them percent-encoded.
-          generateFileURL: ({ filename, prefix }) =>
-            `${process.env.R2_PUBLIC_URL}/${[...(prefix?.split('/') ?? []), filename]
-              .filter(Boolean)
-              .map(encodeURIComponent)
-              .join('/')}`,
+          generateFileURL: r2URL,
         },
       },
       bucket: process.env.R2_BUCKET || '',
@@ -123,10 +136,10 @@ export default buildConfig({
         forcePathStyle: true,
       },
     }),
-    // Sign direct uploads only for the image types Media accepts (no HTML/JS on the media domain).
+    // Sign direct uploads only for the types each collection accepts (no HTML/JS on the files domain).
     guardClientUploads({
       path: '/storage-s3-generate-signed-url',
-      allowed: MEDIA_MIME_TYPES,
+      allowed: { media: MEDIA_MIME_TYPES, documents: DOCUMENT_MIME_TYPES },
       required: Boolean(process.env.R2_BUCKET),
     }),
     // Audit log of every admin change and sign-in (src/audit). Before payload-totp, so the

@@ -1,6 +1,7 @@
 import type { PayloadHandler, PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
+import { DOCUMENT_MIME_TYPES } from '@/collections/Documents'
 import { MEDIA_MIME_TYPES } from '@/collections/Media'
 import {
   clientUploadAllowed,
@@ -9,6 +10,7 @@ import {
 } from '@/lib/clientUploadGuard'
 
 const allowed = MEDIA_MIME_TYPES
+const byCollection = { media: MEDIA_MIME_TYPES, documents: DOCUMENT_MIME_TYPES }
 
 describe('client upload guard (P1-10)', () => {
   it('accepts the Media image types with a matching extension', () => {
@@ -40,13 +42,28 @@ describe('client upload guard (P1-10)', () => {
 
   it('signs only allowed requests, passing the parsed body on', async () => {
     const inner = vi.fn<PayloadHandler>(async (req) => Response.json(await req.json!()))
-    const guarded = guardSignedURLHandler(inner, allowed)
-    await expect(guarded(request({ mimeType: 'text/html', filename: 'a.html' }))).rejects.toThrow()
+    const guarded = guardSignedURLHandler(inner, byCollection)
+    const refused = [
+      { collectionSlug: 'media', mimeType: 'text/html', filename: 'a.html' },
+      // Each collection takes only its own types.
+      { collectionSlug: 'media', mimeType: 'application/pdf', filename: 'a.pdf' },
+      { collectionSlug: 'documents', mimeType: 'image/png', filename: 'a.png' },
+      // An unknown or missing collection accepts nothing.
+      { collectionSlug: 'toString', mimeType: 'image/png', filename: 'a.png' },
+      { mimeType: 'image/png', filename: 'a.png' },
+    ]
+    for (const body of refused) {
+      await expect(guarded(request(body)), JSON.stringify(body)).rejects.toThrow()
+    }
     expect(inner).not.toHaveBeenCalled()
 
-    const body = { mimeType: 'image/png', filename: 'a.png', filesize: 10 }
-    const res = await guarded(request(body))
-    expect(await res.json()).toEqual(body)
+    for (const body of [
+      { collectionSlug: 'media', mimeType: 'image/png', filename: 'a.png', filesize: 10 },
+      { collectionSlug: 'documents', mimeType: 'application/pdf', filename: 'سياسة.PDF' },
+    ]) {
+      const res = await guarded(request(body))
+      expect(await res.json()).toEqual(body)
+    }
   })
 
   it('wraps the storage endpoint, and fails loudly if it is missing', () => {
@@ -60,7 +77,7 @@ describe('client upload guard (P1-10)', () => {
     }
     const plugin = guardClientUploads({
       path: '/storage-s3-generate-signed-url',
-      allowed,
+      allowed: byCollection,
       required: true,
     })
     const out = plugin(config as never) as typeof config
@@ -68,7 +85,9 @@ describe('client upload guard (P1-10)', () => {
     expect(out.endpoints[1]).toBe(other)
     expect(() => plugin({ endpoints: [other] } as never)).toThrow()
     expect(() =>
-      guardClientUploads({ path: '/x', allowed, required: false })({ endpoints: [] } as never),
+      guardClientUploads({ path: '/x', allowed: byCollection, required: false })({
+        endpoints: [],
+      } as never),
     ).not.toThrow()
   })
 })

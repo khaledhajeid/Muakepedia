@@ -230,8 +230,10 @@ test.describe('Admin Panel', () => {
       })
       await resend.click()
       await expect(editorPage.getByText('أُرسلت الدعوة من جديد.')).toBeVisible()
-      // The audit log is Super Admin's alone: editors don't even see it in the menu.
-      await expect(editorPage.locator('a[href$="/collections/audit-log"]')).toHaveCount(0)
+      // The audit log and the site pages are Super Admin's alone: not even in an editor's menu.
+      for (const href of ['/collections/audit-log', '/collections/team-members', '/globals/home']) {
+        await expect(editorPage.locator(`a[href$="${href}"]`)).toHaveCount(0)
+      }
 
       // Super Admin sees both invites in the log, and can open the account from an entry.
       await page.goto('/admin/collections/audit-log')
@@ -253,5 +255,17 @@ test.describe('Admin Panel', () => {
         overrideAccess: true,
       })
     }
+  })
+
+  test('Super Admin edits the site pages, and the editorial policy publishes by version', async ({}, testInfo) => {
+    await page.goto('/admin')
+    await expect(page.getByText('صفحات الموقع').first()).toBeVisible()
+    await page.goto('/admin/globals/editorial-policy')
+    await expect(page.locator('#field-versionLabel')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^نشر/ })).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('policy.png'), fullPage: true })
+    await page.goto('/admin/globals/site-settings')
+    await expect(page.locator('#field-contactEmail')).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('settings.png'), fullPage: true })
   })
 })
