@@ -6,6 +6,11 @@ Setup that lives outside the repository. Secrets go in Vercel's environment vari
 
 Uploads go to R2 whenever `R2_BUCKET` is set. Without it, which is normal for local development, they stay on disk in `./media`.
 
+**Two modes:**
+
+- **No public address (no custom domain yet; the current setup).** Leave `R2_PUBLIC_URL` unset and the bucket's public access off (no custom domain, no `r2.dev`). Every file is served through Payload's file route (`/api/media/file/…`, `/api/documents/file/…`), which checks read access and redirects to a 5-minute signed R2 link. Pending images stay private without a WAF rule. Each image view costs a small function call, which is fine at low traffic.
+- **Public address (custom domain).** Set `R2_PUBLIC_URL` and do steps 1.2 and 1.5: approved files then load straight from Cloudflare's CDN, and pending ones still go through Payload.
+
 ### 1. Bucket
 
 1. In the Cloudflare dashboard, go to **R2 → Create bucket**. Use one bucket per environment, e.g. `muakepedia-media` for production and `muakepedia-media-preview` for previews.
@@ -53,7 +58,7 @@ Go to **R2 → Manage API tokens → Create API token**, with permission **Objec
 | ---------------------- | ---------------------------------------------------------------------------- | --------- |
 | `R2_BUCKET`            | Bucket name                                                                  | no        |
 | `R2_ENDPOINT`          | `https://<account-id>.r2.cloudflarestorage.com` (bucket's S3 API, no bucket) | no        |
-| `R2_PUBLIC_URL`        | Public URL from step 1.2, no trailing slash                                  | no        |
+| `R2_PUBLIC_URL`        | Public URL from step 1.2, no trailing slash; leave unset without a domain    | no        |
 | `R2_ACCESS_KEY_ID`     | From step 2                                                                  | yes       |
 | `R2_SECRET_ACCESS_KEY` | From step 2                                                                  | yes       |
 
@@ -101,3 +106,9 @@ Staff invites and password resets are sent through [Resend](https://resend.com).
 **Invites:** an editor invites a reviewer from the users list (Super Admin can invite editors too). The account gets a random password nobody knows. The email links to the admin's set-password page and is valid for 7 days. After setting a password, the reviewer signs in and sets up 2FA. If the link expires or is lost, use **Send invite again** on the account's page: it issues a new link and the old one stops working. Deactivating an account cancels any pending link.
 
 **Links never use the request's address.** They are always built from `NEXT_PUBLIC_SERVER_URL`, so a forged `Host` header can't redirect a token to another site. On Preview this means links point to production unless the variable is set for Preview too.
+
+## Neon preview databases
+
+The Vercel-managed Neon integration creates a database branch `preview/<git-branch>` for each branch with a preview deployment, and only deletes it once Vercel deletes that deployment (months, under its retention policy). The free plan allows 10 branches; when they run out, previews fail with "Resource provisioning failed".
+
+`.github/workflows/neon-preview-cleanup.yml` deletes a PR's branch when the PR is closed or merged. It needs the repository variable `NEON_PROJECT_ID` (set) and the repository secret `NEON_API_KEY`: create an API key in the Neon Console (**Account settings → API keys**), then run `gh secret set NEON_API_KEY` in your own terminal and paste it at the prompt. To clean up by hand: `npx neonctl branches list --project-id <id>` and `npx neonctl branches delete <branch-id> --project-id <id>`.

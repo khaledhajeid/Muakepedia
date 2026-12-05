@@ -43,13 +43,21 @@ const r2URL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
     .map(encodeURIComponent)
     .join('/')}`
 
+/** Through Payload's file route: finds the record by its (unique) filename, checks read access. */
+const payloadFileURL = (collection: 'media' | 'documents') => (args: { filename: string }) =>
+  `/api/${collection}/file/${encodeURIComponent(args.filename)}`
+
 /**
- * Media: approved files from R2's public URL; pending ones through Payload's file route, which
- * finds the record by its (unique) filename and checks read access before serving it.
+ * Without a public R2 address (no custom domain yet), every file goes through Payload's file
+ * route, which redirects to a short-lived signed link; the bucket itself stays private. With
+ * one, approved media and documents come straight from it and pending media still go through
+ * Payload (a WAF rule blocks `media/pending/` on the public domain; docs/OPERATIONS.md).
  */
+const PUBLIC_R2 = Boolean(process.env.R2_PUBLIC_URL)
+
 const mediaURL = ({ filename, prefix }: { filename: string; prefix?: string }) =>
-  isPendingPrefix(prefix)
-    ? `/api/media/file/${encodeURIComponent(filename)}`
+  !PUBLIC_R2 || isPendingPrefix(prefix)
+    ? payloadFileURL('media')({ filename })
     : r2URL({ filename, prefix })
 
 const filename = fileURLToPath(import.meta.url)
@@ -140,11 +148,13 @@ export default buildConfig({
           generateFileURL: mediaURL,
           signedDownloads: { expiresIn: 300 },
         },
-        documents: {
-          prefix: 'documents',
-          disablePayloadAccessControl: true,
-          generateFileURL: r2URL,
-        },
+        documents: PUBLIC_R2
+          ? { prefix: 'documents', disablePayloadAccessControl: true, generateFileURL: r2URL }
+          : {
+              prefix: 'documents',
+              generateFileURL: payloadFileURL('documents'),
+              signedDownloads: { expiresIn: 300 },
+            },
       },
       bucket: process.env.R2_BUCKET || '',
       config: {
