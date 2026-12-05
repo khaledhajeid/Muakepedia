@@ -1,8 +1,9 @@
-import type { PayloadRequest } from 'payload'
+import type { CollectionBeforeOperationHook, Config, PayloadRequest } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   isPendingPrefix,
+  mediaPlacement,
   placeMedia,
   plannedMoves,
   prefixFor,
@@ -114,6 +115,31 @@ describe('media placement', () => {
         (call) => (call as unknown[])[0]?.constructor.name === 'DeleteObjectCommand',
       ),
     ).toHaveLength(0)
+  })
+
+  it('starts new and replaced files pending, each new upload in its own folder', async () => {
+    const config = mediaPlacement({ enabled: true })({
+      collections: [{ slug: 'media', fields: [] }],
+    } as unknown as Config) as Config
+    const hook = config.collections![0]!.hooks!.beforeOperation![0] as CollectionBeforeOperationHook
+    const run = (operation: string, data: Record<string, unknown>, file?: object) =>
+      hook({ args: { data }, operation, req: { file } } as never) as {
+        data: Record<string, unknown>
+      }
+
+    const a = run('create', { alt: 'x', prefix: 'media' }).data
+    const b = run('create', { alt: 'x' }).data
+    expect(a.prefix).toBe('media/pending')
+    expect(a._objectKey).toMatch(/^[0-9a-f-]{36}$/)
+    expect(b._objectKey).not.toBe(a._objectKey)
+    // A verified direct upload keeps the folder it was signed for.
+    expect(run('create', { _objectKey: 'signed' }).data._objectKey).toBe('signed')
+    // Replacing the file starts it pending again; a metadata-only update is left alone.
+    expect(run('update', { prefix: 'media' }, {}).data.prefix).toBe('media/pending')
+    expect(run('update', { alt: 'y' }).data).toEqual({ alt: 'y' })
+    // Without R2 the plugin changes nothing.
+    const off = { collections: [{ slug: 'media' }] } as unknown as Config
+    expect(mediaPlacement({ enabled: false })(off)).toBe(off)
   })
 
   it('does nothing without R2', async () => {

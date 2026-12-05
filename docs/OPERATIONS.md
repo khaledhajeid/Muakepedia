@@ -31,10 +31,17 @@ Uploads go to R2 whenever `R2_BUCKET` is set. Without it, which is normal for lo
 4. In the bucket's **Settings → Object lifecycle rules**, add a rule that aborts incomplete multipart uploads after 7 days.
 5. **Block pending uploads (required, free).** A reviewer's upload is stored under `media/pending/` until an editor approves it, then moved to `media/` (`src/lib/mediaPlacement.ts`). On the media domain's zone, go to **Security → WAF → Custom rules → Create rule**:
    - Name: `Block pending media`
-   - Expression (Edit expression): `(http.host eq "media.<domain>" and starts_with(http.request.uri.path, "/media/pending/"))`
+   - Expression (Edit expression), matching the decoded path and refusing encoded slashes, which Cloudflare leaves encoded but R2 decodes into the key:
+
+     ```
+     (http.host eq "media.<domain>" and (starts_with(lower(url_decode(raw.http.request.uri.path)), "/media/pending") or contains(lower(raw.http.request.uri.path), "%2f") or contains(lower(raw.http.request.uri.path), "%5c")))
+     ```
+
    - Action: **Block**
 
-   The free plan includes 5 custom rules. Check it afterwards: once an image is pending, its `media.<domain>/media/pending/…` address must answer 403. Staff still see pending images in the admin, served through `/api/media/file/…` after a permission check, then redirected to a short-lived signed R2 link.
+   The free plan includes 5 custom rules. Check it afterwards: once an image is pending, its `media.<domain>/media/pending/…` address must answer 403, and so must the same address with the slashes written `%2F` (`/media%2Fpending/…`, `/media/pending%2F…`). Every other hostname that serves the bucket needs the same rule.
+
+   Setting an approved image back to pending removes its public copy, but Cloudflare's cache may keep serving it until it expires: purge that URL (**Caching → Configuration → Custom purge**) when it matters. Staff still see pending images in the admin, served through `/api/media/file/…` after a permission check, then redirected to a short-lived signed R2 link.
 
 ### 2. API token
 

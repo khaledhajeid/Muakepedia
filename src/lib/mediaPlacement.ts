@@ -1,4 +1,6 @@
 import { CopyObjectCommand, DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { randomUUID } from 'node:crypto'
+
 import { after } from 'next/server'
 import type {
   CollectionAfterChangeHook,
@@ -86,7 +88,12 @@ export function r2(): R2Target | null {
 const copySource = (bucket: string, key: string) =>
   `${bucket}/${key.split('/').map(encodeURIComponent).join('/')}`
 
-/** Runs `task` once the request is answered (so after its transaction commits), or detached. */
+/**
+ * Runs `task` once the request is answered (so after its transaction commits), or detached
+ * outside a request (scripts), where it may run before the commit and so find the record
+ * unchanged and keep the old copies: safe, but an un-approval made from a script leaves the
+ * public copies in place until removed by hand.
+ */
 function later(task: () => Promise<void>): void {
   try {
     after(task)
@@ -148,11 +155,27 @@ const placeAfterChange: CollectionAfterChangeHook = async ({ doc, req }) => {
   return prefix === doc.prefix ? doc : { ...doc, prefix }
 }
 
-/** New uploads start in the blocked folder, whoever sends them and however. */
-const startPending: CollectionBeforeOperationHook = ({ args, operation }) => {
-  if (operation !== 'create') return args
+/**
+ * New files start in the blocked folder, whoever sends them and however: on create, and on an
+ * update that replaces the file (approval moves them out again after the save). Each new
+ * server-side upload also gets its own random folder, as direct uploads already do, so two
+ * records' files never share a key and a move can't land on another record's file. Payload
+ * has already dropped any caller-sent `_objectKey`; one present here came from a verified
+ * direct-upload receipt.
+ */
+const startPending: CollectionBeforeOperationHook = ({ args, operation, req }) => {
+  const replacesFile = operation === 'update' && Boolean(req.file)
+  if (operation !== 'create' && !replacesFile) return args
   const data = (args as { data?: Record<string, unknown> }).data
-  return data ? { ...args, data: { ...data, prefix: PENDING_PREFIX } } : args
+  if (!data) return args
+  return {
+    ...args,
+    data: {
+      ...data,
+      prefix: PENDING_PREFIX,
+      ...(operation === 'create' && { _objectKey: data._objectKey ?? randomUUID() }),
+    },
+  }
 }
 
 /**
