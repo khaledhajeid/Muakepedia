@@ -18,6 +18,8 @@ async function saveDrawer(drawer: Locator) {
   }).toPass({ timeout: 15_000 })
 }
 
+const relationIdOf = (v: unknown) => (v && typeof v === 'object' ? (v as { id: number }).id : v)
+
 test.describe('Admin Panel', () => {
   // Shares one seeded user and page. Desktop only (see playwright.config.ts).
   test.describe.configure({ mode: 'serial' })
@@ -549,6 +551,21 @@ test.describe('Admin Panel', () => {
         overrideAccess: true,
       })
       expect(live.summary ?? null).toBeNull()
+
+      // …submits the draft to their supervising editor from the sidebar (P2-11)…
+      const panel = reviewerPage.locator('.mk-revision-submit')
+      await panel.getByRole('textbox').fill('صحّحت الموجز')
+      await panel.getByRole('button', { name: 'تقديم للمراجعة' }).click()
+      await expect(panel.getByRole('status')).toContainText('بانتظار مراجعة المحرر')
+      const { docs: requests } = await payload.find({
+        collection: 'revision-requests',
+        where: { article: { equals: article.id } },
+        overrideAccess: true,
+      })
+      expect(requests).toHaveLength(1)
+      expect(requests[0].note).toBe('صحّحت الموجز')
+      expect(relationIdOf(requests[0].assignedEditor)).toBe(editor.id)
+
       await reviewerPage.locator('.doc-controls__popup button, .popup-button').first().click()
       await expect(reviewerPage.getByRole('button', { name: 'حذف' })).toHaveCount(0)
       await context.close()

@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     articles: Article;
+    'revision-requests': RevisionRequest;
     authors: Author;
     media: Media;
     references: Reference;
@@ -101,6 +102,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
+    'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
@@ -550,6 +552,7 @@ export interface Article {
   titleKey?: string | null;
   latestNode?: (number | null) | ClassificationNode;
   lastEditedBy?: (number | null) | User;
+  pendingReviewers?: (number | User)[] | null;
   createdBy?: (number | null) | User;
   updatedAt: string;
   createdAt: string;
@@ -788,6 +791,38 @@ export interface Reference {
     | null;
   sortKey?: string | null;
   createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * تعديلات المراجعين المقدَّمة للاعتماد. يرى كل محرر الطلبات المحالة إليه، ويعتمد الطلب بنشر المقالة بعد الاطلاع عليها.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "revision-requests".
+ */
+export interface RevisionRequest {
+  id: number;
+  article: number | Article;
+  status: 'pending' | 'changesRequested' | 'approved' | 'rejected' | 'withdrawn';
+  /**
+   * ما الذي عدّله المراجع ولماذا.
+   */
+  note?: string | null;
+  comments?:
+    | {
+        body: string;
+        author?: (number | null) | User;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  submitter?: (number | null) | User;
+  assignedEditor?: (number | null) | User;
+  decidedBy?: (number | null) | User;
+  submittedAt?: string | null;
+  decidedAt?: string | null;
+  version?: number | null;
+  baseVersion?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1046,6 +1081,10 @@ export interface PayloadLockedDocument {
         value: number | Article;
       } | null)
     | ({
+        relationTo: 'revision-requests';
+        value: number | RevisionRequest;
+      } | null)
+    | ({
         relationTo: 'authors';
         value: number | Author;
       } | null)
@@ -1219,10 +1258,37 @@ export interface ArticlesSelect<T extends boolean = true> {
   titleKey?: T;
   latestNode?: T;
   lastEditedBy?: T;
+  pendingReviewers?: T;
   createdBy?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "revision-requests_select".
+ */
+export interface RevisionRequestsSelect<T extends boolean = true> {
+  article?: T;
+  status?: T;
+  note?: T;
+  comments?:
+    | T
+    | {
+        body?: T;
+        author?: T;
+        at?: T;
+        id?: T;
+      };
+  submitter?: T;
+  assignedEditor?: T;
+  decidedBy?: T;
+  submittedAt?: T;
+  decidedAt?: T;
+  version?: T;
+  baseVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
