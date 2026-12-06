@@ -141,6 +141,24 @@ export const ar = {
       releaseSummary: 'اكتب ملخص التغييرات قبل نشر الإصدار.',
     },
   },
+  /** The public article page (P2-10 renderer, P3-05 page). */
+  article: {
+    figure: (n: number) => `الشكل ${n}:`,
+    table: (n: number) => `الجدول ${n}:`,
+    source: 'المصدر:',
+    footnote: (n: number) => `الهامش ${n}`,
+    backToText: (n: number) => `العودة إلى موضع الهامش ${n} في النص`,
+    footnotes: 'الهوامش',
+    references: 'المراجع',
+    archived: 'نسخة مؤرشفة',
+    infobox: 'بطاقة تعريفية',
+    readingTime: (minutes: number) =>
+      minutes <= 1
+        ? 'دقيقة قراءة'
+        : minutes === 2
+          ? 'دقيقتا قراءة'
+          : `${minutes} ${minutes <= 10 ? 'دقائق' : 'دقيقة'} قراءة`,
+  },
   authors: {
     singular: 'مؤلف',
     plural: 'المؤلفون',
