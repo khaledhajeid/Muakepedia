@@ -140,6 +140,12 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    'pending-revisions': PendingRevisionsWidget;
+    'my-queue': MyQueueWidget;
+    'review-due': ReviewDueWidget;
+    'recent-activity': RecentActivityWidget;
+    production: ProductionWidget;
+    quality: QualityWidget;
     collections: CollectionsWidget;
   };
   user: User;
@@ -1893,6 +1899,66 @@ export interface EditorialPolicySelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pending-revisions_widget".
+ */
+export interface PendingRevisionsWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "my-queue_widget".
+ */
+export interface MyQueueWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-due_widget".
+ */
+export interface ReviewDueWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "recent-activity_widget".
+ */
+export interface RecentActivityWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "production_widget".
+ */
+export interface ProductionWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quality_widget".
+ */
+export interface QualityWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

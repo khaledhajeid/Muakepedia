@@ -48,6 +48,12 @@ import { FontProvider as FontProvider_4a17db3a4c055754f5a5a50cd65693a6 } from '.
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
+import { PendingWidget as PendingWidget_d7c057f78d8359c6624fc5cf6ff45917 } from '../../../components/admin/dashboard/PendingWidget'
+import { QueueWidget as QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee } from '../../../components/admin/dashboard/QueueWidget'
+import { ReviewDueWidget as ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a } from '../../../components/admin/dashboard/ReviewDueWidget'
+import { ActivityWidget as ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9 } from '../../../components/admin/dashboard/ActivityWidget'
+import { ProductionWidget as ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6 } from '../../../components/admin/dashboard/ProductionWidget'
+import { QualityWidget as QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908 } from '../../../components/admin/dashboard/QualityWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -103,6 +109,12 @@ export const importMap = {
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,
+  "/components/admin/dashboard/PendingWidget#PendingWidget": PendingWidget_d7c057f78d8359c6624fc5cf6ff45917,
+  "/components/admin/dashboard/QueueWidget#QueueWidget": QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee,
+  "/components/admin/dashboard/ReviewDueWidget#ReviewDueWidget": ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a,
+  "/components/admin/dashboard/ActivityWidget#ActivityWidget": ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9,
+  "/components/admin/dashboard/ProductionWidget#ProductionWidget": ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6,
+  "/components/admin/dashboard/QualityWidget#QualityWidget": QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

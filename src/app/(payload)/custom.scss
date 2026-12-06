@@ -975,7 +975,222 @@ html[data-theme='dark'] .mk-callout--definition {
   text-align: center;
 }
 
-.dashboard .mk-revision-badge {
-  justify-content: flex-start;
-  inline-size: fit-content;
+/* Dashboard widgets (P2-13), inside Payload's modular dashboard */
+.mk-widget {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--base) * 0.75);
+  block-size: 100%;
+  padding: var(--base);
+  border: 1px solid var(--theme-elevation-100);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-0);
+}
+
+.mk-widget__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(var(--base) / 2);
+}
+
+.mk-widget__title {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.mk-widget__count {
+  min-inline-size: 1.75rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--theme-elevation-900);
+  color: var(--theme-elevation-0);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.mk-widget__subtitle {
+  margin: calc(var(--base) / 4) 0 calc(var(--base) / -2);
+  color: var(--theme-elevation-650);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mk-widget__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-widget__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding-block: calc(var(--base) * 0.4);
+  border-block-end: 1px solid var(--theme-elevation-100);
+
+  &:last-child {
+    border-block-end: 0;
+  }
+
+  > a {
+    color: var(--theme-elevation-900);
+    font-weight: 500;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+  }
+}
+
+.mk-widget__meta {
+  display: block;
+  color: var(--theme-elevation-650);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.mk-widget__flag {
+  margin-inline-start: calc(var(--base) / 3);
+  padding: 0 0.375rem;
+  border-radius: var(--style-radius-s);
+  background: color-mix(in oklch, var(--theme-error-500) 12%, var(--theme-bg));
+  color: var(--theme-error-750, var(--theme-text));
+}
+
+.mk-widget__empty,
+.mk-widget__note,
+.mk-widget__lead {
+  margin: 0;
+}
+
+.mk-widget__empty,
+.mk-widget__note {
+  color: var(--theme-elevation-650);
+  font-size: 0.875rem;
+}
+
+.mk-widget__more {
+  margin-block-start: auto;
+  font-size: 0.875rem;
+  text-underline-offset: 0.2em;
+}
+
+.mk-widget__tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--base) / 2);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.125rem;
+    padding: calc(var(--base) / 2);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-elevation-50);
+  }
+
+  dt {
+    color: var(--theme-elevation-650);
+    font-size: 0.8125rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+
+  .mk-widget__tally-item--alert {
+    background: color-mix(in oklch, var(--theme-error-500) 10%, var(--theme-bg));
+
+    dd {
+      color: var(--theme-error-750, var(--theme-text));
+    }
+  }
+}
+
+.mk-widget__progress {
+  inline-size: 100%;
+  block-size: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--theme-elevation-100);
+  accent-color: var(--mk-brand);
+  appearance: none;
+
+  &::-webkit-progress-bar {
+    border-radius: 999px;
+    background: var(--theme-elevation-100);
+  }
+
+  &::-webkit-progress-value {
+    border-radius: 999px;
+    background: var(--mk-brand);
+  }
+
+  &::-moz-progress-bar {
+    border-radius: 999px;
+    background: var(--mk-brand);
+  }
+}
+
+.mk-widget__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  caption {
+    color: var(--theme-elevation-650);
+    font-size: 0.8125rem;
+    text-align: start;
+    caption-side: bottom;
+    margin-block: calc(var(--base) / 2) 0;
+  }
+
+  th,
+  td {
+    padding: calc(var(--base) * 0.35) calc(var(--base) / 3);
+    border-block-end: 1px solid var(--theme-elevation-100);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  thead th {
+    color: var(--theme-elevation-650);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+
+  tbody th {
+    font-weight: 400;
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  tfoot th,
+  tfoot td {
+    border-block-end: 0;
+    font-weight: 600;
+  }
+}
+
+.mk-widget__table--indicators td {
+  white-space: normal;
+}
+
+.mk-widget__muted {
+  color: var(--theme-elevation-500);
 }
