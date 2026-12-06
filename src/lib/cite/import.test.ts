@@ -163,6 +163,14 @@ describe('fromCsl', () => {
     })
     expect(data).toMatchObject({ url: 'https://www.who.int/x', accessed: '2026-11-02' })
   })
+
+  it('never turns encoded markup back into a tag', () => {
+    const { data } = fromCsl({
+      type: 'book',
+      title: '&lt;script&gt;alert(1)&lt;/script&gt; <b>x</b>',
+    })
+    expect(data.title).toBe('alert(1) x')
+  })
 })
 
 describe('crossrefToCsl', () => {

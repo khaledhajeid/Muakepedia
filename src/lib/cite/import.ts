@@ -82,20 +82,21 @@ const ENTITIES: Record<string, string> = {
   nbsp: ' ',
 }
 
-/** Plain text from a value: first of a list, tags stripped, entities decoded, one line. */
+/** Plain text from a value: first of a list, entities decoded, tags and angle brackets removed, one line. */
 export function clean(value: unknown): string | undefined {
   const first = Array.isArray(value) ? value[0] : value
   if (typeof first !== 'string' && typeof first !== 'number') return undefined
-  const text = String(first)
+  // Entities are decoded before tags are stripped, so an encoded tag can't survive as one.
+  const decoded = String(first).replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
+    if (code[0] === '#') {
+      const n = code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
+      return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match
+    }
+    return ENTITIES[code.toLowerCase()] ?? match
+  })
+  const text = decoded
     .replace(/<[^>]*>/g, '')
-    .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (match, code: string) => {
-      if (code[0] === '#') {
-        const n =
-          code[1]?.toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-        return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : match
-      }
-      return ENTITIES[code.toLowerCase()] ?? match
-    })
+    .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
   return text ? text.slice(0, TEXT_MAX_CHARS) : undefined
