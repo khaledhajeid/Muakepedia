@@ -1,17 +1,24 @@
 import { sql } from '@payloadcms/db-postgres'
-import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import {
+  createLocalReq,
+  getPayload,
+  type Payload,
+  type RequiredDataFromCollectionSlug,
+} from 'payload'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { relationId } from '@/access/roles'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, RevisionRequest, User } from '@/payload-types'
+import { approveEndpoint } from '@/revisions/approve'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
 
 /*
  * Revision requests (P2-11): a reviewer's draft goes to their supervising editor, who alone
- * (with the Super Admin) may publish it; publishing approves the request. Against the real
- * database.
+ * (with the Super Admin) may publish it; publishing approves the request. The review
+ * (P2-12): approving through the endpoint, rejecting (which discards the draft), emails and
+ * reassignment. Against the real database.
  */
 
 const PASSWORD = 'int-Local-Only-Pass-1!'
@@ -88,6 +95,19 @@ const getRequest = (id: number) =>
 const live = (id: number) =>
   payload.findByID({ collection: 'articles', id, depth: 0, overrideAccess: true })
 
+const latestDraft = (id: number) =>
+  payload.findByID({ collection: 'articles', id, draft: true, depth: 0, overrideAccess: true })
+
+/** POST /api/revision-requests/:id/approve as `user`. */
+const approve = async (user: User, id: number) => {
+  const req = await createLocalReq({ user: verified(user) }, payload)
+  req.routeParams = { id: String(id) }
+  return approveEndpoint.handler(req)
+}
+
+type Sent = { to: string; subject: string; html: string }
+const sent: Sent[] = []
+
 describe('Revision requests', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
@@ -128,6 +148,14 @@ describe('Revision requests', () => {
     colleague = await seed('colleague', { role: 'editor', scopeNodes: [domain.id] })
     reviewer = await seed('reviewer', { supervisor: editor.id })
     otherReviewer = await seed('reviewer2', { supervisor: colleague.id })
+    vi.spyOn(payload, 'sendEmail').mockImplementation(async (message) => {
+      sent.push(message as Sent)
+      return undefined
+    })
+  })
+
+  beforeEach(() => {
+    sent.length = 0
   })
 
   afterAll(async () => {
@@ -142,6 +170,7 @@ describe('Revision requests', () => {
       overrideAccess: true,
     })
     await cleanupTree(payload, { tag, codes: issued })
+    vi.restoreAllMocks()
   })
 
   describe('approving reviewers’ drafts', () => {
@@ -349,6 +378,107 @@ describe('Revision requests', () => {
       const request = await submit(reviewer, article.id)
       await payload.delete({ collection: 'articles', id: article.id, ...as(superAdmin) })
       await expect(getRequest(request.id)).rejects.toThrow()
+    })
+  })
+  describe('reviewing', () => {
+    it('approves by publishing exactly the submitted draft', async () => {
+      const article = await liveArticle()
+      await draftBy(reviewer, article.id, 'للاعتماد من الشاشة')
+      const request = await submit(reviewer, article.id, 'صحّحت التاريخ')
+      expect(sent.map((m) => m.to)).toEqual([editor.email])
+      expect(sent[0].html).toContain('صحّحت التاريخ')
+
+      // Another editor doesn't even see it; the reviewer can't approve.
+      expect((await approve(colleague, request.id)).status).toBe(404)
+      expect((await approve(reviewer, request.id)).status).toBe(403)
+
+      // Saved after it was submitted: the editor reviews the current draft instead.
+      await draftBy(reviewer, article.id, 'تعديل بعد التقديم')
+      const stale = await approve(editor, request.id)
+      expect(stale.status).toBe(409)
+      expect((await live(article.id)).summary).toBe('الأصل')
+
+      await payload.update({
+        collection: 'revision-requests',
+        id: request.id,
+        data: { status: 'changesRequested', comments: [{ body: 'أعد التقديم' }] },
+        ...as(editor),
+      })
+      await setStatus(reviewer, request.id, 'pending')
+      expect((await approve(editor, request.id)).status).toBe(200)
+
+      expect((await live(article.id)).summary).toBe('تعديل بعد التقديم')
+      const approved = await getRequest(request.id)
+      expect(approved.status).toBe('approved')
+      expect(relationId(approved.decidedBy ?? null)).toBe(editor.id)
+      // The reviewer hears of each decision.
+      expect(sent.filter((m) => m.to === reviewer.email)).toHaveLength(2)
+      // Only a pending request is approved.
+      expect((await approve(editor, request.id)).status).toBe(409)
+    })
+
+    it('asks for changes only with a comment saying which', async () => {
+      const article = await liveArticle()
+      await draftBy(reviewer, article.id, 'بلا تعليق')
+      const request = await submit(reviewer, article.id)
+      await rejectsOn(setStatus(editor, request.id, 'changesRequested'), 'comments')
+    })
+
+    it('rejecting puts the live version back as the draft', async () => {
+      const article = await liveArticle()
+      await draftBy(reviewer, article.id, 'مقترح مرفوض')
+      const request = await submit(reviewer, article.id)
+      sent.length = 0
+      expect((await setStatus(editor, request.id, 'rejected')).status).toBe('rejected')
+      expect(sent.map((m) => m.to)).toEqual([reviewer.email])
+
+      const draft = await latestDraft(article.id)
+      expect(draft.summary).toBe('الأصل')
+      expect(draft.pendingReviewers ?? []).toEqual([])
+      expect((await live(article.id)).summary).toBe('الأصل')
+      // Nothing of the reviewer's is left waiting: the colleague publishes as before.
+      await draftBy(colleague, article.id, 'تعديل الزميل')
+      expect((await publishAs(colleague, article.id)).summary).toBe('تعديل الزميل')
+    })
+
+    it('keeps the draft when someone else worked on it too', async () => {
+      const article = await liveArticle()
+      await draftBy(colleague, article.id, 'عمل الزميل')
+      await draftBy(reviewer, article.id, 'عمل الزميل والمراجع')
+      const request = await submit(reviewer, article.id)
+      await setStatus(editor, request.id, 'rejected')
+      const draft = await latestDraft(article.id)
+      expect(draft.summary).toBe('عمل الزميل والمراجع')
+      expect((draft.pendingReviewers ?? []).map((r) => relationId(r))).toEqual([reviewer.id])
+    })
+
+    it('moves open requests to the reviewer’s new supervisor', async () => {
+      const moving = await payload.create({
+        collection: 'users',
+        data: {
+          email: email('moving'),
+          password: PASSWORD,
+          role: 'reviewer',
+          supervisor: editor.id,
+        },
+        overrideAccess: true,
+      })
+      const article = await liveArticle()
+      await draftBy(moving, article.id, 'قبل النقل')
+      const request = await submit(moving, article.id)
+      sent.length = 0
+
+      await payload.update({
+        collection: 'users',
+        id: moving.id,
+        data: { supervisor: colleague.id },
+        ...as(superAdmin),
+      })
+      expect(relationId((await getRequest(request.id)).assignedEditor ?? null)).toBe(colleague.id)
+      expect(sent.map((m) => m.to)).toEqual([colleague.email])
+      expect((await approve(editor, request.id)).status).toBe(404)
+      expect((await approve(colleague, request.id)).status).toBe(200)
+      expect((await live(article.id)).summary).toBe('قبل النقل')
     })
   })
 })

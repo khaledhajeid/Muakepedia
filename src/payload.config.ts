@@ -77,6 +77,10 @@ export default buildConfig({
         Logo: '/components/admin/Logo#Logo',
       },
       providers: ['/components/admin/FontProvider#FontProvider'],
+      // Revision requests waiting on the signed-in person (P2-12).
+      // On the dashboard too: the navigation starts collapsed on smaller screens.
+      beforeNavLinks: ['/components/admin/revisions/RevisionBadge#RevisionBadge'],
+      beforeDashboard: ['/components/admin/revisions/RevisionBadge#RevisionBadge'],
     },
     meta: {
       titleSuffix: strings.admin.titleSuffix,

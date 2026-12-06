@@ -1,4 +1,5 @@
 import type {
+  CollectionAfterChangeHook,
   Access,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
@@ -23,6 +24,8 @@ import { forgotPasswordEmail, INVITING, inviteEndpoint, resendInviteEndpoint } f
 import { checkPassword } from '@/auth/passwordPolicy'
 import { resetTotpEndpoint } from '@/auth/resetTotp'
 import type { User } from '@/payload-types'
+import { OPEN_STATUSES } from '@/collections/RevisionRequests'
+import { REASSIGNING } from '@/revisions/shared'
 
 /*
  * Staff accounts. Permissions (docs/PLAN.md, access matrix):
@@ -192,6 +195,42 @@ const refuseInactiveReset: CollectionBeforeOperationHook = async ({ args, operat
   throw new APIError(INACTIVE_ACCOUNT, 403, null, true)
 }
 
+/**
+ * A reviewer's open revision requests follow them to a new supervising editor: approving
+ * their changes is that editor's call now (PLAN §8 "own reviewers"), and the new editor is
+ * emailed about each one still waiting (RevisionRequests' `followUp`).
+ */
+const reassignRequests: CollectionAfterChangeHook<User> = async ({ doc, previousDoc, req }) => {
+  const to = relationId(doc.supervisor ?? null)
+  if (doc.role !== 'reviewer' || to == null || to === relationId(previousDoc?.supervisor ?? null)) {
+    return doc
+  }
+  const { docs } = await req.payload.find({
+    collection: 'revision-requests',
+    where: { and: [{ submitter: { equals: doc.id } }, { status: { in: OPEN_STATUSES } }] },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    select: { status: true },
+  })
+  req.context[REASSIGNING] = true
+  try {
+    for (const { id } of docs) {
+      await req.payload.update({
+        collection: 'revision-requests',
+        id,
+        data: { assignedEditor: to },
+        overrideAccess: true,
+        req,
+      })
+    }
+  } finally {
+    delete req.context[REASSIGNING]
+  }
+  return doc
+}
+
 const keepLastSuperAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
   const target = await req.payload.findByID({
     collection: 'users',
@@ -250,6 +289,7 @@ export const Users: CollectionConfig = {
     ],
     beforeOperation: [refuseInactiveReset],
     beforeChange: [enforceAccountRules],
+    afterChange: [reassignRequests],
     beforeDelete: [keepLastSuperAdmin],
   },
   fields: [

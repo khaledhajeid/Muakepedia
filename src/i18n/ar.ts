@@ -484,6 +484,49 @@ export const ar = {
       closed: 'هذا الطلب مغلق ولا يُعدَّل.',
       transition: 'لا يمكنك نقل الطلب إلى هذه الحالة.',
       approveByPublishing: 'يُعتمد الطلب بنشر المقالة بعد مراجعتها.',
+      commentRequired: 'اكتب للمراجع ما المطلوب تعديله.',
+      notAssigned: 'هذا الطلب محال إلى محرر آخر.',
+      notPending: 'لا يُعتمد إلا طلب بانتظار المراجعة.',
+      draftChanged:
+        'تغيّرت المسودة بعد تقديم الطلب. قارن المسودة الحالية بالمنشور، ثم انشرها من صفحة المقالة إن رضيتها.',
+    },
+    review: {
+      label: 'مراجعة الطلب',
+      newArticle: 'مقالة جديدة لم تُنشر من قبل.',
+      submittedBy: 'قدّمه',
+      on: 'في',
+      compare: 'عرض الفروق جنبًا إلى جنب',
+      compareHint: 'المسودة المقدَّمة مقابل النسخة التي كانت منشورة عند التقديم.',
+      draftChanged: 'عُدّلت المسودة بعد تقديم الطلب.',
+      compareCurrent: 'مقارنة المسودة الحالية بالمنشور',
+      openArticle: 'فتح المقالة',
+      approve: 'اعتماد ونشر',
+      approveConfirm: 'تأكيد النشر',
+      approveHint: 'تُنشر المسودة المقدَّمة كما هي وتحل محل النسخة المنشورة.',
+      requestChanges: 'طلب تعديلات',
+      reject: 'رفض',
+      rejectConfirm: 'تأكيد الرفض',
+      rejectHint:
+        'يُغلق الطلب وتُلغى تعديلات المراجع في المسودة فتعود إلى النسخة المنشورة، ما لم يعدّل عليها غيره.',
+      cancel: 'تراجع',
+      thread: 'النقاش',
+      noComments: 'لا تعليقات بعد.',
+      commentPlaceholder: 'اكتب تعليقًا',
+      changesPlaceholder: 'ما المطلوب تعديله؟ (يُرسل إلى المراجع)',
+      addComment: 'إضافة تعليق',
+      you: 'أنت',
+      reviewer: 'المراجع',
+      editor: 'المحرر',
+      someone: 'عضو في الفريق',
+      approved: 'نُشرت المقالة واعتُمد الطلب.',
+      changesSent: 'أُرسل طلب التعديلات إلى المراجع.',
+      rejected: 'رُفض الطلب.',
+      commented: 'أُضيف التعليق.',
+      closed: 'الطلب مغلق.',
+    },
+    badge: {
+      editor: 'طلبات بانتظار مراجعتك',
+      reviewer: 'طلبات تنتظر تعديلاتك',
     },
     submit: {
       label: 'تقديم التعديلات للمحرر',
@@ -623,6 +666,30 @@ export const ar = {
       body: 'طُلبت إعادة تعيين كلمة مرور حسابك في لوحة تحرير موسوعة مُواكب. الرابط صالح ساعة واحدة.',
       action: 'تعيين كلمة مرور جديدة',
       footer: 'إن لم تطلب ذلك فتجاهل هذا البريد، وتبقى كلمة مرورك كما هي.',
+    },
+    revision: {
+      action: 'فتح الطلب',
+      footer: 'وصلك هذا البريد لأنك طرف في طلب المراجعة.',
+      commentIntro: 'التعليق:',
+      submitted: {
+        subject: (title: string) => `طلب مراجعة جديد: ${title}`,
+        body: (who: string, title: string) =>
+          `قدّم ${who} تعديلاته على مقالة «${title}» لمراجعتك. تبقى النسخة المنشورة كما هي حتى تعتمدها.`,
+      },
+      changesRequested: {
+        subject: (title: string) => `مطلوب تعديلات: ${title}`,
+        body: (who: string, title: string) =>
+          `طلب ${who} تعديلات على ما قدّمته في مقالة «${title}». عدّل المسودة ثم أعد التقديم.`,
+      },
+      rejected: {
+        subject: (title: string) => `رُفض طلب المراجعة: ${title}`,
+        body: (who: string, title: string) => `رفض ${who} ما قدّمته في مقالة «${title}».`,
+      },
+      approved: {
+        subject: (title: string) => `نُشرت تعديلاتك: ${title}`,
+        body: (who: string, title: string) =>
+          `اعتمد ${who} تعديلاتك على مقالة «${title}» ونُشرت للقراء. شكرًا لك.`,
+      },
     },
   },
   sitePages: {
