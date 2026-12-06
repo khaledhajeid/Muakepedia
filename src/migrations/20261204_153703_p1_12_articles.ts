@@ -269,8 +269,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_articles_fk";
-  DROP INDEX "payload_locked_documents_rels_articles_id_idx";
+   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_articles_fk";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_articles_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "articles_id";
   ALTER TABLE "articles_infobox" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "articles_cross_links" DISABLE ROW LEVEL SECURITY;

@@ -29,8 +29,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    -- Before the table: dropping node_relations CASCADE would remove this FK first.
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_node_relations_fk";
-  DROP INDEX "payload_locked_documents_rels_node_relations_id_idx";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_node_relations_fk";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_node_relations_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "node_relations_id";
   ALTER TABLE "node_relations" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "node_relations" CASCADE;

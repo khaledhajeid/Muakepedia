@@ -42,11 +42,11 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    ALTER TABLE "redirects" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "redirects" CASCADE;
-  ALTER TABLE "articles" DROP CONSTRAINT "articles_merged_into_id_articles_id_fk";
+  ALTER TABLE "articles" DROP CONSTRAINT IF EXISTS "articles_merged_into_id_articles_id_fk";
   
-  ALTER TABLE "_articles_v" DROP CONSTRAINT "_articles_v_version_merged_into_id_articles_id_fk";
+  ALTER TABLE "_articles_v" DROP CONSTRAINT IF EXISTS "_articles_v_version_merged_into_id_articles_id_fk";
   
-  ALTER TABLE "classification_nodes" DROP CONSTRAINT "classification_nodes_merged_into_id_classification_nodes_id_fk";
+  ALTER TABLE "classification_nodes" DROP CONSTRAINT IF EXISTS "classification_nodes_merged_into_id_classification_nodes_id_fk";
   
   ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_redirects_fk";
   
@@ -55,10 +55,10 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TYPE "public"."enum_node_changes_type";
   CREATE TYPE "public"."enum_node_changes_type" AS ENUM('created', 'updated', 'moved', 'statusChanged', 'archived', 'deleted', 'linkAdded', 'linkUpdated', 'linkRemoved');
   ALTER TABLE "node_changes" ALTER COLUMN "type" SET DATA TYPE "public"."enum_node_changes_type" USING "type"::"public"."enum_node_changes_type";
-  DROP INDEX "articles_merged_into_idx";
-  DROP INDEX "_articles_v_version_version_merged_into_idx";
-  DROP INDEX "classification_nodes_merged_into_idx";
-  DROP INDEX "payload_locked_documents_rels_redirects_id_idx";
+  DROP INDEX IF EXISTS "articles_merged_into_idx";
+  DROP INDEX IF EXISTS "_articles_v_version_version_merged_into_idx";
+  DROP INDEX IF EXISTS "classification_nodes_merged_into_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_redirects_id_idx";
   ALTER TABLE "articles" DROP COLUMN "merged_into_id";
   ALTER TABLE "_articles_v" DROP COLUMN "version_merged_into_id";
   ALTER TABLE "classification_nodes" DROP COLUMN "merged_into_id";

@@ -12,12 +12,12 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "articles" DROP CONSTRAINT "articles_last_edited_by_id_users_id_fk";
+   ALTER TABLE "articles" DROP CONSTRAINT IF EXISTS "articles_last_edited_by_id_users_id_fk";
   
-  ALTER TABLE "_articles_v" DROP CONSTRAINT "_articles_v_version_last_edited_by_id_users_id_fk";
+  ALTER TABLE "_articles_v" DROP CONSTRAINT IF EXISTS "_articles_v_version_last_edited_by_id_users_id_fk";
   
-  DROP INDEX "articles_last_edited_by_idx";
-  DROP INDEX "_articles_v_version_version_last_edited_by_idx";
+  DROP INDEX IF EXISTS "articles_last_edited_by_idx";
+  DROP INDEX IF EXISTS "_articles_v_version_version_last_edited_by_idx";
   ALTER TABLE "articles" DROP COLUMN "last_edited_by_id";
   ALTER TABLE "_articles_v" DROP COLUMN "version_last_edited_by_id";`)
 }

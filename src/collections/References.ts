@@ -12,9 +12,11 @@ import { ValidationError } from 'payload'
 
 import { verifiedOrServer } from '@/access/tree'
 import { activeUser, hasRole } from '@/access/roles'
+import { referenceImportEndpoint } from '@/endpoints/referenceImport'
 import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
+import { formatReference } from '@/lib/cite/apa'
 import {
   CONTRIBUTOR_ROLES,
   type DetailField,
@@ -25,6 +27,7 @@ import {
   REFERENCE_LANGUAGES,
   REFERENCE_TYPES,
   type ReferenceInput,
+  SOURCE_TIERS,
   type ReferenceType,
   toCsl,
   TYPE_DETAILS,
@@ -42,7 +45,9 @@ import type { Reference } from '@/payload-types'
  * Bibliographic data is public. Any active staff member adds references while writing;
  * a reviewer may correct the ones they added, editors and the Super Admin any. Deleting is
  * theirs too, except for references an article cites.
- * DOI/BibTeX import is P2-09.
+ * Each reference carries its source tier (Doc 2 §5.1) and is rendered in the house style,
+ * APA 7 adapted for Arabic (src/lib/cite/apa.ts). A DOI, BibTeX entry or RIS record pasted
+ * into the new-reference form fills it (src/lib/cite/importReference.ts).
  */
 
 const slug = 'references' as const
@@ -92,6 +97,15 @@ const detail = (name: DetailField, extra: { description?: string } = {}): Field 
     ...(extra.description ? { description: extra.description } : {}),
   },
 })
+
+const httpUrl = (value: unknown): boolean => {
+  try {
+    const url = new URL(String(value).trim())
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
 
 const validUrl: Validate = (value, { siblingData }) => {
   if (blank(value)) {
@@ -152,6 +166,7 @@ const deriveReference: CollectionBeforeChangeHook<Reference> = async ({
       : (normalizeIssn(data.issn!) ?? fail(req, 'issn', errors.issnInvalid))
   }
   if ('url' in data) out.url = blank(data.url) ? null : data.url!.trim()
+  if ('archiveUrl' in data) out.archiveUrl = blank(data.archiveUrl) ? null : data.archiveUrl!.trim()
 
   const ref = { ...prev, ...out } as ReferenceInput
   const year = ref.year ?? null
@@ -159,7 +174,9 @@ const deriveReference: CollectionBeforeChangeHook<Reference> = async ({
     fail(req, 'day', ref.month == null ? errors.dayWithoutMonth : errors.date)
   }
 
-  out.csl = toCsl(ref) as Reference['csl']
+  const csl = toCsl(ref)
+  out.csl = csl as Reference['csl']
+  out.apa = formatReference({ ...csl, id: 'ref' }).text
   const lead = leadName(ref.contributors)
   const title = ref.title ?? ''
   const when = year != null ? String(year) : t.noDate
@@ -181,11 +198,12 @@ export const References: CollectionConfig = {
   labels: { singular: t.singular, plural: t.plural },
   admin: {
     useAsTitle: 'label',
-    defaultColumns: ['label', 'type', 'containerTitle', 'doi'],
+    defaultColumns: ['label', 'type', 'tier', 'containerTitle', 'doi'],
     description: t.description,
     listSearchableFields: ['label', 'title', 'containerTitle', 'doi', 'isbn'],
   },
   defaultSort: 'sortKey',
+  endpoints: [referenceImportEndpoint],
   access: {
     read: () => true,
     create,
@@ -200,6 +218,14 @@ export const References: CollectionConfig = {
     beforeDelete: [keepCited((id) => ({ references: { in: [id] } }), ar.articles.cited.reference)],
   },
   fields: [
+    {
+      name: 'importer',
+      type: 'ui',
+      admin: {
+        components: { Field: '/components/admin/references/ReferenceImport#ReferenceImport' },
+        condition: (data) => data?.id == null,
+      },
+    },
     {
       type: 'row',
       fields: [
@@ -218,6 +244,16 @@ export const References: CollectionConfig = {
           options: REFERENCE_LANGUAGES.map((value) => ({ value, label: t.languages[value] })),
         },
       ],
+    },
+    {
+      // Required, but checked here rather than in the database: references saved before
+      // tiers existed keep loading and are asked for one when next edited.
+      name: 'tier',
+      label: t.tier,
+      type: 'radio',
+      options: SOURCE_TIERS.map((value) => ({ value, label: t.tiers[value] })),
+      validate: (value: unknown) => (blank(value) ? errors.tier : true),
+      admin: { description: t.tierHint },
     },
     {
       name: 'title',
@@ -375,6 +411,11 @@ export const References: CollectionConfig = {
               name: 'accessed',
               label: t.accessed,
               type: 'date',
+              // Web pages change: their access date is part of the citation (Doc 2 §5.2).
+              validate: (value: unknown, { siblingData }: { siblingData: Sibling }) =>
+                typeOf(siblingData) === 'webpage' && !blank(siblingData?.url) && blank(value)
+                  ? errors.accessed
+                  : true,
               admin: {
                 description: t.accessedHint,
                 date: { pickerAppearance: 'dayOnly' },
@@ -382,6 +423,16 @@ export const References: CollectionConfig = {
               },
             },
           ],
+        },
+        {
+          name: 'archiveUrl',
+          label: t.archiveUrl,
+          type: 'text',
+          validate: (value: unknown) => blank(value) || httpUrl(value) || errors.url,
+          admin: {
+            description: t.archiveUrlHint,
+            condition: (data) => !blank(data?.url),
+          },
         },
       ],
     },
@@ -393,6 +444,13 @@ export const References: CollectionConfig = {
       type: 'text',
       access: { create: never, update: never },
       admin: { position: 'sidebar', readOnly: true, condition: saved },
+    },
+    {
+      name: 'apa',
+      label: t.apa,
+      type: 'textarea',
+      access: { create: never, update: never },
+      admin: { position: 'sidebar', readOnly: true, description: t.apaHint, condition: saved },
     },
     {
       name: 'csl',
