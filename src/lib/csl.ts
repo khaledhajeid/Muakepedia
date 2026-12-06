@@ -255,7 +255,8 @@ export function normalizeDoi(value: string): string | null {
     .replace(/^doi:\s*/i, '')
     .replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//i, '')
     .toLowerCase()
-  return /^10\.\d{4,9}(\.\d+)*\/\S+$/.test(doi) ? doi : null
+  // No real DOI holds a double quote; refusing it keeps the DOI safe inside an href.
+  return /^10\.\d{4,9}(\.\d+)*\/[^\s"]+$/.test(doi) ? doi : null
 }
 
 export const doiUrl = (doi: string) => `https://doi.org/${doi}`

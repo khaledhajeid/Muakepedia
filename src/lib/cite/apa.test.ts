@@ -138,6 +138,17 @@ describe('APA 7 for other sources', () => {
     expect(entry.html).toContain('&#60;script&#62;')
     expect(entry.html).toContain('<a href="https://doi.org/10.1/x">')
   })
+
+  it('keeps a quote in a DOI or URL inside the link', () => {
+    for (const item of [
+      { ...darwin, DOI: '10.1234/x"onmouseover="alert(1)' },
+      { ...darwin, URL: 'https://a.example/"onmouseover="alert(2)' },
+    ]) {
+      const { html } = formatReference(item)
+      expect(html).not.toMatch(/"\s*onmouseover=/)
+      expect(html).toMatch(/href="[^"]*%22onmouseover=%22alert/)
+    }
+  })
 })
 
 describe('formatBibliography', () => {

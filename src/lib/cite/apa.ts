@@ -101,7 +101,10 @@ export type FormattedReference = {
   id: string
   /** `rtl` for Arabic sources, `ltr` for the rest. */
   dir: 'rtl' | 'ltr'
-  /** citeproc's HTML: text escaped, titles in `<i>`, DOI/URL as links. */
+  /**
+   * citeproc's HTML: `&`, `<` and `>` escaped (not quotes), titles in `<i>`, DOI/URL as links
+   * whose addresses `linkSafe` has made quote-free.
+   */
   html: string
   text: string
   /** A copy in a web archive, linked after the entry («نسخة مؤرشفة»). */
@@ -136,9 +139,23 @@ const entryHtml = (html: string) =>
     .replace(/<\/div>$/, '')
     .trim()
 
+/**
+ * citeproc writes a DOI or URL into `href="…"` escaping only `&`, `<` and `>`, so a quote in
+ * one would end the attribute. The References hooks already refuse or encode quotes; this
+ * makes the formatter safe on its own for any CSL item it is given.
+ */
+function linkSafe(item: CslItem): CslItem {
+  const quoteFree = (value: string) => value.replace(/["'\s]/g, (c) => encodeURIComponent(c))
+  return {
+    ...item,
+    ...(typeof item.DOI === 'string' && { DOI: quoteFree(item.DOI) }),
+    ...(typeof item.URL === 'string' && { URL: quoteFree(item.URL) }),
+  }
+}
+
 function formatGroup(items: CslItem[], arabic: boolean): FormattedReference[] {
   if (!items.length) return []
-  const cite = new Cite(items)
+  const cite = new Cite(items.map(linkSafe))
   const opts = { ...options(arabic), asEntryArray: true as const }
   const html = cite.format('bibliography', { ...opts, format: 'html', hyperlinks: true })
   const text = new Map(cite.format('bibliography', { ...opts, format: 'text' }))

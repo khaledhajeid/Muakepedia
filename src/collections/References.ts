@@ -165,8 +165,12 @@ const deriveReference: CollectionBeforeChangeHook<Reference> = async ({
       ? null
       : (normalizeIssn(data.issn!) ?? fail(req, 'issn', errors.issnInvalid))
   }
-  if ('url' in data) out.url = blank(data.url) ? null : data.url!.trim()
-  if ('archiveUrl' in data) out.archiveUrl = blank(data.archiveUrl) ? null : data.archiveUrl!.trim()
+  // Stored as the URL parser writes them: quotes and spaces percent-encoded, so a link is
+  // never more than an address wherever it is put in HTML.
+  if ('url' in data) out.url = blank(data.url) ? null : new URL(data.url!.trim()).href
+  if ('archiveUrl' in data) {
+    out.archiveUrl = blank(data.archiveUrl) ? null : new URL(data.archiveUrl!.trim()).href
+  }
 
   const ref = { ...prev, ...out } as ReferenceInput
   const year = ref.year ?? null
