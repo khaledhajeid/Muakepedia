@@ -160,12 +160,12 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   DROP TABLE "about" CASCADE;
   DROP TABLE "editorial_policy" CASCADE;
   DROP TABLE "_editorial_policy_v" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_team_members_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_team_members_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_documents_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_documents_fk";
   
-  DROP INDEX "payload_locked_documents_rels_team_members_id_idx";
-  DROP INDEX "payload_locked_documents_rels_documents_id_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_team_members_id_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_documents_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "team_members_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "documents_id";
   DROP TYPE "public"."enum_team_members_group";

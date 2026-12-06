@@ -692,6 +692,10 @@ export interface Reference {
     | 'manuscript';
   language?: ('ar' | 'en' | 'fr' | 'de' | 'es' | 'tr' | 'fa') | null;
   /**
+   * بحسب السياسة التحريرية (5.1). المصادر المجهولة ووسائل التواصل والموسوعات العامة ليست مصادر.
+   */
+  tier?: ('1' | '2' | '3') | null;
+  /**
    * كما ورد في المرجع نفسه، بلغته الأصلية.
    */
   title: string;
@@ -754,14 +758,22 @@ export interface Reference {
   issn?: string | null;
   url?: string | null;
   /**
-   * متى رُوجع الرابط آخر مرة.
+   * متى رُوجع الرابط آخر مرة. مطلوب لصفحات الويب لأنها تتغير.
    */
   accessed?: string | null;
+  /**
+   * رابط نسخة محفوظة من الصفحة في أرشيف ويب، مثل ⁦web.archive.org⁩، للمصادر التي قد تتغير أو تختفي.
+   */
+  archiveUrl?: string | null;
   /**
    * تظهر مع المرجع في قائمة المراجع، مثل: «ترجمة عن الطبعة الإنجليزية».
    */
   note?: string | null;
   label?: string | null;
+  /**
+   * المرجع كما يظهر في قائمة المراجع، بأسلوب APA 7 المكيَّف للمراجع العربية.
+   */
+  apa?: string | null;
   /**
    * يُولَّد تلقائيًا من الحقول أعلاه، ومنه تُنسَّق الإحالات وقائمة المراجع.
    */
@@ -1307,6 +1319,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface ReferencesSelect<T extends boolean = true> {
   type?: T;
   language?: T;
+  tier?: T;
   title?: T;
   contributors?:
     | T
@@ -1340,8 +1353,10 @@ export interface ReferencesSelect<T extends boolean = true> {
   issn?: T;
   url?: T;
   accessed?: T;
+  archiveUrl?: T;
   note?: T;
   label?: T;
+  apa?: T;
   csl?: T;
   sortKey?: T;
   createdBy?: T;

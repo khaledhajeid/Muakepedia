@@ -341,6 +341,7 @@ describe('Articles', () => {
         collection: 'references',
         data: {
           type: 'book',
+          tier: '1',
           title: `${title} ${tag}`,
           year: 1984,
           contributors: [{ role: 'author', kind: 'person', family: 'الجابري' }],
@@ -576,6 +577,7 @@ describe('Articles', () => {
           collection: 'references',
           data: {
             type: 'book',
+            tier: '1',
             title: `${title} ${tag}`,
             year: 2001,
             contributors: [{ role: 'author', kind: 'person', family: 'حسن' }],
@@ -1166,7 +1168,7 @@ describe('Articles', () => {
       })
       const reference = await payload.create({
         collection: 'references',
-        data: { type: 'book', title: `مرجع ${tag}` },
+        data: { type: 'book', tier: '1', title: `مرجع ${tag}` },
         overrideAccess: true,
       })
       const png = await sharp({

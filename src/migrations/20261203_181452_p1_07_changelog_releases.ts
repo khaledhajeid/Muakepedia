@@ -62,10 +62,10 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   // Generated order dropped the tables (CASCADE removes these FKs) before dropping the
   // FKs by name, which fails; detach payload_locked_documents_rels first.
   await db.execute(sql`
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_node_changes_fk";
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_tree_releases_fk";
-  DROP INDEX "payload_locked_documents_rels_node_changes_id_idx";
-  DROP INDEX "payload_locked_documents_rels_tree_releases_id_idx";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_node_changes_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_tree_releases_fk";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_node_changes_id_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_tree_releases_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "node_changes_id";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "tree_releases_id";
   DROP TABLE "node_changes" CASCADE;

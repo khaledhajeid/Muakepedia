@@ -81,6 +81,31 @@ test.describe('Admin Panel', () => {
     await expect(page.locator('input[name="publisher"]')).toHaveCount(0)
   })
 
+  test('a pasted BibTeX entry fills the reference form, and the saved entry is in APA', async () => {
+    const title = `On the Origin of Species ${Date.now()}`
+    await page.goto('/admin/collections/references/create')
+    const importer = page.locator('.mk-ref-import')
+    await importer
+      .locator('textarea')
+      .fill(
+        `@book{darwin, author={Darwin, Charles}, title={${title}}, publisher={John Murray}, address={London}, year={1859}}`,
+      )
+    await importer.getByRole('button', { name: 'استيراد' }).click()
+    await expect(importer.getByRole('status')).toContainText('مُلئت الحقول')
+    await expect(page.locator('#field-title')).toHaveValue(title)
+    await expect(page.locator('input[name="publisher"]')).toHaveValue('John Murray')
+    await expect(page.locator('input[name="contributors.0.family"]')).toHaveValue('Darwin')
+
+    await page.getByText('الأولى: أبحاث محكّمة', { exact: false }).click()
+    await page.getByRole('button', { name: /^حفظ/ }).first().click()
+    await expect(page).toHaveURL(/\/admin\/collections\/references\/\d+/, { timeout: 15_000 })
+    await expect(page.locator('#field-apa')).toHaveValue(
+      `Darwin, C. (1859). ${title}. John Murray.`,
+    )
+    const id = page.url().match(/references\/(\d+)/)![1]
+    expect((await page.request.delete(`/api/references/${id}`)).ok()).toBe(true)
+  })
+
   test('a new article autosaves as a draft with its code and slug', async () => {
     const title = `مقالة تجريبية ${Date.now()}`
     await page.goto('/admin/collections/articles/create')
@@ -190,6 +215,7 @@ test.describe('Admin Panel', () => {
     const created = await page.request.post('/api/references', {
       data: {
         type: 'book',
+        tier: '1',
         title,
         year: 1984,
         contributors: [{ role: 'author', kind: 'person', family: 'الجابري' }],

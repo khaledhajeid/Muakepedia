@@ -1,14 +1,16 @@
-import { getPayload, type Payload } from 'payload'
+import { createLocalReq, getPayload, type Payload } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { relationId } from '@/access/roles'
+import { referenceImportEndpoint } from '@/endpoints/referenceImport'
 import config from '@/payload.config'
 import type { Reference, User } from '@/payload-types'
 
 /*
  * References (P1-11): structured fields turned into CSL-JSON, normalized identifiers with
  * duplicate DOIs refused, type-dependent requirements, and who may change what, against
- * the real database.
+ * the real database. P2-09: source tier, access date and archived copy of web pages, the
+ * house-style entry, and the import endpoint.
  */
 
 const PASSWORD = 'int-Local-Only-Pass-1!'
@@ -31,7 +33,7 @@ const rejectsOn = (promise: Promise<unknown>, path: string) =>
 const reference = (data: Partial<Reference>, user = editor) =>
   payload.create({
     collection: 'references',
-    data: { type: 'book', title: `كتاب ${tag}`, ...data } as Reference,
+    data: { type: 'book', tier: '1', title: `كتاب ${tag}`, ...data } as Reference,
     ...as(user),
   })
 
@@ -134,6 +136,9 @@ describe('References', () => {
     await rejectsOn(reference({ isbn: '978-0-306-40615-8' }), 'isbn')
     await rejectsOn(reference({ issn: '0028-0837' }), 'issn')
     await rejectsOn(reference({ url: 'javascript:alert(1)' }), 'url')
+    await rejectsOn(reference({ doi: '10.1234/x"onmouseover="alert(1)' }), 'doi')
+    const quoted = await reference({ url: 'https://a.example/"x" y' })
+    expect(quoted.url).toBe('https://a.example/%22x%22%20y')
     await rejectsOn(reference({ year: 2023, month: 2, day: 29 }), 'day')
     await rejectsOn(reference({ year: 2023, day: 5 }), 'day')
     await rejectsOn(reference({ year: new Date().getUTCFullYear() + 5 }), 'year')
@@ -159,6 +164,98 @@ describe('References', () => {
       accessed: '2026-11-30T00:00:00.000Z',
     })
     expect(page.csl).toMatchObject({ URL: 'https://www.who.int/', accessed: expect.any(Object) })
+  })
+
+  it('requires a source tier', async () => {
+    await rejectsOn(reference({ tier: null }), 'tier')
+    expect((await reference({ title: `مرجع ثانوي ${tag}`, tier: '2' })).tier).toBe('2')
+  })
+
+  it('wants a web page’s access date, and keeps its archived copy', async () => {
+    const page = { type: 'webpage' as const, url: 'https://www.who.int/ar/' }
+    await rejectsOn(reference(page), 'accessed')
+    await rejectsOn(
+      reference({ ...page, accessed: '2026-11-30T00:00:00.000Z', archiveUrl: 'ftp://x/y' }),
+      'archiveUrl',
+    )
+    const doc = await reference({
+      ...page,
+      accessed: '2026-11-30T00:00:00.000Z',
+      archiveUrl: ' https://web.archive.org/web/2026/https://www.who.int/ar/ ',
+    })
+    expect(doc.archiveUrl).toBe('https://web.archive.org/web/2026/https://www.who.int/ar/')
+    expect(doc.csl).toMatchObject({ custom: { 'archived-url': doc.archiveUrl } })
+  })
+
+  it('renders the entry in the house style, APA 7 adapted for Arabic', async () => {
+    const doc = await reference({
+      title: `القانون في الطب ${tag}`,
+      language: 'ar',
+      contributors: [{ role: 'author', kind: 'person', family: 'ابن سينا', given: 'الحسين' }],
+      year: 1999,
+      publisher: 'دار الكتب العلمية',
+      edition: '2',
+    })
+    expect(doc.apa).toBe(
+      `ابن سينا، الحسين. (1999). القانون في الطب ${tag} (ط. 2). دار الكتب العلمية.`,
+    )
+    const updated = await payload.update({
+      collection: 'references',
+      id: doc.id,
+      data: { year: null },
+      ...as(editor),
+    })
+    expect(updated.apa).toContain('(د.ت)')
+  })
+
+  describe('import', () => {
+    const call = async (user: User | null, input: unknown) => {
+      const req = await createLocalReq({ user: user ?? undefined }, payload)
+      req.json = async () => ({ input })
+      const res = await referenceImportEndpoint.handler(req)
+      return { status: res.status, body: (await res.json()) as Record<string, unknown> }
+    }
+
+    it('fills the form from BibTeX without saving anything', async () => {
+      const title = `Imported ${tag}`
+      const { status, body } = await call(
+        verified(reviewer),
+        `@book{k, author={Darwin, Charles}, title={${title}}, publisher={Murray}, year={1859}}`,
+      )
+      expect(status).toBe(200)
+      expect(body).toMatchObject({
+        data: { type: 'book', title, year: 1859, publisher: 'Murray' },
+        existing: null,
+      })
+      const { totalDocs } = await payload.count({
+        collection: 'references',
+        where: { title: { equals: title } },
+      })
+      expect(totalDocs).toBe(0)
+    })
+
+    it('names the reference already holding the DOI', async () => {
+      const { body } = await call(
+        verified(editor),
+        `@article{k, title={x}, journal={y}, doi={${DOI.toUpperCase()}}}`,
+      )
+      expect(body.existing).toMatchObject({ id: expect.any(Number) })
+    })
+
+    it('explains what it could not read', async () => {
+      const { status, body } = await call(verified(editor), 'not a reference')
+      expect(status).toBe(400)
+      expect(body.message).toMatch(/DOI/)
+    })
+
+    it('is for active staff in a verified session only', async () => {
+      const bib = '@book{k, title={x}}'
+      expect((await call(null, bib)).status).toBe(403)
+      const unverified = { ...editor, hasTotp: true, _strategy: 'local-jwt' } as User
+      expect((await call(unverified, bib)).status).toBe(403)
+      const inactive = { ...verified(editor), active: false } as User
+      expect((await call(inactive, bib)).status).toBe(403)
+    })
   })
 
   describe('access', () => {

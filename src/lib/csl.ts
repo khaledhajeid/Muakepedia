@@ -116,8 +116,21 @@ export type ReferenceInput = {
   issn?: string | null
   url?: string | null
   accessed?: string | null
+  /** A copy in a web archive (Doc 2 §5.2 item 5), for pages that may change or vanish. */
+  archiveUrl?: string | null
   note?: string | null
 } & { [K in DetailField]?: string | null }
+
+/**
+ * Source tiers (Doc 2 §5.1, table 4): 1 peer-reviewed research, official standards and
+ * reports, academic books (the basis for core claims); 2 reviews, specialised refereed
+ * encyclopedias, refereed proceedings (context; cite the original when possible); 3 science
+ * journalism, institutions' sites, expert interviews (context and recent developments, never
+ * alone for a core claim). Anonymous sites, social media and unverifiable machine-generated
+ * text are not sources at all, and general encyclopedias aren't either.
+ */
+export const SOURCE_TIERS = ['1', '2', '3'] as const
+export type SourceTier = (typeof SOURCE_TIERS)[number]
 
 export type CslName = { family?: string; given?: string; literal?: string }
 export type CslDate = { 'date-parts': [number, ...number[]][] }
@@ -135,6 +148,8 @@ export type CslItem = {
   ISSN?: string
   URL?: string
   note?: string
+  /** CSL-JSON's slot for data outside the standard variables. */
+  custom?: { 'archived-url'?: string }
 } & Record<string, unknown>
 
 const text = (value: unknown): string | undefined =>
@@ -200,6 +215,8 @@ export function toCsl(ref: ReferenceInput): CslItem {
     item.URL = url
     const accessed = ref.accessed ? dateParts(ref.accessed) : undefined
     if (accessed) item.accessed = accessed
+    const archived = text(ref.archiveUrl)
+    if (archived) item.custom = { 'archived-url': archived }
   }
   const note = text(ref.note)
   if (note) item.note = note
@@ -238,7 +255,8 @@ export function normalizeDoi(value: string): string | null {
     .replace(/^doi:\s*/i, '')
     .replace(/^(https?:\/\/)?(dx\.)?(www\.)?doi\.org\//i, '')
     .toLowerCase()
-  return /^10\.\d{4,9}(\.\d+)*\/\S+$/.test(doi) ? doi : null
+  // No real DOI holds a double quote; refusing it keeps the DOI safe inside an href.
+  return /^10\.\d{4,9}(\.\d+)*\/[^\s"]+$/.test(doi) ? doi : null
 }
 
 export const doiUrl = (doi: string) => `https://doi.org/${doi}`

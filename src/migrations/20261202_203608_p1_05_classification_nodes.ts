@@ -109,8 +109,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
 export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
    -- Before the tables: dropping classification_nodes CASCADE would remove this FK first.
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_classification_nodes_fk";
-  DROP INDEX "payload_locked_documents_rels_classification_nodes_id_idx";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_classification_nodes_fk";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_classification_nodes_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "classification_nodes_id";
   ALTER TABLE "users_rels" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "classification_nodes_synonyms_ar" DISABLE ROW LEVEL SECURITY;

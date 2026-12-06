@@ -107,6 +107,10 @@ Staff invites and password resets are sent through [Resend](https://resend.com).
 
 **Links never use the request's address.** They are always built from `NEXT_PUBLIC_SERVER_URL`, so a forged `Host` header can't redirect a token to another site. On Preview this means links point to production unless the variable is set for Preview too.
 
+## Reference import: Crossref and DataCite (P2-09)
+
+Pasting a DOI on a new reference looks it up server-side in Crossref (`api.crossref.org`), then DataCite (`api.datacite.org`) for DOIs Crossref doesn't know. No account or key is needed. Optionally set `CROSSREF_MAILTO` (not sensitive) to a shared project contact address: Crossref then serves the requests from its "polite" pool, which is faster and more reliable. Without it lookups still work. If both services are down, editors see a message and can enter the reference by hand; BibTeX and RIS pastes never leave the server.
+
 ## Neon preview databases
 
 The Vercel-managed Neon integration creates a database branch `preview/<git-branch>` for each branch with a preview deployment, and only deletes it once Vercel deletes that deployment (months, under its retention policy). The free plan allows 10 branches; when they run out, previews fail with "Resource provisioning failed".

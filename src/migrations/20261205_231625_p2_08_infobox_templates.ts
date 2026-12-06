@@ -146,18 +146,18 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "infobox_templates" DISABLE ROW LEVEL SECURITY;
   DROP TABLE "infobox_templates_fields" CASCADE;
   DROP TABLE "infobox_templates" CASCADE;
-  ALTER TABLE "articles" DROP CONSTRAINT "articles_infobox_template_id_infobox_templates_id_fk";
+  ALTER TABLE "articles" DROP CONSTRAINT IF EXISTS "articles_infobox_template_id_infobox_templates_id_fk";
   
-  ALTER TABLE "_articles_v" DROP CONSTRAINT "_articles_v_version_infobox_template_id_infobox_templates_id_fk";
+  ALTER TABLE "_articles_v" DROP CONSTRAINT IF EXISTS "_articles_v_version_infobox_template_id_infobox_templates_id_fk";
   
-  ALTER TABLE "classification_nodes" DROP CONSTRAINT "classification_nodes_infobox_template_id_infobox_te_b7997f80_fk";
+  ALTER TABLE "classification_nodes" DROP CONSTRAINT IF EXISTS "classification_nodes_infobox_template_id_infobox_te_b7997f80_fk";
   
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_infobox_templates_fk";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_infobox_templates_fk";
   
-  DROP INDEX "articles_infobox_template_idx";
-  DROP INDEX "_articles_v_version_version_infobox_template_idx";
-  DROP INDEX "classification_nodes_infobox_template_idx";
-  DROP INDEX "payload_locked_documents_rels_infobox_templates_id_idx";
+  DROP INDEX IF EXISTS "articles_infobox_template_idx";
+  DROP INDEX IF EXISTS "_articles_v_version_version_infobox_template_idx";
+  DROP INDEX IF EXISTS "classification_nodes_infobox_template_idx";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_infobox_templates_id_idx";
   ALTER TABLE "articles_infobox" ADD COLUMN "label" varchar;
   ALTER TABLE "_articles_v_version_infobox" ADD COLUMN "label" varchar;
   ALTER TABLE "articles_infobox" DROP COLUMN "key";

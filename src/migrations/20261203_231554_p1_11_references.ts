@@ -70,8 +70,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   // Locked-document links first: dropping the tables with CASCADE would remove their key.
   await db.execute(sql`
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_references_fk";
-  DROP INDEX "payload_locked_documents_rels_references_id_idx";
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT IF EXISTS "payload_locked_documents_rels_references_fk";
+  DROP INDEX IF EXISTS "payload_locked_documents_rels_references_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "references_id";
   DROP TABLE "references_contributors" CASCADE;
   DROP TABLE "references" CASCADE;

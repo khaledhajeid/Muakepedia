@@ -54,14 +54,14 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
 
 export async function down({ db }: MigrateDownArgs): Promise<void> {
   await db.execute(sql`
-   ALTER TABLE "media" DROP CONSTRAINT "media_uploaded_by_id_users_id_fk";
+   ALTER TABLE "media" DROP CONSTRAINT IF EXISTS "media_uploaded_by_id_users_id_fk";
   
-  DROP INDEX "media_status_idx";
-  DROP INDEX "media_uploaded_by_idx";
-  DROP INDEX "media_sizes_thumbnail_sizes_thumbnail_filename_idx";
-  DROP INDEX "media_sizes_card_sizes_card_filename_idx";
-  DROP INDEX "media_sizes_feature_sizes_feature_filename_idx";
-  DROP INDEX "media_sizes_og_sizes_og_filename_idx";
+  DROP INDEX IF EXISTS "media_status_idx";
+  DROP INDEX IF EXISTS "media_uploaded_by_idx";
+  DROP INDEX IF EXISTS "media_sizes_thumbnail_sizes_thumbnail_filename_idx";
+  DROP INDEX IF EXISTS "media_sizes_card_sizes_card_filename_idx";
+  DROP INDEX IF EXISTS "media_sizes_feature_sizes_feature_filename_idx";
+  DROP INDEX IF EXISTS "media_sizes_og_sizes_og_filename_idx";
   ALTER TABLE "media" DROP COLUMN "caption";
   ALTER TABLE "media" DROP COLUMN "credit";
   ALTER TABLE "media" DROP COLUMN "license";
