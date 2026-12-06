@@ -741,3 +741,47 @@ html[data-theme='dark'] .mk-callout--definition {
   padding-inline-start: 1.25rem;
   color: var(--theme-warning-750, var(--theme-elevation-800));
 }
+
+/* Reviewer's revision request panel on an article (P2-11) */
+.mk-revision-submit__label {
+  margin: 0 0 calc(var(--base) / 4);
+  font-weight: 600;
+}
+
+.mk-revision-submit__note {
+  display: block;
+  inline-size: 100%;
+  margin-block: calc(var(--base) / 2);
+  padding: calc(var(--base) / 2) calc(var(--base) * 0.75);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-s);
+  background: var(--theme-input-bg);
+  color: var(--theme-elevation-800);
+  font: inherit;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--theme-elevation-500);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--theme-elevation-400);
+    box-shadow: 0 0 0 1px var(--theme-elevation-400);
+  }
+}
+
+.mk-revision-submit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--base) / 2);
+
+  .btn {
+    margin: 0;
+  }
+}
+
+.mk-revision-submit__error {
+  margin: calc(var(--base) / 2) 0 0;
+  color: var(--theme-error-500);
+}

@@ -3,6 +3,7 @@ import type {
   Access,
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
+  CollectionBeforeDeleteHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
   FieldAccess,
@@ -13,6 +14,7 @@ import { Forbidden, ValidationError } from 'payload'
 
 import { can, type MatrixUser } from '@/access/matrix'
 import { AUTO_REDIRECT } from '@/collections/Redirects'
+import { APPROVING, OPEN_STATUSES } from '@/collections/RevisionRequests'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
@@ -24,7 +26,7 @@ import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
 import { toSlug, uniqueSlug } from '@/lib/slug'
-import type { Article, ClassificationNode } from '@/payload-types'
+import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
 
 /*
@@ -40,7 +42,10 @@ import { LINK_TYPES } from '@/tree/rules'
  *   archive and feature them. Deleting is archiving: editors never hard delete.
  * - Reviewers: create and edit drafts of articles in their supervising editor's scope,
  *   never publish, unpublish, archive or feature. Their drafts sit over the live version
- *   until an editor publishes them; readers never see them.
+ *   until an editor publishes them; readers never see them. A draft holding a reviewer's
+ *   unpublished changes (`pendingReviewers`) is published only by that reviewer's
+ *   supervising editor or a Super Admin (PLAN §8 "approve reviewer revisions: own
+ *   reviewers"); reviewers submit it to them as a revision request (RevisionRequests).
  * An article is "in scope" through its published placement or the placement of its latest
  * draft (`latestNode`, mirrored onto the main row on every save): drafts never write the
  * main row, so without the mirror nobody but the author could reach an unpublished
@@ -224,6 +229,20 @@ const isPublisher = async (req: PayloadRequest, id: number): Promise<boolean> =>
   }
 }
 
+const loadUsers = async (req: PayloadRequest, ids: number[]): Promise<User[]> =>
+  ids.length
+    ? (
+        await req.payload.find({
+          collection: 'users',
+          where: { id: { in: ids } },
+          depth: 0,
+          pagination: false,
+          overrideAccess: true,
+          req,
+        })
+      ).docs
+    : []
+
 const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   data,
   operation,
@@ -296,6 +315,35 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
   out.lastEditedBy = user?.id ?? prev?.lastEditedBy ?? null
+
+  // Reviewers' changes since the last publication, and who may approve them.
+  const pending = [
+    ...new Set((prev?.pendingReviewers ?? []).map((r) => relationId(r)).filter((id) => id != null)),
+  ] as number[]
+  if (publish) {
+    if (pending.length && user && user.role !== 'superAdmin') {
+      const reviewers = await loadUsers(req, pending)
+      const scope = await scopeForRequest(req)
+      const nodeId = relationId(
+        ('primaryNode' in data ? data.primaryNode : prev?.primaryNode) ?? null,
+      )
+      const nodePath = nodeId == null ? null : ((await loadNode(req, nodeId))?.path ?? null)
+      const approves = (submitter: User | undefined) =>
+        can(user, 'revision.approve', {
+          scope,
+          nodePath,
+          submitter: (submitter ?? null) as MatrixUser | null,
+        })
+      if (!pending.every((id) => approves(reviewers.find((r) => r.id === id)))) {
+        fail(req, '_status', errors.notOwnReviewer)
+      }
+    }
+    out.pendingReviewers = []
+  } else if (user?.role === 'reviewer') {
+    out.pendingReviewers = pending.includes(user.id) ? pending : [...pending, user.id]
+  } else {
+    out.pendingReviewers = pending
+  }
 
   // Placement: an approved node inside the caller's scope when it changes, and inside their
   // publishing scope whenever the article is published (access also admits articles through
@@ -512,6 +560,48 @@ const syncRedirects: CollectionAfterChangeHook<Article> = async ({ doc, req }) =
   }
 }
 
+/**
+ * Publishing approves every open revision request on the article: what the reviewers
+ * submitted is now live (the publish itself was checked in `enforceArticle`).
+ */
+const approveRequests: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+  if (doc._status !== 'published') return doc
+  const { docs } = await req.payload.find({
+    collection: 'revision-requests',
+    where: { and: [{ article: { equals: doc.id } }, { status: { in: OPEN_STATUSES } }] },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    req,
+    select: { status: true },
+  })
+  req.context[APPROVING] = true
+  try {
+    for (const { id } of docs) {
+      await req.payload.update({
+        collection: 'revision-requests',
+        id,
+        data: { status: 'approved' },
+        overrideAccess: true,
+        req,
+      })
+    }
+  } finally {
+    delete req.context[APPROVING]
+  }
+  return doc
+}
+
+/** Hard delete (Super Admin only) takes the article's revision requests with it. */
+const dropRequests: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({
+    collection: 'revision-requests',
+    where: { article: { equals: id } },
+    overrideAccess: true,
+    req,
+  })
+}
+
 const approvedNodes: Where = { status: { equals: 'approved' } }
 const approvedImages: Where = {
   and: [{ status: { equals: 'approved' } }, { mimeType: { contains: 'image' } }],
@@ -547,7 +637,8 @@ export const Articles: CollectionConfig = {
   hooks: {
     beforeOperation: [draftsOnly],
     beforeChange: [enforceArticle, deriveBodyUses, checkInfobox, rememberPublicSlug],
-    afterChange: [mirrorLatestNode, syncRedirects],
+    afterChange: [mirrorLatestNode, syncRedirects, approveRequests],
+    beforeDelete: [dropRequests],
   },
   fields: [
     {
@@ -737,6 +828,15 @@ export const Articles: CollectionConfig = {
       ],
     },
     // Sidebar.
+    // Reviewers: send the draft to the supervising editor (shown to reviewers only).
+    {
+      name: 'revisionSubmit',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/revisions/SubmitRevision#SubmitRevision' },
+      },
+    },
     {
       name: 'code',
       label: t.code,
@@ -869,6 +969,14 @@ export const Articles: CollectionConfig = {
       name: 'lastEditedBy',
       type: 'relationship',
       relationTo: 'users',
+      access: { create: never, update: never, read: staffOnly },
+      admin: { hidden: true },
+    },
+    {
+      name: 'pendingReviewers',
+      type: 'relationship',
+      relationTo: 'users',
+      hasMany: true,
       access: { create: never, update: never, read: staffOnly },
       admin: { hidden: true },
     },
