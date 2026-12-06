@@ -15,6 +15,7 @@ import { Forbidden, ValidationError } from 'payload'
 import { can, type MatrixUser } from '@/access/matrix'
 import { AUTO_REDIRECT } from '@/collections/Redirects'
 import { APPROVING, OPEN_STATUSES } from '@/collections/RevisionRequests'
+import { DISCARDING, latestVersion, REVIEWED_VERSION } from '@/revisions/shared'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
@@ -130,8 +131,12 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
     // Fields are merged into `data` before `beforeChange`, so a status-only publish is
     // recognised here, on the request as sent.
     const data = (args as { data?: Record<string, unknown> }).data ?? {}
+    // The approve endpoint's publish is status-only too, but of the version the editor
+    // reviewed (checked in `enforceArticle`).
     req.context[BLIND_PUBLISH] =
-      data._status === 'published' && Object.keys(data).every((k) => BLIND_KEYS.has(k))
+      data._status === 'published' &&
+      Object.keys(data).every((k) => BLIND_KEYS.has(k)) &&
+      req.context[REVIEWED_VERSION] == null
   }
   req.context[LIVE_WRITE] =
     (operation === 'update' || operation === 'restoreVersion') &&
@@ -252,7 +257,10 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
 }) => {
   const prev = operation === 'update' ? (originalDoc as Article | undefined) : undefined
   const out: Partial<Article> = { ...data }
-  const user = activeUser(req.user) as MatrixUser | null
+  // A rejection restoring the live version as the draft is the server's doing (the request
+  // was decided with its own checks): no caller checks, and the live version's last editor.
+  const discarding = Boolean(req.context[DISCARDING])
+  const user = discarding ? null : (activeUser(req.user) as MatrixUser | null)
 
   if (operation === 'create') {
     out.code = await nextArticleCode(req.payload)
@@ -315,7 +323,16 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
       fail(req, '_status', errors.unreviewedDraft)
     }
   }
-  out.lastEditedBy = user?.id ?? prev?.lastEditedBy ?? null
+  // Approving a request publishes the version it submitted, and nothing saved since.
+  const reviewed = req.context[REVIEWED_VERSION]
+  if (publish && prev && reviewed != null) {
+    if ((await latestVersion(req, prev.id))?.id !== reviewed) {
+      fail(req, '_status', ar.revisions.errors.draftChanged)
+    }
+  }
+  out.lastEditedBy = discarding
+    ? relationId(data.lastEditedBy ?? null)
+    : (user?.id ?? prev?.lastEditedBy ?? null)
 
   // Reviewers' changes since the last publication, and who may approve them.
   const pending = [
@@ -341,6 +358,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
     // The reviewers whose changes this publish puts live: their open requests are approved.
     req.context[PUBLISHED_REVIEWERS] = pending
+    out.pendingReviewers = []
+  } else if (discarding) {
     out.pendingReviewers = []
   } else if (user?.role === 'reviewer') {
     out.pendingReviewers = pending.includes(user.id) ? pending : [...pending, user.id]

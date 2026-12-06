@@ -62,7 +62,7 @@ export function emailHTML({
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e9eaec;border-radius:8px;padding:28px;text-align:right;">
 <p style="margin:0 0 12px;font-weight:bold;color:#5c1d3a;">${escapeHTML(SITE_NAME)}</p>
 <p style="margin:0 0 12px;">${escapeHTML(greeting)}</p>
-<p style="margin:0 0 20px;">${escapeHTML(body)}</p>
+<p style="margin:0 0 20px;white-space:pre-line;">${escapeHTML(body)}</p>
 <p style="margin:0 0 20px;"><a href="${link}" style="display:inline-block;background:#5c1d3a;color:#fbf5f7;text-decoration:none;padding:10px 20px;border-radius:6px;">${escapeHTML(action)}</a></p>
 <p style="margin:0 0 8px;font-size:13px;color:#5f6670;">${escapeHTML(ar.email.linkFallback)}</p>
 <p style="margin:0 0 20px;font-size:13px;direction:ltr;text-align:left;word-break:break-all;"><a href="${link}" style="color:#5c1d3a;">${link}</a></p>

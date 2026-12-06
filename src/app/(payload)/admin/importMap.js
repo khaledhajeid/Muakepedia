@@ -37,11 +37,13 @@ import { InfoboxKeyField as InfoboxKeyField_142c978a54b15a5f16d07463b310df96 } f
 import { InfoboxRowLabel as InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b } from '../../../components/admin/infobox/InfoboxRowLabel'
 import { InfoboxFill as InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2 } from '../../../components/admin/infobox/InfoboxFill'
 import { SubmitRevision as SubmitRevision_6be5c321ffbaf8c72c167d7afddda252 } from '../../../components/admin/revisions/SubmitRevision'
+import { RevisionReview as RevisionReview_85ac2bc56d31a4b78011d0858b168df7 } from '../../../components/admin/revisions/RevisionReview'
 import { ReferenceImport as ReferenceImport_c7a993dd9bade891f00d19acf515e4bc } from '../../../components/admin/references/ReferenceImport'
 import { TemplateRowLabel as TemplateRowLabel_2781bf0ae64623081285957f920348fd } from '../../../components/admin/infobox/TemplateRowLabel'
 import { AuditDocLink as AuditDocLink_9ec4488377a39d31961405d0c8adf63e } from '../../../components/admin/AuditDocLink'
 import { Icon as Icon_dfe4008080d895d460898c3a6155e9ba } from '../../../components/admin/Icon'
 import { Logo as Logo_91a09b539d3c86b0aebf520e7564ce08 } from '../../../components/admin/Logo'
+import { RevisionBadge as RevisionBadge_1ae8b0d722dd664e370b72021a4d59de } from '../../../components/admin/revisions/RevisionBadge'
 import { FontProvider as FontProvider_4a17db3a4c055754f5a5a50cd65693a6 } from '../../../components/admin/FontProvider'
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
@@ -90,11 +92,13 @@ export const importMap = {
   "/components/admin/infobox/InfoboxRowLabel#InfoboxRowLabel": InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b,
   "/components/admin/infobox/InfoboxFill#InfoboxFill": InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2,
   "/components/admin/revisions/SubmitRevision#SubmitRevision": SubmitRevision_6be5c321ffbaf8c72c167d7afddda252,
+  "/components/admin/revisions/RevisionReview#RevisionReview": RevisionReview_85ac2bc56d31a4b78011d0858b168df7,
   "/components/admin/references/ReferenceImport#ReferenceImport": ReferenceImport_c7a993dd9bade891f00d19acf515e4bc,
   "/components/admin/infobox/TemplateRowLabel#TemplateRowLabel": TemplateRowLabel_2781bf0ae64623081285957f920348fd,
   "/components/admin/AuditDocLink#AuditDocLink": AuditDocLink_9ec4488377a39d31961405d0c8adf63e,
   "/components/admin/Icon#Icon": Icon_dfe4008080d895d460898c3a6155e9ba,
   "/components/admin/Logo#Logo": Logo_91a09b539d3c86b0aebf520e7564ce08,
+  "/components/admin/revisions/RevisionBadge#RevisionBadge": RevisionBadge_1ae8b0d722dd664e370b72021a4d59de,
   "/components/admin/FontProvider#FontProvider": FontProvider_4a17db3a4c055754f5a5a50cd65693a6,
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,

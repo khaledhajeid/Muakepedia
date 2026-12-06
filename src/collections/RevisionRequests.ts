@@ -1,5 +1,6 @@
 import type {
   Access,
+  CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
   FieldAccess,
@@ -11,6 +12,10 @@ import { ValidationError } from 'payload'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { ar } from '@/i18n/ar'
 import type { Article, RevisionRequest, User } from '@/payload-types'
+import { approveEndpoint } from '@/revisions/approve'
+import { discardDraft } from '@/revisions/discard'
+import { notify } from '@/revisions/notify'
+import { REASSIGNING, versionsOf } from '@/revisions/shared'
 
 /*
  * Revision requests (docs/PLAN.md §3.2, §8): a reviewer's draft over an article goes to the
@@ -20,8 +25,13 @@ import type { Article, RevisionRequest, User } from '@/payload-types'
  * supervisor or a Super Admin may publish a draft holding a reviewer's unpublished changes,
  * enforced in Articles), asks for changes, or rejects. Readers never see any of it.
  *
- * - The request records the draft version submitted and the version that was live then, so
- *   the review screen (P2-12) can show what changed.
+ * - The request records the draft version submitted and the version that was live then; the
+ *   review panel (RevisionReview) opens Payload's side-by-side comparison of the two and
+ *   approves through `/api/revision-requests/:id/approve` (src/revisions/approve.ts).
+ * - Rejecting puts the live version back as the article's draft when the draft holds only
+ *   the reviewer's work (src/revisions/discard.ts).
+ * - Each side is emailed when the request needs them (src/revisions/notify.ts); open
+ *   requests follow the reviewer to a new supervising editor (Users' `reassignRequests`).
  * - Who submitted, who is assigned and which versions are compared are set by the server.
  * - Comments are append-only: nobody edits or removes what someone else wrote.
  * - Closed requests (approved, rejected, withdrawn) are kept as the record and never change.
@@ -61,28 +71,6 @@ const read: Access = ({ req }) => {
 const create: Access = ({ req }) => activeUser(req.user)?.role === 'reviewer'
 
 const never: FieldAccess = () => false
-
-/** The article's latest version and the latest published one, by version id. */
-async function versionsOf(req: PayloadRequest, articleId: number) {
-  const latest = async (where: Where) => {
-    const { docs } = await req.payload.findVersions({
-      collection: 'articles',
-      where: { and: [{ parent: { equals: articleId } }, where] },
-      sort: '-updatedAt',
-      limit: 1,
-      depth: 0,
-      pagination: false,
-      overrideAccess: true,
-      req,
-      select: { id: true },
-    } as Parameters<typeof req.payload.findVersions<'articles'>>[0])
-    return docs[0] ? Number(docs[0].id) : null
-  }
-  return {
-    version: await latest({ id: { exists: true } }),
-    baseVersion: await latest({ 'version._status': { equals: 'published' } }),
-  }
-}
 
 const loadDraft = async (req: PayloadRequest, id: number): Promise<Article | null> => {
   try {
@@ -190,12 +178,14 @@ const enforceRequest: CollectionBeforeChangeHook<RevisionRequest> = async ({
   }
 
   const prev = originalDoc as RevisionRequest
-  // Everything but the status, the comments and the submitter's note is fixed.
+  // Everything but the status, the comments and the submitter's note is fixed; the
+  // assigned editor changes only when the reviewer's supervisor does.
+  const reassigned = req.context[REASSIGNING] ? relationId(data.assignedEditor ?? null) : null
   const out: Partial<RevisionRequest> = {
     ...data,
     article: relationId(prev.article)!,
     submitter: relationId(prev.submitter ?? null),
-    assignedEditor: relationId(prev.assignedEditor ?? null),
+    assignedEditor: reassigned ?? relationId(prev.assignedEditor ?? null),
     decidedBy: relationId(prev.decidedBy ?? null),
     decidedAt: prev.decidedAt ?? null,
     submittedAt: prev.submittedAt,
@@ -227,6 +217,10 @@ const enforceRequest: CollectionBeforeChangeHook<RevisionRequest> = async ({
           ? 'editor'
           : null
     if (!role || !TRANSITIONS[role][from]?.includes(to)) fail(req, 'status', t.errors.transition)
+    // Asking for changes says which: it comes with a new comment.
+    if (to === 'changesRequested' && out.comments!.length <= (prev.comments ?? []).length) {
+      fail(req, 'comments', t.errors.commentRequired)
+    }
   }
 
   out.status = to
@@ -240,6 +234,27 @@ const enforceRequest: CollectionBeforeChangeHook<RevisionRequest> = async ({
     out.decidedAt = now
   }
   return out
+}
+
+/** What a status change sets off: the rejected draft discarded, and the other side told. */
+const followUp: CollectionAfterChangeHook<RevisionRequest> = async ({
+  doc,
+  operation,
+  previousDoc,
+  req,
+}) => {
+  const from = operation === 'create' ? null : (previousDoc?.status ?? null)
+  if (doc.status === from) {
+    const moved =
+      req.context[REASSIGNING] &&
+      relationId(doc.assignedEditor ?? null) !== relationId(previousDoc?.assignedEditor ?? null)
+    if (moved && doc.status === 'pending') await notify(req, doc, 'submitted')
+    return doc
+  }
+  if (doc.status === 'rejected') await discardDraft(req, doc)
+  if (doc.status === 'pending') await notify(req, doc, 'submitted')
+  else if (doc.status !== 'withdrawn') await notify(req, doc, doc.status)
+  return doc
 }
 
 export const RevisionRequests: CollectionConfig = {
@@ -257,8 +272,17 @@ export const RevisionRequests: CollectionConfig = {
     update: read,
     delete: ({ req }) => isSuperAdmin(req.user),
   },
-  hooks: { beforeChange: [enforceRequest] },
+  hooks: { beforeChange: [enforceRequest], afterChange: [followUp] },
+  endpoints: [approveEndpoint],
   fields: [
+    // The review: comparison, decision buttons and the comment thread.
+    {
+      name: 'review',
+      type: 'ui',
+      admin: {
+        components: { Field: '/components/admin/revisions/RevisionReview#RevisionReview' },
+      },
+    },
     {
       name: 'article',
       label: t.article,
@@ -278,19 +302,23 @@ export const RevisionRequests: CollectionConfig = {
       index: true,
       options: REVISION_STATUSES.map((value) => ({ value, label: t.statuses[value] })),
       access: { create: never },
-      admin: { position: 'sidebar' },
+      // Changed through the review panel's buttons (and still checked here on the server).
+      admin: { position: 'sidebar', readOnly: true },
     },
     {
       name: 'note',
       label: t.note,
       type: 'textarea',
-      admin: { description: t.noteHint },
+      // Shown in the review panel; kept as a field for the API and the list.
+      admin: { description: t.noteHint, readOnly: true, condition: () => false },
     },
     {
       name: 'comments',
       label: t.comments,
       labels: { singular: t.comment, plural: t.comments },
       type: 'array',
+      // Shown and added to as a thread in the review panel.
+      admin: { hidden: true },
       fields: [
         { name: 'body', label: t.commentBody, type: 'textarea', required: true },
         {

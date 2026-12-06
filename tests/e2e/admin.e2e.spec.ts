@@ -474,7 +474,7 @@ test.describe('Admin Panel', () => {
     expect((await page.request.delete(`/api/articles/${id}`)).ok()).toBe(true)
   })
 
-  test('reviewers can edit an article in scope but not publish or delete it', async ({
+  test('reviewers edit and submit an article in scope; their editor reviews and approves it', async ({
     browser,
   }, testInfo) => {
     const payload = await getPayload({ config })
@@ -492,14 +492,14 @@ test.describe('Admin Panel', () => {
       } as RequiredDataFromCollectionSlug<'classification-nodes'>,
       overrideAccess: true,
     })
+    const editorLogin = {
+      email: `e2e-editor-${stamp}@example.test`,
+      password: testUser.password,
+      totpSecret: testUser.totpSecret,
+    }
     const editor = await payload.create({
       collection: 'users',
-      data: {
-        email: `e2e-editor-${stamp}@example.test`,
-        password: testUser.password,
-        role: 'editor',
-        scopeNodes: [node.id],
-      },
+      data: { ...editorLogin, role: 'editor', scopeNodes: [node.id] },
       overrideAccess: true,
     })
     const reviewer = {
@@ -569,6 +569,38 @@ test.describe('Admin Panel', () => {
       await reviewerPage.locator('.doc-controls__popup button, .popup-button').first().click()
       await expect(reviewerPage.getByRole('button', { name: 'حذف' })).toHaveCount(0)
       await context.close()
+
+      // …and the editor finds it from the badge, compares, and approves (P2-12).
+      const editorContext = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const editorPage = await editorContext.newPage()
+      await login({ page: editorPage, user: editorLogin })
+      await editorPage.goto('/admin')
+      const badge = editorPage.locator('.dashboard .mk-revision-badge')
+      await expect(badge).toContainText('طلبات بانتظار مراجعتك')
+      await expect(badge.locator('.mk-revision-badge__count')).toHaveText('1')
+      await editorPage.goto(`/admin/collections/revision-requests/${requests[0].id}`)
+      const review = editorPage.locator('.mk-review')
+      await expect(review.getByRole('heading', { level: 2 })).toHaveText(article.titleAr)
+      await expect(review.getByText('صحّحت الموجز')).toBeVisible()
+      await expect(review.getByRole('link', { name: 'عرض الفروق جنبًا إلى جنب' })).toHaveAttribute(
+        'href',
+        `/admin/collections/articles/${article.id}/versions/${requests[0].version}` +
+          `?versionFrom=${requests[0].baseVersion}`,
+      )
+      // Asking for changes needs a comment first.
+      await expect(review.getByRole('button', { name: 'طلب تعديلات' })).toBeDisabled()
+      await review.getByRole('button', { name: 'اعتماد ونشر' }).click()
+      await review.getByRole('button', { name: 'تأكيد النشر' }).click()
+      await expect(review.locator('.mk-review__status')).toHaveText('معتمد ومنشور')
+      await expect(review.getByText('الطلب مغلق.')).toBeVisible()
+      expect(
+        (await payload.findByID({ collection: 'articles', id: article.id, overrideAccess: true }))
+          .summary,
+      ).toBe('اقتراح المراجع')
+      await editorPage.goto('/admin')
+      await expect(editorPage.locator('.dashboard')).toBeVisible()
+      await expect(editorPage.locator('.mk-revision-badge')).toHaveCount(0)
+      await editorContext.close()
     } finally {
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await payload.delete({ collection: 'users', id: reviewerDoc.id, overrideAccess: true })
