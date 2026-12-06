@@ -94,11 +94,15 @@ export function clean(value: unknown): string | undefined {
     }
     return ENTITIES[code.toLowerCase()] ?? match
   })
-  const text = decoded
-    .replace(/<[^>]*>/g, '')
-    .replace(/[<>]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  // Strip tags until none is left (one pass could join `<scr<b>ipt>` into a new tag), then
+  // drop any stray angle bracket.
+  let stripped = decoded
+  let previous: string
+  do {
+    previous = stripped
+    stripped = stripped.replace(/<[^<>]*>/g, '')
+  } while (stripped !== previous)
+  const text = stripped.replace(/[<>]/g, '').replace(/\s+/g, ' ').trim()
   return text ? text.slice(0, TEXT_MAX_CHARS) : undefined
 }
 
