@@ -144,6 +144,7 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
 }
 
 const BLIND_PUBLISH = 'mk:articles:blindPublish'
+const PUBLISHED_REVIEWERS = 'mk:articles:publishedReviewers'
 const LIVE_WRITE = 'mk:articles:liveWrite'
 const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
 const saved = (data: Partial<Article>) => data?.id != null
@@ -338,6 +339,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
         fail(req, '_status', errors.notOwnReviewer)
       }
     }
+    // The reviewers whose changes this publish puts live: their open requests are approved.
+    req.context[PUBLISHED_REVIEWERS] = pending
     out.pendingReviewers = []
   } else if (user?.role === 'reviewer') {
     out.pendingReviewers = pending.includes(user.id) ? pending : [...pending, user.id]
@@ -561,14 +564,23 @@ const syncRedirects: CollectionAfterChangeHook<Article> = async ({ doc, req }) =
 }
 
 /**
- * Publishing approves every open revision request on the article: what the reviewers
- * submitted is now live (the publish itself was checked in `enforceArticle`).
+ * Publishing approves the open revision requests of the reviewers whose changes it put live
+ * (the publish itself was checked in `enforceArticle`). A republish of the live row that
+ * leaves a reviewer's draft aside approves nothing.
  */
 const approveRequests: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
-  if (doc._status !== 'published') return doc
+  const reviewers = req.context[PUBLISHED_REVIEWERS] as number[] | undefined
+  delete req.context[PUBLISHED_REVIEWERS]
+  if (doc._status !== 'published' || !reviewers?.length) return doc
   const { docs } = await req.payload.find({
     collection: 'revision-requests',
-    where: { and: [{ article: { equals: doc.id } }, { status: { in: OPEN_STATUSES } }] },
+    where: {
+      and: [
+        { article: { equals: doc.id } },
+        { submitter: { in: reviewers } },
+        { status: { in: OPEN_STATUSES } },
+      ],
+    },
     depth: 0,
     pagination: false,
     overrideAccess: true,

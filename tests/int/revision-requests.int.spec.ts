@@ -299,6 +299,16 @@ describe('Revision requests', () => {
       const article = await liveArticle()
       await draftBy(reviewer, article.id, 'للاعتماد')
       const request = await submit(reviewer, article.id)
+      // Republishing the live row (a bulk publish) leaves the draft aside: nothing approved.
+      await payload.update({
+        collection: 'articles',
+        where: { id: { equals: article.id } },
+        data: { _status: 'published' },
+        ...as(colleague),
+      })
+      expect((await getRequest(request.id)).status).toBe('pending')
+      // That republish became the latest version; the reviewer saves their draft again.
+      await draftBy(reviewer, article.id, 'للاعتماد')
       await publishAs(editor, article.id)
 
       const approved = await getRequest(request.id)
