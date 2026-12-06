@@ -1,0 +1,60 @@
+import type { WidgetServerProps } from 'payload'
+
+import { quality } from '@/dashboard/data'
+import { ar } from '@/i18n/ar'
+
+import { Widget } from './shared'
+
+const t = ar.dashboard.quality
+const percent = new Intl.NumberFormat('ar', { style: 'percent', maximumFractionDigits: 0 })
+
+/**
+ * Doc 1 table 17's quality indicators over published items. Those whose data does not exist
+ * yet (the checklist, the term base, article relations) say so instead of showing a number.
+ */
+export async function QualityWidget({ req }: WidgetServerProps) {
+  const q = await quality(req)
+  if (!q) return null
+  const { met, of, unlevelled } = q.references
+  const rows = [
+    { name: t.checklist, target: percent.format(1), pending: t.notYetChecklist },
+    {
+      name: t.references,
+      target: t.afterPilot,
+      value: of ? `${percent.format(met / of)} (${met}/${of})` : null,
+      note: of ? (unlevelled ? t.referencesNote(unlevelled) : null) : t.noData,
+    },
+    { name: t.terms, target: t.afterPilot, pending: t.notYetTerms },
+    { name: t.links, target: t.afterPilot, pending: t.notYetLinks },
+  ]
+  return (
+    <Widget id="quality" title={t.label}>
+      <table className="mk-widget__table mk-widget__table--indicators">
+        <caption>{t.caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t.indicator}</th>
+            <th scope="col">{t.value}</th>
+            <th scope="col">{t.target}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.name}>
+              <th scope="row">
+                {r.name}
+                {r.note || r.pending ? (
+                  <span className="mk-widget__meta">{r.note ?? r.pending}</span>
+                ) : null}
+              </th>
+              <td className={r.value ? undefined : 'mk-widget__muted'}>
+                {r.value ?? (r.pending ? t.notYet : '—')}
+              </td>
+              <td>{r.target}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Widget>
+  )
+}

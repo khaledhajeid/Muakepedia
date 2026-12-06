@@ -570,15 +570,15 @@ test.describe('Admin Panel', () => {
       await expect(reviewerPage.getByRole('button', { name: 'حذف' })).toHaveCount(0)
       await context.close()
 
-      // …and the editor finds it from the badge, compares, and approves (P2-12).
+      // …and the editor finds it on the dashboard, compares, and approves (P2-12, P2-13).
       const editorContext = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
       const editorPage = await editorContext.newPage()
       await login({ page: editorPage, user: editorLogin })
       await editorPage.goto('/admin')
-      const badge = editorPage.locator('.dashboard .mk-revision-badge')
-      await expect(badge).toContainText('طلبات بانتظار مراجعتك')
-      await expect(badge.locator('.mk-revision-badge__count')).toHaveText('1')
-      await editorPage.goto(`/admin/collections/revision-requests/${requests[0].id}`)
+      const pending = editorPage.getByRole('region', { name: 'طلبات المراجعة المعلّقة' })
+      await expect(pending.locator('.mk-widget__count')).toHaveText('1')
+      await pending.getByRole('link', { name: article.titleAr }).click()
+      await editorPage.waitForURL(`**/admin/collections/revision-requests/${requests[0].id}`)
       const review = editorPage.locator('.mk-review')
       await expect(review.getByRole('heading', { level: 2 })).toHaveText(article.titleAr)
       await expect(review.getByText('صحّحت الموجز')).toBeVisible()
@@ -598,7 +598,11 @@ test.describe('Admin Panel', () => {
           .summary,
       ).toBe('اقتراح المراجع')
       await editorPage.goto('/admin')
-      await expect(editorPage.locator('.dashboard')).toBeVisible()
+      await expect(
+        editorPage
+          .getByRole('region', { name: 'طلبات المراجعة المعلّقة' })
+          .getByText('لا طلبات معلّقة.'),
+      ).toBeVisible()
       await expect(editorPage.locator('.mk-revision-badge')).toHaveCount(0)
       await editorContext.close()
     } finally {

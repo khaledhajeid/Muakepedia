@@ -26,6 +26,7 @@ import { bodyMediaIds } from '@/lexical/bodyMedia'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
+import { ARTICLE_LEVELS } from '@/editorial/standards'
 import { toSlug, uniqueSlug } from '@/lib/slug'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
@@ -60,7 +61,7 @@ const slug = 'articles' as const
 const t = ar.articles
 const errors = t.errors
 
-const LEVELS = ['A', 'B', 'C', 'D'] as const
+const LEVELS = ARTICLE_LEVELS
 
 const PUBLIC: Where = {
   and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],

@@ -29,6 +29,7 @@ import { EditorialPolicy } from './globals/EditorialPolicy'
 import { ar as strings } from './i18n/ar'
 import { richTextEditor } from './lexical/editor'
 import { auditLog } from './audit/plugin'
+import { dashboard } from './dashboard/config'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
 import {
@@ -77,11 +78,11 @@ export default buildConfig({
         Logo: '/components/admin/Logo#Logo',
       },
       providers: ['/components/admin/FontProvider#FontProvider'],
-      // Revision requests waiting on the signed-in person (P2-12).
-      // On the dashboard too: the navigation starts collapsed on smaller screens.
+      // Revision requests waiting on the signed-in person (P2-12); on the dashboard the
+      // pending-revisions widget shows them.
       beforeNavLinks: ['/components/admin/revisions/RevisionBadge#RevisionBadge'],
-      beforeDashboard: ['/components/admin/revisions/RevisionBadge#RevisionBadge'],
     },
+    dashboard,
     meta: {
       titleSuffix: strings.admin.titleSuffix,
       description: strings.admin.description,

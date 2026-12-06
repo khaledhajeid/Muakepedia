@@ -1,0 +1,303 @@
+import type { Access, PayloadRequest, Where } from 'payload'
+
+import { activeUser, isSuperAdmin } from '@/access/roles'
+import { scopeForRequest, scopeWhere } from '@/access/scope'
+import { verifiedStaff } from '@/access/tree'
+import { AUDIT_SLUG } from '@/audit/AuditLog'
+import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
+import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
+
+import { type LiveRow, productionOf, qualityOf } from './indicators'
+
+/*
+ * What the admin dashboard's widgets show (P2-13). Every query runs with the viewer's own
+ * access (`overrideAccess: false`), so a widget never shows more than the collection would:
+ * before 2FA a session sees published articles only, and only a Super Admin reads the audit
+ * log. Editors' and reviewers' lists keep to their scope in the tree.
+ */
+
+export const LIST_LIMIT = 8
+
+const DAY = 24 * 60 * 60 * 1000
+
+const LIVE: Where = {
+  and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],
+}
+
+type ArticleRow = Pick<Article, 'id' | 'code' | 'titleAr' | 'updatedAt'>
+const ARTICLE_ROW = { code: true, titleAr: true, updatedAt: true } as const
+
+export type Person = { id: number; name: string }
+
+const personOf = (value: number | User | null | undefined): Person | null =>
+  value && typeof value === 'object'
+    ? { id: value.id, name: value.name || value.email || '' }
+    : null
+
+/**
+ * The tree filter for the viewer's lists: none for a Super Admin or an editor with the whole
+ * tree, their subtrees otherwise, and `false` (nothing to list) for an empty scope.
+ */
+async function scopeFilter(req: PayloadRequest, field: string): Promise<Where | null | false> {
+  if (isSuperAdmin(req.user)) return null
+  const scope = await scopeForRequest(req)
+  return scope.all ? null : scopeWhere(scope.roots, field)
+}
+
+/**
+ * The viewer, once their session has passed 2FA. The staff lists filter on staff-only
+ * fields, which a session before 2FA may not query; before it they show nothing.
+ */
+async function verifiedViewer(req: PayloadRequest) {
+  const user = activeUser(req.user)
+  return user && (await verifiedStaff({ req } as Parameters<Access>[0])) ? user : null
+}
+
+const and = (...parts: (Where | null)[]): Where => ({
+  and: parts.filter((p): p is Where => p != null),
+})
+
+/* ---------------------------------------------------------------- my queue */
+
+export type Queue = {
+  drafts: ArticleRow[]
+  totalDrafts: number
+  /** Reviewers: their requests sent back for changes. */
+  sentBack: { id: number; article: ArticleRow | null; decidedAt: string | null }[]
+}
+
+/** The viewer's unpublished work: drafts they saved last, and (reviewers) requests sent back. */
+export async function myQueue(req: PayloadRequest): Promise<Queue | null> {
+  const user = await verifiedViewer(req)
+  if (!user) return null
+  const drafts = await req.payload.find({
+    collection: 'articles',
+    draft: true,
+    where: and(
+      { _status: { equals: 'draft' } },
+      { lastEditedBy: { equals: user.id } },
+      { archived: { not_equals: true } },
+    ),
+    sort: '-updatedAt',
+    limit: LIST_LIMIT,
+    depth: 0,
+    select: ARTICLE_ROW,
+    overrideAccess: false,
+    req,
+  })
+
+  let sentBack: Queue['sentBack'] = []
+  if (user.role === 'reviewer') {
+    const requests = await req.payload.find({
+      collection: 'revision-requests',
+      where: and({ status: { equals: 'changesRequested' } }, { submitter: { equals: user.id } }),
+      sort: '-decidedAt',
+      limit: LIST_LIMIT,
+      depth: 1,
+      populate: { articles: ARTICLE_ROW },
+      select: { article: true, decidedAt: true },
+      overrideAccess: false,
+      req,
+    })
+    sentBack = requests.docs.map((r) => ({
+      id: r.id,
+      article: typeof r.article === 'object' ? (r.article as ArticleRow) : null,
+      decidedAt: r.decidedAt ?? null,
+    }))
+  }
+  return { drafts: drafts.docs as ArticleRow[], totalDrafts: drafts.totalDocs, sentBack }
+}
+
+/* ------------------------------------------------------- pending revisions */
+
+export type PendingRevisions = {
+  /** Whose requests these are: awaiting the viewer, everyone's, or the viewer's own. */
+  view: 'assigned' | 'all' | 'mine'
+  total: number
+  items: {
+    id: number
+    article: ArticleRow | null
+    submitter: Person | null
+    editor: Person | null
+    submittedAt: string | null
+  }[]
+}
+
+/**
+ * Revision requests awaiting a decision, oldest first: those assigned to an editor, all of
+ * them for a Super Admin, and a reviewer's own.
+ */
+export async function pendingRevisions(req: PayloadRequest): Promise<PendingRevisions | null> {
+  const user = await verifiedViewer(req)
+  if (!user) return null
+  const view: PendingRevisions['view'] =
+    user.role === 'superAdmin' ? 'all' : user.role === 'editor' ? 'assigned' : 'mine'
+  const whose: Where | null =
+    view === 'assigned'
+      ? { assignedEditor: { equals: user.id } }
+      : view === 'mine'
+        ? { submitter: { equals: user.id } }
+        : null
+  const { docs, totalDocs } = await req.payload.find({
+    collection: 'revision-requests',
+    where: and({ status: { equals: 'pending' } }, whose),
+    sort: 'submittedAt',
+    limit: LIST_LIMIT,
+    depth: 1,
+    populate: { articles: ARTICLE_ROW, users: { name: true, email: true } },
+    select: { article: true, submitter: true, assignedEditor: true, submittedAt: true },
+    overrideAccess: false,
+    req,
+  })
+  return {
+    view,
+    total: totalDocs,
+    items: (docs as RevisionRequest[]).map((r) => ({
+      id: r.id,
+      article: typeof r.article === 'object' ? (r.article as ArticleRow) : null,
+      submitter: personOf(r.submitter),
+      editor: personOf(r.assignedEditor),
+      submittedAt: r.submittedAt ?? null,
+    })),
+  }
+}
+
+/* ------------------------------------------------------------ review due */
+
+export type ReviewDue = {
+  overdue: number
+  dueSoon: number
+  /** Published articles with no review date at all. */
+  undated: number
+  items: (ArticleRow & { reviewDueAt: string; late: boolean })[]
+}
+
+/**
+ * Published articles whose periodic review is past due or falls within the coming
+ * REVIEW_LOOKAHEAD_DAYS, soonest first, within the viewer's scope.
+ */
+export async function reviewDue(req: PayloadRequest, now = new Date()): Promise<ReviewDue | null> {
+  if (!activeUser(req.user)) return null
+  const scope = await scopeFilter(req, 'primaryNode.path')
+  if (scope === false) return { overdue: 0, dueSoon: 0, undated: 0, items: [] }
+
+  const today = now.toISOString()
+  const horizon = new Date(now.getTime() + REVIEW_LOOKAHEAD_DAYS * DAY).toISOString()
+  const count = (where: Where) =>
+    req.payload
+      .count({ collection: 'articles', where: and(LIVE, scope, where), overrideAccess: false, req })
+      .then((r) => r.totalDocs)
+
+  const [overdue, dueSoon, undated, list] = await Promise.all([
+    count({ reviewDueAt: { less_than: today } }),
+    count(
+      and({ reviewDueAt: { greater_than_equal: today } }, { reviewDueAt: { less_than: horizon } }),
+    ),
+    count({ reviewDueAt: { exists: false } }),
+    req.payload.find({
+      collection: 'articles',
+      where: and(LIVE, scope, { reviewDueAt: { less_than: horizon } }),
+      sort: 'reviewDueAt',
+      limit: LIST_LIMIT,
+      depth: 0,
+      select: { ...ARTICLE_ROW, reviewDueAt: true },
+      overrideAccess: false,
+      req,
+    }),
+  ])
+  return {
+    overdue,
+    dueSoon,
+    undated,
+    items: (list.docs as (ArticleRow & { reviewDueAt: string })[]).map((a) => ({
+      ...a,
+      late: a.reviewDueAt < today,
+    })),
+  }
+}
+
+/* --------------------------------------------------------- recent activity */
+
+export type Activity =
+  | {
+      kind: 'audit'
+      items: Pick<AuditLog, 'id' | 'action' | 'summary' | 'actorEmail' | 'createdAt'>[]
+    }
+  | {
+      kind: 'articles'
+      items: (ArticleRow & { status: 'draft' | 'published'; editor: Person | null })[]
+    }
+
+/** Audit actions the activity list leaves out: sign-ins and sign-outs would drown the rest. */
+const QUIET = ['login', 'logout']
+
+/**
+ * A Super Admin sees the latest audit entries (sign-ins aside). Everyone else, who cannot
+ * read the audit log, sees the latest saved articles in their scope.
+ */
+export async function recentActivity(req: PayloadRequest): Promise<Activity | null> {
+  if (!(await verifiedViewer(req))) return null
+  if (isSuperAdmin(req.user)) {
+    const { docs } = await req.payload.find({
+      collection: AUDIT_SLUG,
+      where: { action: { not_in: QUIET } },
+      sort: '-createdAt',
+      limit: LIST_LIMIT,
+      depth: 0,
+      select: { action: true, summary: true, actorEmail: true, createdAt: true },
+      overrideAccess: false,
+      req,
+    })
+    return { kind: 'audit', items: docs as Extract<Activity, { kind: 'audit' }>['items'] }
+  }
+
+  const scope = await scopeFilter(req, 'latestNode.path')
+  if (scope === false) return { kind: 'articles', items: [] }
+  const { docs } = await req.payload.find({
+    collection: 'articles',
+    draft: true,
+    where: and({ archived: { not_equals: true } }, scope),
+    sort: '-updatedAt',
+    limit: LIST_LIMIT,
+    depth: 1,
+    populate: { users: { name: true, email: true } },
+    select: { ...ARTICLE_ROW, _status: true, lastEditedBy: true },
+    overrideAccess: false,
+    req,
+  })
+  return {
+    kind: 'articles',
+    items: docs.map((a) => ({
+      id: a.id,
+      code: a.code,
+      titleAr: a.titleAr,
+      updatedAt: a.updatedAt,
+      status: a._status === 'published' ? 'published' : 'draft',
+      editor: personOf(a.lastEditedBy as User | number | null | undefined),
+    })),
+  }
+}
+
+/* ------------------------------------------------- production and quality */
+
+/** Every live article's level, reference list and publication date: the whole encyclopedia. */
+async function liveArticles(req: PayloadRequest): Promise<LiveRow[]> {
+  const { docs } = await req.payload.find({
+    collection: 'articles',
+    where: LIVE,
+    pagination: false,
+    depth: 0,
+    select: { level: true, references: true, publishedAt: true },
+    overrideAccess: false,
+    req,
+  })
+  return docs as LiveRow[]
+}
+
+export async function production(req: PayloadRequest, now = new Date()) {
+  return activeUser(req.user) ? productionOf(await liveArticles(req), now) : null
+}
+
+export async function quality(req: PayloadRequest) {
+  return activeUser(req.user) ? qualityOf(await liveArticles(req)) : null
+}
