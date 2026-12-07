@@ -14,7 +14,7 @@ import { APIError, ValidationError } from 'payload'
 import { relationId } from '@/access/roles'
 import { childPath, inSubtree, toNodePath } from '@/access/scope'
 import { treeMajor as major, treeMinor as minor, verifiedStaff } from '@/access/tree'
-import { changeReasonField, recordChange } from '@/collections/NodeChanges'
+import { changeProposalField, changeReasonField, recordChange } from '@/collections/NodeChanges'
 import { articlesUsing } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
 import { normalizeArabic } from '@/lib/arabicNormalize'
@@ -270,6 +270,7 @@ const logNodeChange: CollectionAfterChangeHook<ClassificationNode> = async ({
     nodeCode: doc.code,
     diff,
     reason: (data as { changeReason?: unknown }).changeReason,
+    proposal: (data as { changeProposal?: unknown }).changeProposal,
   })
   return doc
 }
@@ -449,7 +450,7 @@ export const ClassificationNodes: CollectionConfig = {
               defaultSort: '-createdAt',
               admin: {
                 allowCreate: false,
-                defaultColumns: ['createdAt', 'type', 'release', 'approver', 'reason'],
+                defaultColumns: ['createdAt', 'type', 'release', 'approver', 'reason', 'proposal'],
               },
             },
           ],
@@ -560,6 +561,7 @@ export const ClassificationNodes: CollectionConfig = {
         typeof value === 'string' && /^\d+\.\d+$/.test(value) ? true : 'مثال: 0.1',
     },
     changeReasonField,
+    changeProposalField,
     // Derived fields: computed by the hooks above, never accepted from input.
     {
       name: 'path',

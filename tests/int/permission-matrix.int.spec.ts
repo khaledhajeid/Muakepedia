@@ -64,6 +64,7 @@ const STAFF_COLLECTIONS = [
   'audit-log',
   'infobox-templates',
   'revision-requests',
+  'node-proposals',
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
@@ -587,7 +588,77 @@ describe('Permission matrix (PLAN §8)', () => {
       expect(result).toEqual(only({ superAdmin: true, engineer: true }))
     })
 
-    it.todo('submit a proposal: every active account (node proposals, P2-14)')
+    it('submit a proposal: every active account', async () => {
+      const result = await row(async (actor) => {
+        const created = await payload.create({
+          collection: 'node-proposals',
+          data: {
+            kind: 'other',
+            justification: `مقترح ${tag}`,
+          } as RequiredDataFromCollectionSlug<'node-proposals'>,
+          depth: 0,
+          ...as(actor),
+        })
+        return created.status === 'submitted'
+      })
+      expect(result).toEqual(
+        only({
+          superAdmin: true,
+          editor: true,
+          outsider: true,
+          reviewer: true,
+          outsideReviewer: true,
+          engineer: true,
+        }),
+      )
+    })
+
+    /** A screened proposal from the editor, then `actor` tries to approve it. */
+    const decide = (level: 'L3' | 'L4') =>
+      row(async (actor) => {
+        const proposal = await payload.create({
+          collection: 'node-proposals',
+          data: {
+            kind: 'create',
+            nameAr: `مقترح ${tag} ${++nameSeq}`,
+            nameEn: `Proposal ${tag} ${nameSeq}`,
+            level,
+            definition: 'تعريف',
+            scope: 'نطاق',
+            proposedCode: nextCode(),
+            parent: level === 'L3' ? fieldA.id : disciplineA.id,
+            parentRelationType: 'genusSpecies',
+            sources: [{ citation: 'مصدر' }],
+            justification: 'مسوّغ',
+            expectedMaterial: 'مقالات',
+          } as RequiredDataFromCollectionSlug<'node-proposals'>,
+          depth: 0,
+          ...as('editor'),
+        })
+        await payload.update({
+          collection: 'node-proposals',
+          id: proposal.id,
+          data: { status: 'screened' },
+          depth: 0,
+          ...as('superAdmin'),
+        })
+        const decided = await payload.update({
+          collection: 'node-proposals',
+          id: proposal.id,
+          data: { status: 'approved', rationale: 'مسوّغ القرار' },
+          depth: 0,
+          ...as(actor),
+        })
+        return decided.status === 'approved'
+      })
+
+    it('decide a minor proposal: Super Admin and the knowledge engineer', async () => {
+      expect(await decide('L4')).toEqual(only({ superAdmin: true, engineer: true }))
+    })
+
+    it('decide a major proposal: Super Admin only', async () => {
+      expect(await decide('L3')).toEqual(only({ superAdmin: true }))
+    })
   })
 
   it.todo('feedback inbox: Super Admin all; editors their scope (P4-02)')

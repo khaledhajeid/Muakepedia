@@ -11,6 +11,7 @@ import { ValidationError } from 'payload'
 
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { ar } from '@/i18n/ar'
+import { appendOnly } from '@/lib/thread'
 import type { Article, RevisionRequest, User } from '@/payload-types'
 import { approveEndpoint } from '@/revisions/approve'
 import { discardDraft } from '@/revisions/discard'
@@ -100,24 +101,6 @@ const loadUser = async (req: PayloadRequest, id: number): Promise<User | null> =
   } catch {
     return null
   }
-}
-
-type Comment = NonNullable<RevisionRequest['comments']>[number]
-
-/** Earlier comments as they were, then the new ones signed by the caller. */
-function appendOnly(
-  incoming: RevisionRequest['comments'] | undefined,
-  before: RevisionRequest['comments'] | undefined,
-  author: number | null,
-): Comment[] {
-  const kept = before ?? []
-  if (!Array.isArray(incoming)) return kept
-  const known = new Set(kept.map((c) => c.id).filter(Boolean))
-  const added = incoming
-    .filter((c) => !c.id || !known.has(c.id))
-    .filter((c) => typeof c.body === 'string' && c.body.trim() !== '')
-    .map((c) => ({ body: c.body.trim(), author, at: new Date().toISOString() }))
-  return [...kept, ...added]
 }
 
 /** Status changes each party may make. Approval only comes from publishing the article. */

@@ -40,6 +40,7 @@ import { SubmitRevision as SubmitRevision_6be5c321ffbaf8c72c167d7afddda252 } fro
 import { RevisionReview as RevisionReview_85ac2bc56d31a4b78011d0858b168df7 } from '../../../components/admin/revisions/RevisionReview'
 import { ReferenceImport as ReferenceImport_c7a993dd9bade891f00d19acf515e4bc } from '../../../components/admin/references/ReferenceImport'
 import { TemplateRowLabel as TemplateRowLabel_2781bf0ae64623081285957f920348fd } from '../../../components/admin/infobox/TemplateRowLabel'
+import { ProposalReview as ProposalReview_077da1cc5f3f2e39592acddac1144bd3 } from '../../../components/admin/proposals/ProposalReview'
 import { AuditDocLink as AuditDocLink_9ec4488377a39d31961405d0c8adf63e } from '../../../components/admin/AuditDocLink'
 import { Icon as Icon_dfe4008080d895d460898c3a6155e9ba } from '../../../components/admin/Icon'
 import { Logo as Logo_91a09b539d3c86b0aebf520e7564ce08 } from '../../../components/admin/Logo'
@@ -101,6 +102,7 @@ export const importMap = {
   "/components/admin/revisions/RevisionReview#RevisionReview": RevisionReview_85ac2bc56d31a4b78011d0858b168df7,
   "/components/admin/references/ReferenceImport#ReferenceImport": ReferenceImport_c7a993dd9bade891f00d19acf515e4bc,
   "/components/admin/infobox/TemplateRowLabel#TemplateRowLabel": TemplateRowLabel_2781bf0ae64623081285957f920348fd,
+  "/components/admin/proposals/ProposalReview#ProposalReview": ProposalReview_077da1cc5f3f2e39592acddac1144bd3,
   "/components/admin/AuditDocLink#AuditDocLink": AuditDocLink_9ec4488377a39d31961405d0c8adf63e,
   "/components/admin/Icon#Icon": Icon_dfe4008080d895d460898c3a6155e9ba,
   "/components/admin/Logo#Logo": Logo_91a09b539d3c86b0aebf520e7564ce08,

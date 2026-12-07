@@ -4,7 +4,7 @@ import { V01_CODES } from '@/tree/v01'
 
 /*
  * Shared by the tree integration specs: unique node codes per run, and a cleanup that
- * removes a spec's nodes, links, releases and change log entries. Codes that stay in the
+ * removes a spec's proposals, nodes, links, releases and change log entries. Codes that stay in the
  * change log count as retired and could never be issued again. The suites share their
  * database with the seeded v0.1 tree, so they never issue its codes or touch its nodes.
  */
@@ -30,6 +30,12 @@ export async function cleanupTree(
   payload: Payload,
   { tag, codes, releases = [] }: { tag: string; codes: Set<string>; releases?: number[] },
 ) {
+  // Proposals first: implementing one cites it in the change log and the nodes it made.
+  await payload.delete({
+    collection: 'node-proposals',
+    where: { 'submitter.email': { like: `${tag}-` } },
+    overrideAccess: true,
+  })
   const { docs } = await payload.find({
     collection: 'classification-nodes',
     where: { nameEn: { like: tag } },
