@@ -791,6 +791,112 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('the live preview shows the draft and follows autosave; others are sent to sign in', async ({
+    browser,
+  }, testInfo) => {
+    // The first visit compiles the preview route under `next dev`.
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-preview-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const text = (value: string) => ({ type: 'text', text: value, format: 0, version: 1 })
+    const body = {
+      root: {
+        type: 'root',
+        direction: 'rtl',
+        format: '',
+        indent: 0,
+        version: 1,
+        children: [
+          {
+            type: 'heading',
+            tag: 'h2',
+            direction: 'rtl',
+            format: '',
+            indent: 0,
+            version: 1,
+            children: [text('النشأة')],
+          },
+          {
+            type: 'paragraph',
+            direction: 'rtl',
+            format: '',
+            indent: 0,
+            version: 1,
+            textFormat: 0,
+            children: [text('فقرة أولى من نص المقالة.')],
+          },
+        ],
+      },
+    }
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة للمعاينة ${stamp}`,
+        primaryNode: node.id,
+        summary: 'الموجز المنشور',
+        body,
+        _status: 'published',
+      } as RequiredDataFromCollectionSlug<'articles'>,
+      overrideAccess: true,
+    })
+    try {
+      await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: { summary: 'موجز المسودة' },
+        draft: true,
+        overrideAccess: true,
+      })
+
+      // The pane beside the form shows the draft, not the live version…
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      await page.locator('#live-preview-toggler').click()
+      const frame = page.frameLocator('#live-preview-iframe')
+      await expect(frame.locator('.mk-preview-strip')).toContainText('تعديلات غير منشورة', {
+        timeout: 30_000,
+      })
+      await expect(frame.locator('.mk-article__summary')).toHaveText('موجز المسودة')
+      await expect(frame.locator('.mk-body h2')).toHaveText('النشأة')
+
+      // …and follows the form as it autosaves.
+      await page.locator('#field-summary').fill('موجز بعد التعديل')
+      await expect(frame.locator('.mk-article__summary')).toHaveText('موجز بعد التعديل', {
+        timeout: 20_000,
+      })
+      await page.screenshot({ path: testInfo.outputPath('live-preview.png'), fullPage: false })
+
+      // Opened on its own it is the same page, never cached for others.
+      const response = await page.goto(`/preview/articles/${article.id}`)
+      expect(response?.headers()['cache-control']).toMatch(/no-store|private/)
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+      await page.screenshot({ path: testInfo.outputPath('preview.png'), fullPage: true })
+
+      // A visitor without a staff session is sent to sign in, and sees nothing of the draft.
+      const anonymous = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await anonymous.newPage()
+      await visitor.goto(`/preview/articles/${article.id}`)
+      await expect(visitor).toHaveURL(/\/admin\/login/)
+      await expect(visitor.getByText('موجز بعد التعديل')).toHaveCount(0)
+      await anonymous.close()
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('Super Admin edits the site pages, and the editorial policy publishes by version', async ({}, testInfo) => {
     await page.goto('/admin')
     await expect(page.getByText('صفحات الموقع').first()).toBeVisible()

@@ -348,6 +348,20 @@ export const ar = {
           ? 'دقيقتا قراءة'
           : `${minutes} ${minutes <= 10 ? 'دقائق' : 'دقيقة'} قراءة`,
   },
+  preview: {
+    pageTitle: (title: string) => `معاينة: ${title}`,
+    untitled: 'مقالة بلا عنوان',
+    label: 'معاينة المسودة',
+    hidden: 'لا يراها القرّاء',
+    published: 'منشورة',
+    draftOverLive: 'تعديلات غير منشورة على مقالة منشورة',
+    draft: 'لم تُنشر بعد',
+    archived: 'مؤرشفة',
+    savedAt: (when: string) => `آخر حفظ ${when}`,
+    byline: (names: string) => `بقلم ${names}`,
+    empty: 'لم يُكتب نص المقالة بعد.',
+    later: 'الصورة الرئيسة وفهرس المحتويات وشريط البيانات تظهر في صفحة المقالة حين تُبنى.',
+  },
   authors: {
     singular: 'مؤلف',
     plural: 'المؤلفون',
@@ -541,6 +555,9 @@ export const ar = {
     },
   },
   articles: {
+    previewMobile: 'هاتف',
+    previewTablet: 'جهاز لوحي',
+    previewDesktop: 'حاسوب',
     singular: 'مقالة',
     plural: 'المقالات',
     description:
