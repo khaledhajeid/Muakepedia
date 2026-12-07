@@ -76,6 +76,7 @@ export interface Config {
     'classification-nodes': ClassificationNode;
     'infobox-templates': InfoboxTemplate;
     'node-relations': NodeRelation;
+    'node-proposals': NodeProposal;
     'node-changes': NodeChange;
     'tree-releases': TreeRelease;
     redirects: Redirect;
@@ -109,6 +110,7 @@ export interface Config {
     'classification-nodes': ClassificationNodesSelect<false> | ClassificationNodesSelect<true>;
     'infobox-templates': InfoboxTemplatesSelect<false> | InfoboxTemplatesSelect<true>;
     'node-relations': NodeRelationsSelect<false> | NodeRelationsSelect<true>;
+    'node-proposals': NodeProposalsSelect<false> | NodeProposalsSelect<true>;
     'node-changes': NodeChangesSelect<false> | NodeChangesSelect<true>;
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
@@ -315,6 +317,10 @@ export interface ClassificationNode {
    * يُسجَّل مع هذا الحفظ في سجل التغييرات، ولا يُحفظ في البطاقة.
    */
   changeReason?: string | null;
+  /**
+   * اختر الطلب المعتمد إن كان هذا الحفظ تنفيذًا له؛ يُربط به في سجل التغييرات.
+   */
+  changeProposal?: (number | null) | NodeProposal;
   path?: string | null;
   label?: string | null;
   nameKey?: string | null;
@@ -366,7 +372,113 @@ export interface NodeRelation {
    * يُسجَّل مع هذا الحفظ في سجل التغييرات، ولا يُحفظ في البطاقة.
    */
   changeReason?: string | null;
+  /**
+   * اختر الطلب المعتمد إن كان هذا الحفظ تنفيذًا له؛ يُربط به في سجل التغييرات.
+   */
+  changeProposal?: (number | null) | NodeProposal;
   label?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * كل تغيير في شجرة التصنيف يمر بطلب رسمي: يُسجَّل برقم وتاريخ، ويفحصه مسؤول هندسة المعرفة، ويُقرَّر بحسب فئته، ثم يُنفَّذ في الشجرة ويُبلَّغ مقدّمه بالقرار وأسبابه.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-proposals".
+ */
+export interface NodeProposal {
+  id: number;
+  /**
+   * لا يتغير بعد التقديم. في تعديل البطاقة املأ ما يتغير فقط؛ ما تتركه فارغًا يبقى كما هو.
+   */
+  kind: 'create' | 'update' | 'move' | 'merge' | 'archive' | 'link' | 'other';
+  /**
+   * المدخل القائم الذي يتناوله الطلب.
+   */
+  target?: (number | null) | ClassificationNode;
+  nameAr?: string | null;
+  nameEn?: string | null;
+  synonymsAr?:
+    | {
+        name: string;
+        id?: string | null;
+      }[]
+    | null;
+  level?: ('L1' | 'L2' | 'L3' | 'L4' | 'L5') | null;
+  definition?: string | null;
+  scope?: string | null;
+  includes?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  excludes?:
+    | {
+        item: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * MAK- وثلاثة أحرف لاتينية كبيرة، لم يُستعمل من قبل.
+   */
+  proposedCode?: string | null;
+  parent?: (number | null) | ClassificationNode;
+  parentRelationType?: ('genusSpecies' | 'wholePart' | 'instance') | null;
+  mergeInto?: (number | null) | ClassificationNode;
+  /**
+   * روابط معرفية من هذا المدخل إلى مداخل أخرى.
+   */
+  relations?:
+    | {
+        node: number | ClassificationNode;
+        type: 'foundational' | 'methodological' | 'applied' | 'thematic' | 'regional' | 'associative';
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  sources?:
+    | {
+        citation: string;
+        id?: string | null;
+      }[]
+    | null;
+  justification?: string | null;
+  expectedMaterial?: string | null;
+  /**
+   * أي صلة لك بالموضوع قد تؤثر في الحكم على الطلب (الفصل ٨ من السياسة التحريرية). اتركه فارغًا إن لم توجد.
+   */
+  coi?: string | null;
+  status: 'submitted' | 'returned' | 'screened' | 'approved' | 'rejected' | 'implemented' | 'withdrawn';
+  category?: ('minor' | 'major') | null;
+  escalated?: boolean | null;
+  submitter?: (number | null) | User;
+  submittedAt?: string | null;
+  screenedBy?: (number | null) | User;
+  screenedAt?: string | null;
+  consultation?: {
+    consultant?: string | null;
+    external?: boolean | null;
+    opinion?: string | null;
+    consultedAt?: string | null;
+  };
+  rationale?: string | null;
+  deciderCoi?: string | null;
+  decidedBy?: (number | null) | User;
+  decidedAt?: string | null;
+  leadershipNotifiedAt?: string | null;
+  implementedBy?: (number | null) | User;
+  implementedAt?: string | null;
+  resultNode?: (number | null) | ClassificationNode;
+  comments?:
+    | {
+        body: string;
+        author?: (number | null) | User;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  title?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -396,6 +508,7 @@ export interface NodeChange {
   link?: (number | null) | NodeRelation;
   linkLabel?: string | null;
   reason?: string | null;
+  proposal?: (number | null) | NodeProposal;
   diff?:
     | {
         [k: string]: unknown;
@@ -1115,6 +1228,10 @@ export interface PayloadLockedDocument {
         value: number | NodeRelation;
       } | null)
     | ({
+        relationTo: 'node-proposals';
+        value: number | NodeProposal;
+      } | null)
+    | ({
         relationTo: 'node-changes';
         value: number | NodeChange;
       } | null)
@@ -1490,6 +1607,7 @@ export interface ClassificationNodesSelect<T extends boolean = true> {
   activation?: T;
   treeVersion?: T;
   changeReason?: T;
+  changeProposal?: T;
   path?: T;
   label?: T;
   nameKey?: T;
@@ -1528,7 +1646,94 @@ export interface NodeRelationsSelect<T extends boolean = true> {
   note?: T;
   date?: T;
   changeReason?: T;
+  changeProposal?: T;
   label?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "node-proposals_select".
+ */
+export interface NodeProposalsSelect<T extends boolean = true> {
+  kind?: T;
+  target?: T;
+  nameAr?: T;
+  nameEn?: T;
+  synonymsAr?:
+    | T
+    | {
+        name?: T;
+        id?: T;
+      };
+  level?: T;
+  definition?: T;
+  scope?: T;
+  includes?:
+    | T
+    | {
+        item?: T;
+        id?: T;
+      };
+  excludes?:
+    | T
+    | {
+        item?: T;
+        id?: T;
+      };
+  proposedCode?: T;
+  parent?: T;
+  parentRelationType?: T;
+  mergeInto?: T;
+  relations?:
+    | T
+    | {
+        node?: T;
+        type?: T;
+        note?: T;
+        id?: T;
+      };
+  sources?:
+    | T
+    | {
+        citation?: T;
+        id?: T;
+      };
+  justification?: T;
+  expectedMaterial?: T;
+  coi?: T;
+  status?: T;
+  category?: T;
+  escalated?: T;
+  submitter?: T;
+  submittedAt?: T;
+  screenedBy?: T;
+  screenedAt?: T;
+  consultation?:
+    | T
+    | {
+        consultant?: T;
+        external?: T;
+        opinion?: T;
+        consultedAt?: T;
+      };
+  rationale?: T;
+  deciderCoi?: T;
+  decidedBy?: T;
+  decidedAt?: T;
+  leadershipNotifiedAt?: T;
+  implementedBy?: T;
+  implementedAt?: T;
+  resultNode?: T;
+  comments?:
+    | T
+    | {
+        body?: T;
+        author?: T;
+        at?: T;
+        id?: T;
+      };
+  title?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1545,6 +1750,7 @@ export interface NodeChangesSelect<T extends boolean = true> {
   link?: T;
   linkLabel?: T;
   reason?: T;
+  proposal?: T;
   diff?: T;
   release?: T;
   approver?: T;

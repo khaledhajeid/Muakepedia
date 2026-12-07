@@ -687,6 +687,110 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('a node proposal is screened, decided and carried out from its panel', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-proposal-${Date.now()}`
+    const node = (data: Record<string, unknown>) =>
+      payload.create({
+        collection: 'classification-nodes',
+        data: {
+          code: nextCode(),
+          status: 'approved',
+          ...data,
+        } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+        overrideAccess: true,
+      })
+    try {
+      const domain = await node({ nameAr: `مجال ${tag}`, nameEn: `Domain ${tag}`, level: 'L1' })
+      const field = await node({
+        nameAr: `حقل ${tag}`,
+        nameEn: `Field ${tag}`,
+        level: 'L2',
+        parent: domain.id,
+        parentRelationType: 'genusSpecies',
+      })
+      const discipline = await node({
+        nameAr: `علم ${tag}`,
+        nameEn: `Discipline ${tag}`,
+        level: 'L3',
+        parent: field.id,
+        parentRelationType: 'genusSpecies',
+      })
+      const editor = await payload.create({
+        collection: 'users',
+        data: {
+          email: `${tag}-editor@example.test`,
+          password: testUser.password,
+          role: 'editor',
+          scopeNodes: [domain.id],
+        },
+        overrideAccess: true,
+      })
+      const code = nextCode()
+      const proposal = await payload.create({
+        collection: 'node-proposals',
+        data: {
+          kind: 'create',
+          nameAr: `فرع مقترح ${tag}`,
+          nameEn: `Proposed branch ${tag}`,
+          level: 'L4',
+          definition: 'تعريف علمي محرَّر.',
+          scope: 'ما يغطيه الفرع.',
+          proposedCode: code,
+          parent: discipline.id,
+          parentRelationType: 'genusSpecies',
+          sources: [{ citation: 'مصدر تصنيفي مرجعي' }],
+          justification: 'لا يتسع له فرع قائم.',
+          expectedMaterial: 'مقالتان في الملف الأول.',
+        } as RequiredDataFromCollectionSlug<'node-proposals'>,
+        user: { ...editor, _strategy: 'totp' },
+        overrideAccess: false,
+      })
+
+      await page.goto(`/admin/collections/node-proposals/${proposal.id}`)
+      const panel = page.locator('section.mk-proposal')
+      await expect(
+        page.getByRole('heading', { name: new RegExp(`^الطلب ${proposal.id}:`) }).first(),
+      ).toBeVisible()
+      await expect(panel.getByRole('heading', { name: 'مسار الطلب' })).toBeVisible()
+      const status = panel.locator('.mk-review__status')
+      await expect(status).toHaveText('بانتظار الفحص')
+      await expect(panel.locator('[aria-current="step"]')).toContainText('فحص الاكتمال')
+      await expect(panel.getByText('طفيف', { exact: true })).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('proposal-submitted.png'), fullPage: true })
+
+      // Step 2, then step 4 with the reasons (confirmed), then step 5.
+      await panel.getByRole('button', { name: 'اجتاز الفحص' }).click()
+      await expect(status).toHaveText('بانتظار القرار')
+      await panel.getByRole('textbox', { name: 'أسباب القرار' }).fill('يسد فجوة في العلم.')
+      await panel.getByRole('button', { name: 'اعتماد الطلب' }).click()
+      await panel.getByRole('button', { name: 'تأكيد: اعتماد الطلب' }).click()
+      await expect(status).toHaveText('معتمد، بانتظار التنفيذ')
+      await panel.getByRole('button', { name: 'تنفيذ في الشجرة' }).click()
+      await panel.getByRole('button', { name: 'تأكيد: تنفيذ في الشجرة' }).click()
+      await expect(status).toHaveText('نُفّذ')
+      await expect(
+        panel.getByRole('link', { name: new RegExp(`فتح المدخل الناتج: ${code}`) }),
+      ).toBeVisible()
+      await expect(panel.getByText('يسد فجوة في العلم.')).toBeVisible()
+      await page.screenshot({
+        path: testInfo.outputPath('proposal-implemented.png'),
+        fullPage: true,
+      })
+
+      const { docs } = await payload.find({
+        collection: 'classification-nodes',
+        where: { code: { equals: code } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(docs[0]).toMatchObject({ level: 'L4', parent: discipline.id, status: 'approved' })
+    } finally {
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('Super Admin edits the site pages, and the editorial policy publishes by version', async ({}, testInfo) => {
     await page.goto('/admin')
     await expect(page.getByText('صفحات الموقع').first()).toBeVisible()

@@ -12,7 +12,7 @@ import { ValidationError } from 'payload'
 
 import { relationId } from '@/access/roles'
 import { treeMinor, verifiedStaff } from '@/access/tree'
-import { changeReasonField, recordChange } from '@/collections/NodeChanges'
+import { changeProposalField, changeReasonField, recordChange } from '@/collections/NodeChanges'
 import { ar } from '@/i18n/ar'
 import type { ClassificationNode, NodeRelation } from '@/payload-types'
 import { diffFields, LINK_FIELDS } from '@/tree/changes'
@@ -121,6 +121,7 @@ async function logLink(
   type: 'linkAdded' | 'linkUpdated' | 'linkRemoved',
   diff: ReturnType<typeof diffFields>,
   reason?: unknown,
+  proposal?: unknown,
 ) {
   const from = await loadEnd(req, relationId(doc.from))
   await recordChange(req, {
@@ -133,6 +134,7 @@ async function logLink(
     linkLabel: doc.label,
     diff,
     reason,
+    proposal,
   })
 }
 
@@ -152,6 +154,7 @@ const logLinkChange: CollectionAfterChangeHook<NodeRelation> = async ({
     prev ? 'linkUpdated' : 'linkAdded',
     diff,
     (data as { changeReason?: unknown }).changeReason,
+    (data as { changeProposal?: unknown }).changeProposal,
   )
   return doc
 }
@@ -230,6 +233,7 @@ export const NodeRelations: CollectionConfig = {
       admin: { date: { pickerAppearance: 'dayOnly' } },
     },
     changeReasonField,
+    changeProposalField,
     {
       name: 'label',
       type: 'text',

@@ -18,6 +18,7 @@ import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { InfoboxTemplates } from './collections/InfoboxTemplates'
 import { NodeChanges } from './collections/NodeChanges'
+import { NodeProposals } from './collections/NodeProposals'
 import { NodeRelations } from './collections/NodeRelations'
 import { TreeReleases } from './collections/TreeReleases'
 import { TeamMembers } from './collections/TeamMembers'
@@ -104,6 +105,7 @@ export default buildConfig({
     ClassificationNodes,
     InfoboxTemplates,
     NodeRelations,
+    NodeProposals,
     NodeChanges,
     TreeReleases,
     Redirects,

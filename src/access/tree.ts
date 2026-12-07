@@ -14,6 +14,8 @@ const ALL = { scope: { all: true } } as const
 
 export const treeMajor = (req: PayloadRequest): boolean => can(matrixUser(req), 'tree.major', ALL)
 export const treeMinor = (req: PayloadRequest): boolean => can(matrixUser(req), 'tree.minor', ALL)
+export const treePropose = (req: PayloadRequest): boolean =>
+  can(matrixUser(req), 'tree.propose', ALL)
 
 /**
  * Staff who completed 2FA in this session. For collections that opt out of payload-totp's
