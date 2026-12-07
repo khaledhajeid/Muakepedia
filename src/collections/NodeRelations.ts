@@ -165,11 +165,11 @@ const logLinkRemoval: CollectionAfterDeleteHook<NodeRelation> = async ({ doc, re
 
 export const NodeRelations: CollectionConfig = {
   slug,
-  labels: { singular: 'رابط معرفي', plural: 'الروابط المعرفية' },
+  labels: { singular: ar.tree.links.singular, plural: ar.tree.links.plural },
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['from', 'type', 'to', 'note'],
-    description: 'روابط مصنّفة بين المداخل (تأسيسية، منهجية، تطبيقية، موضوعية، إقليمية، ترابطية).',
+    description: ar.tree.links.description,
   },
   access: {
     read: readLinks,
@@ -189,7 +189,7 @@ export const NodeRelations: CollectionConfig = {
       fields: [
         {
           name: 'from',
-          label: 'من',
+          label: ar.tree.links.from,
           type: 'relationship',
           relationTo: 'classification-nodes',
           required: true,
@@ -200,14 +200,14 @@ export const NodeRelations: CollectionConfig = {
         },
         {
           name: 'type',
-          label: 'نوع الرابط',
+          label: ar.tree.links.type,
           type: 'select',
           required: true,
           options: LINK_TYPES.map((value) => ({ value, label: ar.tree.linkTypes[value] })),
         },
         {
           name: 'to',
-          label: 'إلى',
+          label: ar.tree.links.to,
           type: 'relationship',
           relationTo: 'classification-nodes',
           required: true,
@@ -223,10 +223,10 @@ export const NodeRelations: CollectionConfig = {
         },
       ],
     },
-    { name: 'note', label: 'ملاحظة', type: 'textarea' },
+    { name: 'note', label: ar.tree.links.note, type: 'textarea' },
     {
       name: 'date',
-      label: 'تاريخ التسجيل',
+      label: ar.tree.links.createdAt,
       type: 'date',
       required: true,
       defaultValue: () => new Date().toISOString(),

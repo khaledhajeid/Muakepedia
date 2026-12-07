@@ -3,6 +3,10 @@
  * At least 12 characters, at most 128, not built from the account's email or the
  * site's name, and not one of the passwords attackers try first.
  */
+import { ar } from '@/i18n/ar'
+
+const t = ar.users.passwordPolicy
+
 export const PASSWORD_MIN = 12
 export const PASSWORD_MAX = 128
 
@@ -31,17 +35,17 @@ const normalize = (s: string) => s.normalize('NFKC').toLowerCase().replace(/ُ/g
 /** Returns an Arabic error message, or null when the password is acceptable. */
 export function checkPassword(password: string, email?: string | null): string | null {
   const length = [...password].length
-  if (length < PASSWORD_MIN) return `يجب ألا تقل كلمة المرور عن ${PASSWORD_MIN} حرفًا.`
-  if (length > PASSWORD_MAX) return `يجب ألا تزيد كلمة المرور على ${PASSWORD_MAX} حرفًا.`
+  if (length < PASSWORD_MIN) return t.tooShort(PASSWORD_MIN)
+  if (length > PASSWORD_MAX) return t.tooLong(PASSWORD_MAX)
 
   const p = normalize(password)
-  if (new Set(p).size < 4) return 'كلمة المرور مكررة الأحرف إلى حد يسهل تخمينها.'
-  if (COMMON.has(p)) return 'كلمة المرور هذه شائعة ويسهل تخمينها. اختر عبارة أطول وأقل توقعًا.'
+  if (new Set(p).size < 4) return t.repetitive
+  if (COMMON.has(p)) return t.common
 
   const local = email ? normalize(email.split('@')[0] ?? '') : ''
-  if (local.length >= 4 && p.includes(local)) return 'لا تُبنَ كلمة المرور على البريد الإلكتروني.'
+  if (local.length >= 4 && p.includes(local)) return t.fromEmail
   if (SITE_WORDS.some((w) => p.includes(normalize(w)))) {
-    return 'لا تُبنَ كلمة المرور على اسم الموسوعة.'
+    return t.fromSiteName
   }
   return null
 }

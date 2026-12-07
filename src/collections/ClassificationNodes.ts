@@ -307,12 +307,12 @@ const keepNodesWithMaterial: CollectionBeforeDeleteHook = async ({ id, req }) =>
 
 export const ClassificationNodes: CollectionConfig = {
   slug,
-  labels: { singular: 'مدخل تصنيفي', plural: 'شجرة التصنيف' },
+  labels: { singular: t.nodes.singular, plural: t.nodes.plural },
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['code', 'nameAr', 'level', 'parent', 'status', 'activation'],
     listSearchableFields: ['code', 'nameAr', 'nameEn', 'label'],
-    description: 'المداخل التصنيفية للمحور العلمي: مجال › حقل › علم › فرع › موضوع.',
+    description: t.nodes.description,
   },
   defaultSort: 'code',
   access: {
@@ -334,39 +334,39 @@ export const ClassificationNodes: CollectionConfig = {
       type: 'tabs',
       tabs: [
         {
-          label: 'البطاقة',
+          label: t.nodes.tabCard,
           fields: [
             {
               type: 'row',
               fields: [
-                { name: 'nameAr', label: 'الاسم العربي المعتمد', type: 'text', required: true },
-                { name: 'nameEn', label: 'الاسم الإنجليزي', type: 'text', required: true },
+                { name: 'nameAr', label: t.nodes.nameAr, type: 'text', required: true },
+                { name: 'nameEn', label: t.nodes.nameEn, type: 'text', required: true },
               ],
             },
             {
               name: 'synonymsAr',
-              label: 'الأسماء البديلة والمرادفات',
-              labels: { singular: 'مرادف', plural: 'مرادفات' },
+              label: t.nodes.synonyms,
+              labels: { singular: t.nodes.synonym, plural: t.nodes.synonymsPlural },
               type: 'array',
               fields: [
-                { name: 'name', label: 'الاسم', type: 'text', required: true },
+                { name: 'name', label: t.nodes.name, type: 'text', required: true },
                 { name: 'key', type: 'text', index: true, admin: { hidden: true } },
               ],
             },
             {
               name: 'alternatesEn',
-              label: 'البدائل الإنجليزية الموثّقة',
-              labels: { singular: 'بديل', plural: 'بدائل' },
+              label: t.nodes.altNamesEn,
+              labels: { singular: t.nodes.altNameEn, plural: t.nodes.altNamesEnPlural },
               type: 'array',
-              fields: [{ name: 'name', label: 'الاسم', type: 'text', required: true }],
+              fields: [{ name: 'name', label: t.nodes.name, type: 'text', required: true }],
             },
             {
               name: 'definition',
-              label: 'التعريف العلمي',
+              label: t.nodes.definition,
               type: 'textarea',
-              admin: { description: 'تعريف محرَّر يستند إلى مصدر.' },
+              admin: { description: t.nodes.definitionHint },
             },
-            { name: 'definitionSource', label: 'مصدر التعريف', type: 'text' },
+            { name: 'definitionSource', label: t.nodes.definitionSource, type: 'text' },
             {
               name: 'infoboxTemplate',
               label: ar.infoboxes.nodeTemplate,
@@ -378,32 +378,36 @@ export const ClassificationNodes: CollectionConfig = {
           ],
         },
         {
-          label: 'الحدود',
+          label: t.nodes.tabBounds,
           fields: [
-            { name: 'scope', label: 'النطاق', type: 'textarea' },
+            { name: 'scope', label: t.nodes.scope, type: 'textarea' },
             {
               name: 'includes',
-              label: 'ما يدخل ضمنه',
-              labels: { singular: 'بند', plural: 'بنود' },
+              label: t.nodes.includes,
+              labels: { singular: t.nodes.boundItem, plural: t.nodes.boundItems },
               type: 'array',
-              fields: [{ name: 'item', label: 'البند', type: 'text', required: true }],
+              fields: [
+                { name: 'item', label: t.nodes.boundItemLabel, type: 'text', required: true },
+              ],
             },
             {
               name: 'excludes',
-              label: 'ما لا يدخل ضمنه',
-              labels: { singular: 'بند', plural: 'بنود' },
+              label: t.nodes.excludes,
+              labels: { singular: t.nodes.boundItem, plural: t.nodes.boundItems },
               type: 'array',
-              fields: [{ name: 'item', label: 'البند', type: 'text', required: true }],
+              fields: [
+                { name: 'item', label: t.nodes.boundItemLabel, type: 'text', required: true },
+              ],
             },
           ],
         },
         {
-          label: 'الروابط المعرفية',
-          description: 'تُدار الروابط من مجموعة «الروابط المعرفية».',
+          label: t.nodes.tabLinks,
+          description: t.nodes.tabLinksHint,
           fields: [
             {
               name: 'linksOut',
-              label: 'روابط صادرة',
+              label: t.nodes.linksOut,
               type: 'join',
               collection: 'node-relations',
               on: 'from',
@@ -411,7 +415,7 @@ export const ClassificationNodes: CollectionConfig = {
             },
             {
               name: 'linksIn',
-              label: 'روابط واردة',
+              label: t.nodes.linksIn,
               type: 'join',
               collection: 'node-relations',
               on: 'to',
@@ -420,26 +424,28 @@ export const ClassificationNodes: CollectionConfig = {
           ],
         },
         {
-          label: 'التوثيق',
+          label: t.nodes.tabDocs,
           fields: [
             {
               name: 'justification',
-              label: 'مسوّغ الموضع',
+              label: t.nodes.placement,
               type: 'textarea',
-              admin: { description: 'سبب اختيار الموضع الرئيس، والبدائل المستبعدة.' },
+              admin: { description: t.nodes.placementHint },
             },
             {
               name: 'sources',
-              label: 'المصادر التصنيفية',
-              labels: { singular: 'مصدر', plural: 'مصادر' },
+              label: t.nodes.sources,
+              labels: { singular: t.nodes.source, plural: t.nodes.sourcesPlural },
               type: 'array',
-              fields: [{ name: 'citation', label: 'المصدر', type: 'textarea', required: true }],
+              fields: [
+                { name: 'citation', label: t.nodes.sourceLabel, type: 'textarea', required: true },
+              ],
             },
           ],
         },
         {
           label: ar.tree.changeLog.history,
-          description: 'يُكتب السجل تلقائيًا مع كل حفظ أو نقل أو أرشفة.',
+          description: t.nodes.historyHint,
           fields: [
             {
               name: 'history',
@@ -459,19 +465,19 @@ export const ClassificationNodes: CollectionConfig = {
     },
     {
       name: 'code',
-      label: 'الرمز',
+      label: t.nodes.code,
       type: 'text',
       required: true,
       unique: true,
       access: { update: never },
-      admin: { position: 'sidebar', description: 'MAK- وثلاثة أحرف لاتينية. ثابت لا يتغير.' },
+      admin: { position: 'sidebar', description: t.nodes.codeHint },
       hooks: { beforeValidate: [({ value }) => normalizeCode(value)] },
       validate: (value: unknown) =>
         typeof value === 'string' && NODE_CODE.test(value) ? true : errors.codeFormat,
     },
     {
       name: 'level',
-      label: 'نوع المدخل والمستوى',
+      label: t.nodes.level,
       type: 'select',
       required: true,
       options: options(LEVELS, t.levels),
@@ -480,7 +486,7 @@ export const ClassificationNodes: CollectionConfig = {
     },
     {
       name: 'parent',
-      label: 'الأب الرئيس',
+      label: t.nodes.parent,
       type: 'relationship',
       relationTo: slug,
       access: { update: majorField },
@@ -502,7 +508,7 @@ export const ClassificationNodes: CollectionConfig = {
     },
     {
       name: 'parentRelationType',
-      label: 'نوع العلاقة بالأب',
+      label: t.nodes.relationType,
       type: 'select',
       options: options(RELATION_TYPES, t.relationTypes),
       access: { update: majorField },
@@ -513,7 +519,7 @@ export const ClassificationNodes: CollectionConfig = {
     },
     {
       name: 'status',
-      label: 'الحالة',
+      label: t.nodes.status,
       type: 'select',
       required: true,
       defaultValue: 'proposed',
@@ -522,7 +528,7 @@ export const ClassificationNodes: CollectionConfig = {
     },
     {
       name: 'mergedInto',
-      label: 'دُمج في',
+      label: t.nodes.mergedInto,
       type: 'relationship',
       relationTo: slug,
       access: { create: majorField, update: majorField },
@@ -534,31 +540,31 @@ export const ClassificationNodes: CollectionConfig = {
       admin: {
         position: 'sidebar',
         allowCreate: false,
-        description: 'المدخل الذي حلّ محلّ هذا المدخل المؤرشف؛ يُحوَّل رمزه إليه.',
+        description: t.nodes.mergedIntoHint,
         condition: (data) => data?.status === 'archived',
       },
     },
     {
       name: 'activation',
-      label: 'التفعيل',
+      label: t.nodes.activation,
       type: 'select',
       required: true,
       defaultValue: 'listed',
       options: options(ACTIVATIONS, t.activations),
       admin: {
         position: 'sidebar',
-        description: 'المفعّل يُنشر له محتوى الآن؛ المُدرج محجوز في الشجرة لما بعد.',
+        description: t.nodes.activationHint,
       },
     },
     {
       name: 'treeVersion',
-      label: 'إصدار الشجرة',
+      label: t.nodes.release,
       type: 'text',
       required: true,
       defaultValue: '0.1',
       admin: { position: 'sidebar' },
       validate: (value: unknown) =>
-        typeof value === 'string' && /^\d+\.\d+$/.test(value) ? true : 'مثال: 0.1',
+        typeof value === 'string' && /^\d+\.\d+$/.test(value) ? true : t.nodes.releaseExample,
     },
     changeReasonField,
     changeProposalField,

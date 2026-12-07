@@ -10,18 +10,10 @@ import type {
 } from 'payload'
 import { APIError, Forbidden } from 'payload'
 
-import {
-  activeUser,
-  CAPABILITIES,
-  hasRole,
-  isSuperAdmin,
-  relationId,
-  ROLES,
-  type Capability,
-  type Role,
-} from '@/access/roles'
+import { activeUser, CAPABILITIES, hasRole, isSuperAdmin, relationId, ROLES } from '@/access/roles'
 import { forgotPasswordEmail, INVITING, inviteEndpoint, resendInviteEndpoint } from '@/auth/invite'
 import { checkPassword } from '@/auth/passwordPolicy'
+import { ar } from '@/i18n/ar'
 import { resetTotpEndpoint } from '@/auth/resetTotp'
 import type { User } from '@/payload-types'
 import { OPEN_STATUSES } from '@/collections/RevisionRequests'
@@ -41,15 +33,7 @@ import { REASSIGNING } from '@/revisions/shared'
  * Super Admin assigns them, and only editors have them.
  */
 
-const capabilityLabels: Record<Capability, string> = {
-  knowledgeEngineer: 'مهندس معرفة',
-}
-
-const roleLabels: Record<Role, string> = {
-  superAdmin: 'مدير عام',
-  editor: 'محرر',
-  reviewer: 'مراجع',
-}
+const t = ar.users
 
 /** Rows the signed-in user may see or edit. */
 const ownAccounts: Access = ({ req: { user } }) => {
@@ -96,9 +80,6 @@ const activeSuperAdminsOtherThan = async (
   return totalDocs
 }
 
-const LAST_SUPER_ADMIN = 'لا يمكن إزالة آخر مدير عام نشط.'
-const INACTIVE_ACCOUNT = 'هذا الحساب معطّل. تواصل مع المحرر المشرف أو المدير العام.'
-
 const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
   data,
   operation,
@@ -140,7 +121,7 @@ const enforceAccountRules: CollectionBeforeChangeHook<User> = async ({
     const deactivated = data.active === false
     if ((demoted || deactivated) && isSuperAdmin(req.user)) {
       if ((await activeSuperAdminsOtherThan(req, originalDoc.id)) === 0) {
-        throw new APIError(LAST_SUPER_ADMIN, 400, null, true)
+        throw new APIError(t.errors.lastSuperAdmin, 400, null, true)
       }
     }
   }
@@ -192,7 +173,7 @@ const refuseInactiveReset: CollectionBeforeOperationHook = async ({ args, operat
   if (docs.length === 0) return args
   // Forgot-password answers the same either way, so it reveals nothing; reset refuses.
   if (operation === 'forgotPassword') return { ...args, disableEmail: true }
-  throw new APIError(INACTIVE_ACCOUNT, 403, null, true)
+  throw new APIError(t.errors.inactive, 403, null, true)
 }
 
 /**
@@ -240,13 +221,13 @@ const keepLastSuperAdmin: CollectionBeforeDeleteHook = async ({ id, req }) => {
     req,
   })
   if (target.role === 'superAdmin' && (await activeSuperAdminsOtherThan(req, id)) === 0) {
-    throw new APIError(LAST_SUPER_ADMIN, 400, null, true)
+    throw new APIError(t.errors.lastSuperAdmin, 400, null, true)
   }
 }
 
 export const Users: CollectionConfig = {
   slug: 'users',
-  labels: { singular: 'مستخدم', plural: 'المستخدمون' },
+  labels: { singular: t.singular, plural: t.plural },
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['email', 'name', 'role', 'active'],
@@ -282,7 +263,7 @@ export const Users: CollectionConfig = {
     beforeLogin: [
       ({ user }) => {
         if ((user as User).active === false) {
-          throw new APIError(INACTIVE_ACCOUNT, 403, null, true)
+          throw new APIError(t.errors.inactive, 403, null, true)
         }
         return user
       },
@@ -298,7 +279,7 @@ export const Users: CollectionConfig = {
     // see the new password on reset, so a hook could not enforce it there).
     {
       name: 'password',
-      label: 'كلمة المرور',
+      label: t.password,
       type: 'text',
       hidden: true,
       // Never a column: Payload hashes the value into `hash`/`salt` and drops it.
@@ -321,22 +302,22 @@ export const Users: CollectionConfig = {
     },
     {
       name: 'name',
-      label: 'الاسم',
+      label: t.name,
       type: 'text',
     },
     {
       name: 'role',
-      label: 'الدور',
+      label: t.role,
       type: 'select',
       required: true,
       defaultValue: 'reviewer',
-      options: ROLES.map((value) => ({ value, label: roleLabels[value] })),
+      options: ROLES.map((value) => ({ value, label: t.roles[value] })),
       access: { create: superAdminOrEditorField, update: superAdminField },
       admin: { position: 'sidebar' },
     },
     {
       name: 'supervisor',
-      label: 'المحرر المشرف',
+      label: t.supervisor,
       type: 'relationship',
       relationTo: 'users',
       filterOptions: { role: { equals: 'editor' } },
@@ -345,14 +326,14 @@ export const Users: CollectionConfig = {
         position: 'sidebar',
         allowCreate: false,
         condition: (_, siblingData) => siblingData?.role === 'reviewer',
-        description: 'المحرر الذي يعتمد تعديلات هذا المراجع.',
+        description: t.supervisorHint,
       },
       validate: (value: unknown, { siblingData }: { siblingData: Partial<User> }) =>
-        siblingData?.role === 'reviewer' && !value ? 'يجب تحديد محرر مشرف للمراجع.' : true,
+        siblingData?.role === 'reviewer' && !value ? t.errors.supervisorRequired : true,
     },
     {
       name: 'scopeNodes',
-      label: 'نطاق التحرير',
+      label: t.scope,
       type: 'relationship',
       relationTo: 'classification-nodes',
       hasMany: true,
@@ -362,30 +343,30 @@ export const Users: CollectionConfig = {
         position: 'sidebar',
         allowCreate: false,
         condition: (_, siblingData) => siblingData?.role === 'editor',
-        description: 'فروع الشجرة التي ينشر فيها المحرر. يعمل مراجعوه في النطاق نفسه.',
+        description: t.scopeHint,
       },
     },
     {
       name: 'capabilities',
-      label: 'صلاحيات إضافية',
+      label: t.capabilities,
       type: 'select',
       hasMany: true,
-      options: CAPABILITIES.map((value) => ({ value, label: capabilityLabels[value] })),
+      options: CAPABILITIES.map((value) => ({ value, label: t.capabilityNames[value] })),
       access: { create: superAdminField, update: superAdminField },
       admin: {
         position: 'sidebar',
-        description: 'مهندس المعرفة: قرارات الشجرة الصغرى وطابور مقترحات العُقد.',
+        description: t.capabilitiesHint,
       },
     },
     {
       name: 'active',
-      label: 'الحساب نشط',
+      label: t.active,
       type: 'checkbox',
       defaultValue: true,
       access: { create: superAdminOrEditorField, update: canSetActive },
       admin: {
         position: 'sidebar',
-        description: 'الحساب المعطّل لا يستطيع الدخول، ولا تُحذف أعماله.',
+        description: t.activeHint,
       },
     },
     {
