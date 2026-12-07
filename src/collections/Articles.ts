@@ -21,6 +21,7 @@ import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { checkInfobox } from '@/hooks/articleInfobox'
 import { ar } from '@/i18n/ar'
+import { previewPath } from '@/lib/previewPath'
 import { citedReferenceIds } from '@/lexical/citations'
 import { bodyMediaIds } from '@/lexical/bodyMedia'
 import { normalizeArabic } from '@/lib/arabicNormalize'
@@ -647,6 +648,17 @@ export const Articles: CollectionConfig = {
     defaultColumns: ['code', 'titleAr', 'primaryNode', 'level', '_status', 'updatedAt'],
     description: t.description,
     listSearchableFields: ['code', 'titleAr', 'titleEn', 'slug'],
+    // The draft as readers will see it (P2-15): a pane beside the form, refreshed on every
+    // save and autosave, and a button that opens it in its own tab. The route checks access.
+    livePreview: {
+      url: ({ data }) => (data?.id ? previewPath(data.id) : null),
+      breakpoints: [
+        { label: t.previewMobile, name: 'mobile', width: 390, height: 844 },
+        { label: t.previewTablet, name: 'tablet', width: 820, height: 1180 },
+        { label: t.previewDesktop, name: 'desktop', width: 1440, height: 900 },
+      ],
+    },
+    preview: (doc) => (doc?.id ? previewPath(doc.id as number) : null),
   },
   defaultSort: '-updatedAt',
   access: {

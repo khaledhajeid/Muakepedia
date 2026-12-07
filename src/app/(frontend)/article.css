@@ -1,0 +1,364 @@
+/*
+ * Article reading column — the baseline for the P2-10 renderer (mk-*), first used by the
+ * staff preview (P2-15). The public article page (P3-05..09) builds on it. Same world as
+ * DESIGN.md: ruled, never boxed; Amiri for text, Noto Sans Arabic for apparatus; maroon
+ * only on text and lines.
+ */
+
+@layer components {
+  /* Draft strip: the provenance strip's form, in rubric, saying what this page is. */
+  .mk-preview-strip {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.5rem;
+    max-width: var(--container-measure);
+    margin: 1.5rem auto 0;
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--rule);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: var(--ink-muted);
+  }
+  .mk-preview-strip strong {
+    color: var(--rubric);
+    font-weight: 700;
+  }
+  .mk-preview-strip [lang='en'] {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Title block */
+  .mk-article__head {
+    max-width: var(--container-measure);
+    margin-inline: auto;
+    padding-block: 3rem 2.5rem;
+    text-align: center;
+  }
+  .mk-article__head h1 {
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-article__title-en {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+  .mk-article__byline {
+    margin-top: 1rem;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+
+  /* Text column, with the infobox beside it on wide screens (end side) */
+  .mk-article__grid {
+    display: grid;
+    gap: 2.5rem;
+    justify-content: center;
+  }
+  .mk-article__text {
+    max-width: var(--container-measure);
+    min-width: 0;
+  }
+  @media (min-width: 64rem) {
+    .mk-article__grid--aside {
+      grid-template-columns: minmax(0, var(--container-measure)) 18rem;
+      gap: 3rem;
+      align-items: start;
+    }
+    .mk-article__grid--aside > .mk-infobox {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .mk-article__grid--aside > .mk-article__text {
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+
+  .mk-article__summary {
+    font-size: 1.25rem;
+    line-height: 2;
+    padding-block-end: 1.5rem;
+    margin-block-end: 2rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .mk-article__empty,
+  .mk-article__later {
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+  .mk-article__later {
+    margin-top: 4rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* Body */
+  .mk-body > * + * {
+    margin-top: 1.25em;
+  }
+  .mk-body h2,
+  .mk-body h3,
+  .mk-body h4 {
+    color: var(--rubric);
+    font-weight: 700;
+    scroll-margin-top: 1.5rem;
+  }
+  .mk-body h2 {
+    font-size: 1.75rem;
+    line-height: 1.5;
+    margin-top: 2.5rem;
+  }
+  .mk-body h3 {
+    font-size: 1.375rem;
+    line-height: 1.6;
+    margin-top: 2rem;
+  }
+  .mk-body h4 {
+    font-size: 1.1875rem;
+    margin-top: 1.75rem;
+  }
+  .mk-body ul,
+  .mk-body ol {
+    padding-inline-start: 1.5em;
+  }
+  .mk-body ul {
+    list-style: disc;
+  }
+  .mk-body ol {
+    list-style: arabic-indic;
+  }
+  .mk-body li + li {
+    margin-top: 0.35em;
+  }
+  .mk-body li::marker {
+    color: var(--ink-muted);
+  }
+  .mk-body blockquote {
+    padding-inline: 1.5rem;
+    color: var(--ink-muted);
+  }
+  .mk-body [dir='ltr'] {
+    text-align: left;
+  }
+
+  /* Citations, note calls and identifiers: apparatus inside the text */
+  .mk-cite {
+    text-decoration: none;
+    color: var(--ink-muted);
+  }
+  .mk-cite:hover {
+    color: var(--rubric);
+  }
+  .mk-fn-ref {
+    font-family: var(--font-label);
+    font-size: 0.7em;
+    line-height: 0;
+  }
+  .mk-fn-ref a {
+    text-decoration: none;
+    padding-inline: 0.1em;
+  }
+  .mk-authority {
+    font-size: 0.875em;
+  }
+
+  /* Figures, galleries, videos: hairline-closed, captions in the apparatus voice */
+  .mk-figure,
+  .mk-gallery,
+  .mk-video,
+  .mk-table {
+    margin-block: 2rem;
+  }
+  .mk-figure img,
+  .mk-gallery img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .mk-body figcaption,
+  .mk-table__source {
+    margin-top: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    line-height: 1.8;
+    color: var(--ink-muted);
+  }
+  .mk-figure__label,
+  .mk-table__label {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .mk-credit {
+    font-size: 0.8125rem;
+  }
+  .mk-gallery__images {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .mk-gallery__images figcaption {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .mk-video__frame {
+    aspect-ratio: 16 / 9;
+  }
+  .mk-video__frame iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* Tables: rules between rows, a full-ink rule under the head, no cell boxes */
+  .mk-table > figcaption {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+  }
+  .mk-table__scroll {
+    overflow-x: auto;
+  }
+  .mk-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    line-height: 1.7;
+    font-variant-numeric: tabular-nums;
+  }
+  .mk-table th,
+  .mk-table td {
+    padding: 0.5rem 0.75rem;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mk-table thead th {
+    border-bottom-color: var(--rule-strong);
+  }
+  .mk-table th {
+    font-weight: 700;
+  }
+
+  /* Callouts: a labelled passage between two hairlines */
+  .mk-callout {
+    margin-block: 2rem;
+    padding-block: 1rem;
+    border-block: 1px solid var(--rule);
+  }
+  .mk-callout > * + * {
+    margin-top: 0.75em;
+  }
+  .mk-callout__label {
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+  .mk-callout__label strong {
+    color: var(--rubric);
+  }
+  .mk-callout--warning {
+    border-block-color: var(--rubric);
+  }
+
+  /* Formulas */
+  .mk-formula--display {
+    margin-block: 1.5rem;
+    overflow-x: auto;
+    text-align: center;
+  }
+  .mk-formula--source code {
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+  }
+
+  /* Infobox: an apparatus block opened by the full-ink rule, rows split by hairlines */
+  .mk-infobox {
+    border-top: 1px solid var(--rule-strong);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+  .mk-infobox__title {
+    padding-block: 0.75rem;
+    font-family: var(--font-text);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-infobox dl > div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+  .mk-infobox dt {
+    color: var(--ink-muted);
+  }
+  .mk-infobox dd {
+    color: var(--ink);
+  }
+
+  /* Notes and references: apparatus sections opened by the short full-ink rule */
+  .mk-footnotes,
+  .mk-bibliography {
+    margin-top: 4rem;
+  }
+  .mk-footnotes h2,
+  .mk-bibliography h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--rubric);
+    margin-bottom: 1rem;
+  }
+  .mk-footnotes h2::before,
+  .mk-bibliography h2::before {
+    content: '';
+    display: block;
+    width: 6rem;
+    margin-bottom: 1rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-footnotes ol {
+    padding-inline-start: 1.5em;
+    list-style: arabic-indic;
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-footnotes li + li,
+  .mk-bibliography li + li {
+    margin-top: 0.5rem;
+  }
+  .mk-footnotes li:target,
+  .mk-bibliography li:target {
+    color: var(--rubric);
+  }
+  .mk-footnotes a[aria-label] {
+    text-decoration: none;
+  }
+  .mk-bibliography ul {
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-bibliography li {
+    padding-inline-start: 1.5em;
+    text-indent: -1.5em;
+    overflow-wrap: anywhere;
+  }
+  .mk-archived {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+  }
+}
