@@ -1,4 +1,10 @@
-import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'payload'
+import {
+  createLocalReq,
+  getPayload,
+  type Payload,
+  type RequiredDataFromCollectionSlug,
+  restoreVersionOperation,
+} from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { relationId } from '@/access/roles'
@@ -169,6 +175,64 @@ describe('Editorial stages and declared review', () => {
         editor.id,
         editor.id,
       ])
+    })
+
+    it('credits a review changed in substance to whoever changed it', async () => {
+      const a = await draft()
+      const first = await save(a.id, { reviews: REVIEWED_C as Article['reviews'] }, superAdmin)
+      const rows = first.reviews!.map((r) => ({
+        ...r,
+        recordedBy: relationId(r.recordedBy ?? null),
+      }))
+      const edited = await save(a.id, {
+        reviews: [
+          rows[0],
+          { ...rows[1], kind: 'external', reviewerName: 'محكّم' },
+        ] as Article['reviews'],
+      })
+      expect(edited.reviews?.map((r) => relationId(r.recordedBy ?? null))).toEqual([
+        superAdmin.id,
+        editor.id,
+      ])
+    })
+
+    it('keeps records, exception and stage when a reviewer restores an older version', async () => {
+      const a = await publish(
+        (await draft({ reviews: [review('editorial')] as Article['reviews'] })).id,
+        { reviews: REVIEWED_C as Article['reviews'] },
+      )
+      const { docs } = await payload.findVersions({
+        collection: 'articles',
+        where: { parent: { equals: a.id } },
+        sort: 'updatedAt',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      await save(
+        a.id,
+        { reviewException: { granted: true, reason: 'سبب' } } as Partial<Article>,
+        superAdmin,
+      )
+      await save(a.id, { stage: 'underRevision' })
+      await restoreVersionOperation({
+        collection: payload.collections.articles,
+        id: docs[0].id,
+        draft: true,
+        depth: 0,
+        overrideAccess: false,
+        req: await createLocalReq({ user: verified(reviewer) }, payload),
+      })
+      const after = await payload.findByID({
+        collection: 'articles',
+        id: a.id,
+        draft: true,
+        overrideAccess: true,
+      })
+      expect(after.reviews).toHaveLength(2)
+      expect(after.reviewException?.granted).toBe(true)
+      expect(after.stage).toBe('underRevision')
+      expect((await live(a.id)).stage).toBe('underRevision')
     })
   })
 

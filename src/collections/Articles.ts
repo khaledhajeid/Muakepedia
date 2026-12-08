@@ -346,9 +346,29 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // blank, the next review falls the level's interval after the last one (or today).
   const level = ('level' in data ? data.level : prev?.level) ?? null
   if (publish && !isArticleLevel(level)) fail(req, 'level', errors.levelRequired)
-  // Recorded reviews (Doc 2 table 7): each names its reviewer, and keeps who recorded it.
-  // Field access has already put back the stored rows for anyone but an editor.
+  // Review records, the exception and the stage are decisions about the article, not its
+  // text: restoring an older version (as the draft or live) keeps the current ones. Payload
+  // also leaves out, in a restore, the fields the caller may not write instead of putting
+  // the stored values back, which would let a reviewer erase them.
+  if (req.context[RESTORING] && prev) {
+    out.reviews = prev.reviews ?? []
+    out.reviewException = prev.reviewException
+    out.stage = prev.stage
+    delete data.reviews
+    delete data.reviewException
+    delete data.stage
+  }
+
+  // Recorded reviews (Doc 2 table 7): each names its reviewer and who recorded it; a row
+  // changed in substance is credited to whoever changed it. Field access has already put
+  // back the stored rows for anyone but an editor.
   if (Array.isArray(data.reviews)) {
+    const sameRecord = (a: (typeof data.reviews)[number], b: (typeof data.reviews)[number]) =>
+      a.kind === b.kind &&
+      relationId(a.reviewer ?? null) === relationId(b.reviewer ?? null) &&
+      (a.reviewerName?.trim() || null) === (b.reviewerName?.trim() || null) &&
+      (a.completedAt ? Date.parse(a.completedAt) : null) ===
+        (b.completedAt ? Date.parse(b.completedAt) : null)
     out.reviews = data.reviews.map((row, i) => {
       const reviewerName = row.reviewerName?.trim() || null
       if (relationId(row.reviewer ?? null) == null && !reviewerName) {
@@ -358,7 +378,10 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
       return {
         ...row,
         reviewerName,
-        recordedBy: stored ? relationId(stored.recordedBy ?? null) : (user?.id ?? null),
+        recordedBy:
+          stored && sameRecord(stored, row)
+            ? relationId(stored.recordedBy ?? null)
+            : (user?.id ?? null),
       }
     })
   }
