@@ -5,7 +5,10 @@ import type { PayloadRequest, Where } from 'payload'
  * them) while a revision request is decided, and the version lookups it relies on.
  */
 
-/** Set by the approve endpoint: the article version the editor reviewed and is publishing. */
+/**
+ * Set by the approve endpoint: the request whose submitted version the editor reviewed and
+ * is publishing (`{ version, submittedAt }`).
+ */
 export const REVIEWED_VERSION = 'mk:revisions:reviewedVersion'
 
 /** Set while a rejection puts the live version back as the draft. */
@@ -35,6 +38,21 @@ export async function latestVersion(
   } as Parameters<typeof req.payload.findVersions<'articles'>>[0])
   const row = docs[0]
   return row ? { id: Number(row.id), updatedAt: String(row.updatedAt) } : null
+}
+
+/**
+ * Whether the article's draft is still exactly the version a request submitted. Autosave
+ * rewrites the newest autosave version in place (same id, new content), so the id alone
+ * isn't enough: a version saved after the submission has changed since.
+ */
+export async function draftUnchanged(
+  req: PayloadRequest,
+  articleId: number,
+  submitted: { version?: number | null; submittedAt?: string | null },
+): Promise<boolean> {
+  const latest = await latestVersion(req, articleId)
+  if (!latest || submitted.version == null || latest.id !== submitted.version) return false
+  return !submitted.submittedAt || Date.parse(latest.updatedAt) <= Date.parse(submitted.submittedAt)
 }
 
 export const PUBLISHED_VERSION: Where = { 'version._status': { equals: 'published' } }

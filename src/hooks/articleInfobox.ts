@@ -7,6 +7,8 @@ import { ar } from '@/i18n/ar'
 import { checkRows, type InfoboxFieldSpec, type InfoboxRow, type RowError } from '@/lib/infobox'
 import type { Article } from '@/payload-types'
 
+import { publishes } from './publishing'
+
 /*
  * The article's infobox against its template (P2-08, src/lib/infobox.ts):
  * - with no template chosen, the article takes the one its primary node uses, its own or the
@@ -99,7 +101,7 @@ export const checkInfobox: CollectionBeforeChangeHook<Article> = async ({
   }
 
   const rows = (data.infobox ?? originalDoc?.infobox ?? []) as InfoboxRow[]
-  const publish = data._status === 'published'
+  const publish = publishes(data, req)
   if (templateId == null) {
     if (rows.length) fail('infoboxTemplate', errors.infoboxNoTemplate)
     return out

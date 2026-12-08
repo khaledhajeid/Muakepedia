@@ -4,6 +4,7 @@ import {
   getPayload,
   type Payload,
   type RequiredDataFromCollectionSlug,
+  restoreVersionOperation,
 } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -450,6 +451,145 @@ describe('Revision requests', () => {
       const draft = await latestDraft(article.id)
       expect(draft.summary).toBe('عمل الزميل والمراجع')
       expect((draft.pendingReviewers ?? []).map((r) => relationId(r))).toEqual([reviewer.id])
+    })
+
+    it('refuses to approve a draft autosaved after it was submitted', async () => {
+      const article = await liveArticle()
+      const autosave = (summary: string) =>
+        payload.update({
+          collection: 'articles',
+          id: article.id,
+          data: { summary },
+          draft: true,
+          autosave: true,
+          ...as(reviewer),
+        })
+      await autosave('كما قُدّم')
+      const request = await submit(reviewer, article.id)
+      // Autosave rewrites the same version: its id stays, its content doesn't.
+      await autosave('بعد التقديم دون مراجعة')
+      expect((await approve(editor, request.id)).status).toBe(409)
+      expect((await live(article.id)).summary).toBe('الأصل')
+    })
+
+    it('rejects even when a template now asks the live version for more', async () => {
+      const node = await payload.create({
+        collection: 'classification-nodes',
+        data: {
+          code: nextCode(),
+          nameAr: `حقل القالب ${tag}`,
+          nameEn: `Template field ${tag}`,
+          level: 'L2',
+          parent: relationId(field.parent ?? null),
+          parentRelationType: 'genusSpecies',
+          status: 'approved',
+        } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+        overrideAccess: true,
+      })
+      const article = await payload.create({
+        collection: 'articles',
+        data: {
+          titleAr: `مقالة ${tag} قالب`,
+          primaryNode: node.id,
+          summary: 'الأصل',
+          _status: 'published',
+        } as Article,
+        ...as(editor),
+      })
+      const template = await payload.create({
+        collection: 'infobox-templates',
+        data: {
+          name: `قالب ${tag}`,
+          fields: [{ key: 'era', label: 'الحقبة', kind: 'text', required: true }],
+        } as RequiredDataFromCollectionSlug<'infobox-templates'>,
+        overrideAccess: true,
+      })
+      try {
+        await payload.update({
+          collection: 'classification-nodes',
+          id: node.id,
+          data: { infoboxTemplate: template.id },
+          overrideAccess: true,
+        })
+        await draftBy(reviewer, article.id, 'مقترح مرفوض')
+        const request = await submit(reviewer, article.id)
+        expect((await setStatus(editor, request.id, 'rejected')).status).toBe('rejected')
+        expect((await latestDraft(article.id)).summary).toBe('الأصل')
+      } finally {
+        await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+        await payload.update({
+          collection: 'classification-nodes',
+          id: node.id,
+          data: { infoboxTemplate: null },
+          overrideAccess: true,
+        })
+        await payload.delete({
+          collection: 'infobox-templates',
+          id: template.id,
+          overrideAccess: true,
+        })
+      }
+    })
+
+    it('restoring an older version approves nobody’s request', async () => {
+      const article = await liveArticle()
+      const { docs } = await payload.findVersions({
+        collection: 'articles',
+        where: { parent: { equals: article.id } },
+        sort: '-updatedAt',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      await draftBy(reviewer, article.id, 'تعديل المراجع')
+      const request = await submit(reviewer, article.id)
+      sent.length = 0
+
+      // As a draft, by an editor who isn't the reviewer's: it publishes nothing.
+      // (The operation itself: the local API's `restoreVersion` drops `draft`.)
+      await restoreVersionOperation({
+        collection: payload.collections.articles,
+        id: docs[0].id,
+        draft: true,
+        depth: 0,
+        overrideAccess: false,
+        req: await createLocalReq({ user: verified(colleague) }, payload),
+      })
+      expect((await latestDraft(article.id)).summary).toBe('الأصل')
+      // Over the live row, by the supervising editor: the reviewer's changes are put aside.
+      await draftBy(reviewer, article.id, 'تعديل ثانٍ')
+      await payload.restoreVersion({
+        collection: 'articles',
+        id: String(docs[0].id),
+        ...as(editor),
+      })
+      expect((await live(article.id)).summary).toBe('الأصل')
+      expect((await getRequest(request.id)).status).toBe('pending')
+      expect(sent.filter((m) => m.to === reviewer.email)).toEqual([])
+      expect((await approve(editor, request.id)).status).toBe(409)
+    })
+
+    it('lets the scope publish changes of someone no longer a reviewer', async () => {
+      const promoted = await payload.create({
+        collection: 'users',
+        data: {
+          email: email('promoted'),
+          password: PASSWORD,
+          role: 'reviewer',
+          supervisor: editor.id,
+        },
+        overrideAccess: true,
+      })
+      const article = await liveArticle()
+      await draftBy(promoted, article.id, 'قبل الترقية')
+      await rejectsOn(publishAs(colleague, article.id), '_status')
+      await payload.update({
+        collection: 'users',
+        id: promoted.id,
+        data: { role: 'editor', supervisor: null },
+        overrideAccess: true,
+      })
+      expect((await publishAs(colleague, article.id)).summary).toBe('قبل الترقية')
     })
 
     it('moves open requests to the reviewer’s new supervisor', async () => {

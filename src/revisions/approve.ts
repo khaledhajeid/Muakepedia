@@ -6,7 +6,7 @@ import { activeUser, hasRole, isSuperAdmin, relationId } from '@/access/roles'
 import { ar } from '@/i18n/ar'
 import type { RevisionRequest } from '@/payload-types'
 
-import { latestVersion, REVIEWED_VERSION } from './shared'
+import { draftUnchanged, REVIEWED_VERSION } from './shared'
 
 const errors = ar.revisions.errors
 
@@ -60,11 +60,12 @@ export const approveEndpoint: Endpoint = {
       return Response.json({ message: errors.notPending }, { status: 409 })
     }
     const articleId = relationId(request.article)!
-    if ((await latestVersion(req, articleId))?.id !== request.version) {
+    const submitted = { version: request.version, submittedAt: request.submittedAt }
+    if (!(await draftUnchanged(req, articleId, submitted))) {
       return Response.json({ message: errors.draftChanged }, { status: 409 })
     }
 
-    req.context[REVIEWED_VERSION] = request.version
+    req.context[REVIEWED_VERSION] = submitted
     try {
       await req.payload.update({
         collection: 'articles',
