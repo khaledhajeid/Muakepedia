@@ -134,7 +134,7 @@ describe('Audit log', () => {
   })
 
   it('records publishing and unpublishing, and drafts saved by hand, but not autosaves', async () => {
-    const base = { titleAr: `مقالة ${tag}`, primaryNode: node.id } as Article
+    const base = { titleAr: `مقالة ${tag}`, primaryNode: node.id, level: 'C' } as Article
     const draft = await payload.create({
       collection: 'articles',
       data: base,
@@ -201,7 +201,12 @@ describe('Audit log', () => {
   it('records an unpublish while a draft is pending', async () => {
     const live = await payload.create({
       collection: 'articles',
-      data: { titleAr: `مقالة ${tag} حية`, primaryNode: node.id, _status: 'published' } as Article,
+      data: {
+        titleAr: `مقالة ${tag} حية`,
+        primaryNode: node.id,
+        level: 'C',
+        _status: 'published',
+      } as Article,
       ...as(superAdmin),
     })
     await payload.update({

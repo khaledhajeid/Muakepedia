@@ -15,14 +15,19 @@ const percent = new Intl.NumberFormat('ar', { style: 'percent', maximumFractionD
 export async function QualityWidget({ req }: WidgetServerProps) {
   const q = await quality(req)
   if (!q) return null
-  const { met, of, unlevelled } = q.references
+  const { met, of, unlevelled, fewer, tiers } = q.references
+  const notes = [
+    of && fewer ? t.referencesFewer(fewer) : null,
+    of && tiers ? t.referencesTiers(tiers) : null,
+    of && unlevelled ? t.referencesNote(unlevelled) : null,
+  ].filter(Boolean)
   const rows = [
     { name: t.checklist, target: percent.format(1), pending: t.notYetChecklist },
     {
       name: t.references,
       target: t.afterPilot,
       value: of ? `${percent.format(met / of)} (${met}/${of})` : null,
-      note: of ? (unlevelled ? t.referencesNote(unlevelled) : null) : t.noData,
+      note: of ? notes.join(' ') || null : t.noData,
     },
     { name: t.terms, target: t.afterPilot, pending: t.notYetTerms },
     { name: t.links, target: t.afterPilot, pending: t.notYetLinks },

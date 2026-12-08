@@ -48,6 +48,7 @@ const liveArticle = () =>
     data: {
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
+      level: 'C',
       summary: 'الأصل',
       _status: 'published',
     } as Article,
@@ -491,6 +492,7 @@ describe('Revision requests', () => {
         data: {
           titleAr: `مقالة ${tag} قالب`,
           primaryNode: node.id,
+          level: 'C',
           summary: 'الأصل',
           _status: 'published',
         } as Article,

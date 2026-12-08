@@ -57,6 +57,7 @@ const article = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
+      level: 'C',
       _status: 'published',
       ...data,
     } as Article,
@@ -146,7 +147,12 @@ describe('Redirects', () => {
     it('never redirects a slug that was never public', async () => {
       const a = await payload.create({
         collection: 'articles',
-        data: { titleAr: `مسودة ${tag} ${++titleSeq}`, primaryNode: field.id, slug: `خاص-${tag}` },
+        data: {
+          titleAr: `مسودة ${tag} ${++titleSeq}`,
+          primaryNode: field.id,
+          level: 'C',
+          slug: `خاص-${tag}`,
+        },
         draft: true,
         ...as(editor),
       })
@@ -209,7 +215,7 @@ describe('Redirects', () => {
       const archived = await article({ archived: true })
       const draft = await payload.create({
         collection: 'articles',
-        data: { titleAr: `مسودة ${tag} ${++titleSeq}`, primaryNode: field.id },
+        data: { titleAr: `مسودة ${tag} ${++titleSeq}`, primaryNode: field.id, level: 'C' },
         draft: true,
         ...as(editor),
       })

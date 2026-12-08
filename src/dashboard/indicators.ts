@@ -1,20 +1,22 @@
 import {
   ARTICLE_LEVELS,
   type ArticleLevel,
+  checkReferences,
   isArticleLevel,
-  LEVEL_WEIGHTS,
-  MIN_REFERENCES,
+  type Standards,
 } from '@/editorial/standards'
+import type { SourceTier } from '@/lib/csl'
 import type { Article } from '@/payload-types'
 
 /*
  * The production and quality figures (Doc 1 §13.2 and table 17), computed from the live
- * articles' level, references and publication date.
+ * articles' level, references and publication date against the editorial standards in
+ * force (EditorialStandards).
  */
 
 export type LiveRow = Pick<Article, 'level' | 'references' | 'publishedAt'>
 
-type LevelCount = { level: ArticleLevel; items: number; units: number }
+type LevelCount = { level: ArticleLevel; weight: number; items: number; units: number }
 
 export type Production = {
   levels: LevelCount[]
@@ -24,18 +26,23 @@ export type Production = {
   units: number
   /** Published since the first of the current month (UTC). */
   thisMonth: number
+  target: Standards['target']
 }
 
 export type Quality = {
-  /** Published articles with a level meeting that level's minimum reference count. */
-  references: { met: number; of: number; unlevelled: number }
+  /**
+   * Published articles with a level: how many meet both its minimum count and its tier
+   * rule, and how many fall short on each (an article may fall short on both).
+   */
+  references: { met: number; of: number; unlevelled: number; fewer: number; tiers: number }
 }
 
-export function productionOf(rows: LiveRow[], now = new Date()): Production {
+export function productionOf(rows: LiveRow[], standards: Standards, now = new Date()): Production {
   const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
   const levels = ARTICLE_LEVELS.map((level) => {
+    const weight = standards.levels[level].weight
     const items = rows.filter((r) => r.level === level).length
-    return { level, items, units: items * LEVEL_WEIGHTS[level] }
+    return { level, weight, items, units: items * weight }
   })
   return {
     levels,
@@ -43,15 +50,37 @@ export function productionOf(rows: LiveRow[], now = new Date()): Production {
     items: rows.length,
     units: levels.reduce((sum, l) => sum + l.units, 0),
     thisMonth: rows.filter((r) => r.publishedAt && Date.parse(r.publishedAt) >= monthStart).length,
+    target: standards.target,
   }
 }
 
-export function qualityOf(rows: LiveRow[]): Quality {
+const refId = (r: NonNullable<LiveRow['references']>[number]) =>
+  typeof r === 'object' && r ? r.id : r
+
+/** `tiers`: each cited reference's source tier, by id. */
+export function qualityOf(
+  rows: LiveRow[],
+  standards: Standards,
+  tiers: Map<number, SourceTier | null>,
+): Quality {
   const levelled = rows.filter((r) => isArticleLevel(r.level))
-  const met = levelled.filter(
-    (r) => (r.references?.length ?? 0) >= MIN_REFERENCES[r.level as ArticleLevel],
-  ).length
+  let met = 0
+  let fewer = 0
+  let short = 0
+  for (const row of levelled) {
+    const cited = (row.references ?? []).map((r) => tiers.get(refId(r) as number) ?? null)
+    const check = checkReferences(standards.levels[row.level as ArticleLevel], cited)
+    if (check.count && check.tiers) met++
+    if (!check.count) fewer++
+    if (!check.tiers) short++
+  }
   return {
-    references: { met, of: levelled.length, unlevelled: rows.length - levelled.length },
+    references: {
+      met,
+      of: levelled.length,
+      unlevelled: rows.length - levelled.length,
+      fewer,
+      tiers: short,
+    },
   }
 }

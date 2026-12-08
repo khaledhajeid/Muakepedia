@@ -59,6 +59,7 @@ const article = (data: Partial<Article> = {}, draft = false) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
+      level: 'C',
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -282,6 +283,7 @@ describe('Infobox templates', () => {
           data: {
             titleAr: `بلا قالب ${tag}`,
             primaryNode: bare.id,
+            level: 'C',
             infobox: [{ key: 'x', value: 'س' }],
           } as Article,
           draft: true,

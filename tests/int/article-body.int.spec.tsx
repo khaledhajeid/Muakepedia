@@ -79,6 +79,7 @@ const article = (data: Partial<Article>, draft = false) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
+      level: 'C',
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,

@@ -4,7 +4,9 @@ import { activeUser, isSuperAdmin } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedStaff } from '@/access/tree'
 import { AUDIT_SLUG } from '@/audit/AuditLog'
+import { loadStandards } from '@/editorial/load'
 import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
+import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
 
 import { type LiveRow, productionOf, qualityOf } from './indicators'
@@ -295,9 +297,35 @@ async function liveArticles(req: PayloadRequest): Promise<LiveRow[]> {
 }
 
 export async function production(req: PayloadRequest, now = new Date()) {
-  return activeUser(req.user) ? productionOf(await liveArticles(req), now) : null
+  if (!activeUser(req.user)) return null
+  const [rows, standards] = await Promise.all([liveArticles(req), loadStandards(req.payload, req)])
+  return productionOf(rows, standards, now)
+}
+
+/** The source tier of every reference the live articles cite. */
+async function tiersOf(req: PayloadRequest, rows: LiveRow[]) {
+  const ids = [
+    ...new Set(
+      rows.flatMap((r) =>
+        (r.references ?? []).map((ref) => (typeof ref === 'object' ? ref.id : ref)),
+      ),
+    ),
+  ]
+  if (!ids.length) return new Map<number, SourceTier | null>()
+  const { docs } = await req.payload.find({
+    collection: 'references',
+    where: { id: { in: ids } },
+    pagination: false,
+    depth: 0,
+    select: { tier: true },
+    overrideAccess: false,
+    req,
+  })
+  return new Map(docs.map((d) => [d.id, (d.tier ?? null) as SourceTier | null]))
 }
 
 export async function quality(req: PayloadRequest) {
-  return activeUser(req.user) ? qualityOf(await liveArticles(req)) : null
+  if (!activeUser(req.user)) return null
+  const [rows, standards] = await Promise.all([liveArticles(req), loadStandards(req.payload, req)])
+  return qualityOf(rows, standards, await tiersOf(req, rows))
 }
