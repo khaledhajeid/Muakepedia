@@ -15,7 +15,8 @@ import { Forbidden, ValidationError } from 'payload'
 import { can, type MatrixUser } from '@/access/matrix'
 import { AUTO_REDIRECT } from '@/collections/Redirects'
 import { APPROVING, OPEN_STATUSES } from '@/collections/RevisionRequests'
-import { DISCARDING, latestVersion, REVIEWED_VERSION } from '@/revisions/shared'
+import { DRAFT_RESTORE, publishes, RESTORING } from '@/hooks/publishing'
+import { DISCARDING, draftUnchanged, REVIEWED_VERSION } from '@/revisions/shared'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
@@ -139,6 +140,12 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
       data._status === 'published' &&
       Object.keys(data).every((k) => BLIND_KEYS.has(k)) &&
       req.context[REVIEWED_VERSION] == null
+  }
+  // Writes only: the hooks of a write read articles too, which must not reset these.
+  if (operation === 'create' || operation === 'update' || operation === 'restoreVersion') {
+    req.context[RESTORING] = operation === 'restoreVersion'
+    req.context[DRAFT_RESTORE] =
+      operation === 'restoreVersion' && Boolean((args as { draft?: boolean }).draft)
   }
   req.context[LIVE_WRITE] =
     (operation === 'update' || operation === 'restoreVersion') &&
@@ -314,7 +321,7 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   }
 
   // Publishing: never by reviewers, and only inside the editor's scope.
-  const publish = data._status === 'published'
+  const publish = publishes(data, req)
   if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
   // A publish carrying nothing but the status (a scheduled job, the list view's bulk
   // Publish, a bare API call) publishes the latest draft unseen. Refuse it when a reviewer
@@ -326,9 +333,10 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
   // Approving a request publishes the version it submitted, and nothing saved since.
-  const reviewed = req.context[REVIEWED_VERSION]
+  const reviewed = req.context[REVIEWED_VERSION] as
+    { version?: number | null; submittedAt?: string | null } | undefined
   if (publish && prev && reviewed != null) {
-    if ((await latestVersion(req, prev.id))?.id !== reviewed) {
+    if (!(await draftUnchanged(req, prev.id, reviewed))) {
       fail(req, '_status', ar.revisions.errors.draftChanged)
     }
   }
@@ -341,7 +349,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     ...new Set((prev?.pendingReviewers ?? []).map((r) => relationId(r)).filter((id) => id != null)),
   ] as number[]
   if (publish) {
-    if (pending.length && user && user.role !== 'superAdmin') {
+    // A restore puts an older version live and their changes aside, publishing none of them.
+    if (pending.length && user && user.role !== 'superAdmin' && !req.context[RESTORING]) {
       const reviewers = await loadUsers(req, pending)
       const scope = await scopeForRequest(req)
       const nodeId = relationId(
@@ -354,12 +363,25 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
           nodePath,
           submitter: (submitter ?? null) as MatrixUser | null,
         })
-      if (!pending.every((id) => approves(reviewers.find((r) => r.id === id)))) {
+      // Someone who is no longer an active reviewer with a supervisor (promoted, deactivated,
+      // supervisor removed) has no editor of their own: their changes fall to the scope.
+      const orphaned = (r: User | undefined) =>
+        !r ||
+        r.role !== 'reviewer' ||
+        r.active === false ||
+        relationId(r.supervisor ?? null) == null
+      const mine = (id: number) => {
+        const r = reviewers.find((u) => u.id === id)
+        return orphaned(r) || approves(r)
+      }
+      if (!pending.every(mine)) {
         fail(req, '_status', errors.notOwnReviewer)
       }
     }
     // The reviewers whose changes this publish puts live: their open requests are approved.
-    req.context[PUBLISHED_REVIEWERS] = pending
+    // Restoring an older version puts their changes aside instead: the requests stay open,
+    // no longer matching the draft, for the editor to close.
+    req.context[PUBLISHED_REVIEWERS] = req.context[RESTORING] ? [] : pending
     out.pendingReviewers = []
   } else if (discarding) {
     out.pendingReviewers = []
@@ -436,7 +458,7 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   }
   out.mergedInto = mergedInto
 
-  if (data._status === 'published' && !prev?.publishedAt) {
+  if (publishes(data, req) && !prev?.publishedAt) {
     out.publishedAt = new Date().toISOString()
   }
   if (out.featured === false) {
@@ -507,7 +529,7 @@ const deriveBodyUses: CollectionBeforeChangeHook<Article> = async ({ data, origi
 
   const media = bodyMediaIds(data.body).map(Number)
   out.bodyMedia = media
-  if (media.length && data._status === 'published') {
+  if (media.length && publishes(data, req)) {
     const { totalDocs } = await req.payload.count({
       collection: 'media',
       where: { and: [{ id: { in: media } }, { status: { equals: 'pending' } }] },

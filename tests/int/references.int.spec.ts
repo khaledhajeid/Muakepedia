@@ -136,6 +136,9 @@ describe('References', () => {
     await rejectsOn(reference({ isbn: '978-0-306-40615-8' }), 'isbn')
     await rejectsOn(reference({ issn: '0028-0837' }), 'issn')
     await rejectsOn(reference({ url: 'javascript:alert(1)' }), 'url')
+    // Malformed addresses get the field's message, not a server error.
+    await rejectsOn(reference({ url: 'example.org/page' }), 'url')
+    await rejectsOn(reference({ archiveUrl: 'http://' }), 'archiveUrl')
     await rejectsOn(reference({ doi: '10.1234/x"onmouseover="alert(1)' }), 'doi')
     const quoted = await reference({ url: 'https://a.example/"x" y' })
     expect(quoted.url).toBe('https://a.example/%22x%22%20y')

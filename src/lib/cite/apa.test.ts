@@ -183,6 +183,24 @@ describe('formatCitation', () => {
       'الخطيب، والسيد. (2021ب). ب.',
     ])
   })
+
+  it('leaves DOIs and addresses alone when lettering same-year works', () => {
+    const web: CslItem = {
+      id: 'w',
+      type: 'report',
+      title: 'تقرير',
+      language: 'ar',
+      author: [{ family: 'الخطيب' }],
+      issued: { 'date-parts': [[2021]] },
+      URL: 'https://example.org/report-2021a.pdf',
+      DOI: '10.5555/x.2019b',
+    }
+    const { html, text } = formatReference(web)
+    expect(text).toContain('https://doi.org/10.5555/x.2019b')
+    expect(html).toContain('href="https://doi.org/10.5555/x.2019b"')
+    expect(html).toContain('>https://doi.org/10.5555/x.2019b</a>')
+    expect(text).not.toMatch(/2019ب|2021أ\.pdf/)
+  })
 })
 
 describe('isArabicSource', () => {

@@ -54,7 +54,7 @@ export function RevisionReview() {
   } = useConfig()
 
   const [request, setRequest] = useState<Request | null>(null)
-  const [latest, setLatest] = useState<number | null>(null)
+  const [latest, setLatest] = useState<{ id: number; updatedAt: string } | null>(null)
   const [loaded, setLoaded] = useState(0)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -82,11 +82,13 @@ export function RevisionReview() {
       const versions = await fetch(`${base}/articles/versions?${query}`, {
         credentials: 'include',
       })
-        .then((r) => (r.ok ? (r.json() as Promise<{ docs: { id: number }[] }>) : null))
+        .then((r) =>
+          r.ok ? (r.json() as Promise<{ docs: { id: number; updatedAt: string }[] }>) : null,
+        )
         .catch(() => null)
       if (!current) return
       setRequest(doc)
-      setLatest(versions?.docs[0]?.id ?? null)
+      setLatest(versions?.docs[0] ?? null)
     }
     // The panel stays as last loaded; acting on it reports any problem.
     load().catch(() => {})
@@ -104,7 +106,13 @@ export function RevisionReview() {
   const isSubmitter = user.id === submitterId
   const isEditor = user.role === 'superAdmin' || user.id === editorId
   const open = OPEN.includes(request.status)
-  const changed = latest != null && request.version != null && latest !== request.version
+  // Autosave rewrites the newest version in place, so a later save time counts too.
+  const changed =
+    latest != null &&
+    request.version != null &&
+    (latest.id !== request.version ||
+      (request.submittedAt != null &&
+        Date.parse(latest.updatedAt) > Date.parse(request.submittedAt)))
 
   const nameOf = (p: Person | null | undefined) => {
     const pid = idOf(p)
@@ -213,7 +221,7 @@ export function RevisionReview() {
         <p className="field-description">{t.compareHint}</p>
         {open && changed && (
           <p className="mk-review__changed" role="status">
-            {t.draftChanged} <a href={compareURL(latest!)}>{t.compareCurrent}</a>
+            {t.draftChanged} <a href={compareURL(latest!.id)}>{t.compareCurrent}</a>
           </p>
         )}
       </div>

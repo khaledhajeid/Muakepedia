@@ -1,4 +1,4 @@
-import type { PayloadRequest } from 'payload'
+import { type PayloadRequest, restoreVersionOperation } from 'payload'
 
 import { relationId } from '@/access/roles'
 import type { Article, RevisionRequest } from '@/payload-types'
@@ -49,9 +49,11 @@ export async function discardDraft(req: PayloadRequest, request: RevisionRequest
 
   req.context[DISCARDING] = true
   try {
-    await req.payload.restoreVersion({
-      collection: 'articles',
-      id: String(live.id),
+    // The operation itself: the local API's `restoreVersion` drops `draft` and would
+    // restore over the live row.
+    await restoreVersionOperation({
+      collection: req.payload.collections.articles,
+      id: live.id,
       draft: true,
       depth: 0,
       overrideAccess: true,

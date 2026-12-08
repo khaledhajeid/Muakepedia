@@ -167,10 +167,11 @@ const deriveReference: CollectionBeforeChangeHook<Reference> = async ({
   }
   // Stored as the URL parser writes them: quotes and spaces percent-encoded, so a link is
   // never more than an address wherever it is put in HTML.
-  if ('url' in data) out.url = blank(data.url) ? null : new URL(data.url!.trim()).href
-  if ('archiveUrl' in data) {
-    out.archiveUrl = blank(data.archiveUrl) ? null : new URL(data.archiveUrl!.trim()).href
-  }
+  // Hooks run before field validation, so a malformed address is refused here.
+  const link = (path: 'url' | 'archiveUrl', value: string | null | undefined) =>
+    blank(value) ? null : httpUrl(value) ? new URL(value!.trim()).href : fail(req, path, errors.url)
+  if ('url' in data) out.url = link('url', data.url)
+  if ('archiveUrl' in data) out.archiveUrl = link('archiveUrl', data.archiveUrl)
 
   const ref = { ...prev, ...out } as ReferenceInput
   const year = ref.year ?? null

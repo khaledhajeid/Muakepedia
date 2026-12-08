@@ -118,13 +118,26 @@ const ABJAD = 'أبجدهوزحطيكلمنسعفصقرشتثخذضظغ'
  * Arabic touches citeproc can't make: «و» joins the name after it («والسيد», not «و السيد»),
  * and year suffixes are Arabic letters («2021أ», not «2021a»).
  */
-const arabize = (value: string) =>
+const arabizeText = (value: string) =>
   value
     .replace(/(^|[\s(،])و (?=[^\s<])/g, '$1و')
     .replace(/\b(\d{4})([a-z])\b/g, (match, year: string, letter: string) => {
       const abjad = ABJAD[letter.charCodeAt(0) - 97]
       return abjad ? `${year}${abjad}` : match
     })
+
+/** Links, tags, addresses and DOIs are left exactly as they are. */
+const UNTOUCHED = /<a\b[^>]*>[\s\S]*?<\/a>|<[^>]*>|https?:\/\/[^\s<]+|\b10\.\d{4,9}\/[^\s<]+/gi
+
+const arabize = (value: string) => {
+  let out = ''
+  let last = 0
+  for (const m of value.matchAll(UNTOUCHED)) {
+    out += arabizeText(value.slice(last, m.index)) + m[0]
+    last = m.index + m[0].length
+  }
+  return out + arabizeText(value.slice(last))
+}
 
 const withId = (item: CslItem, index: number) => ({
   ...item,
