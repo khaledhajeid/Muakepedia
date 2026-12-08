@@ -27,6 +27,7 @@ import { SiteSettings } from './globals/SiteSettings'
 import { Home } from './globals/Home'
 import { About } from './globals/About'
 import { EditorialPolicy } from './globals/EditorialPolicy'
+import { EditorialStandards } from './globals/EditorialStandards'
 import { ar as strings } from './i18n/ar'
 import { richTextEditor } from './lexical/editor'
 import { auditLog } from './audit/plugin'
@@ -113,7 +114,7 @@ export default buildConfig({
     Documents,
   ],
   // Site pages and settings (P1-17): read by the public, changed by the Super Admin.
-  globals: [SiteSettings, Home, About, EditorialPolicy],
+  globals: [SiteSettings, Home, About, EditorialPolicy, EditorialStandards],
   // Background jobs: scheduled publishing of articles (`versions.drafts.schedulePublish`).
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
   jobs: {

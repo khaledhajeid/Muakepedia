@@ -133,12 +133,14 @@ export interface Config {
     home: Home;
     about: About;
     'editorial-policy': EditorialPolicy;
+    'editorial-standards': EditorialStandard;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
     home: HomeSelect<false> | HomeSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
     'editorial-policy': EditorialPolicySelect<false> | EditorialPolicySelect<true>;
+    'editorial-standards': EditorialStandardsSelect<false> | EditorialStandardsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -645,7 +647,7 @@ export interface Article {
    */
   slug?: string | null;
   /**
-   * مستوى المقالة (A–D) وفق السياسة التحريرية.
+   * مستوى المقالة وفق السياسة التحريرية، ولا تُنشر بدونه. لكل مستوى حدّه الأدنى من المراجع وأقسامه وموعد مراجعته.
    */
   level?: ('A' | 'B' | 'C' | 'D') | null;
   featured?: boolean | null;
@@ -658,6 +660,9 @@ export interface Article {
    */
   featuredUntil?: string | null;
   reviewedAt?: string | null;
+  /**
+   * إن تُرك فارغًا حُسب عند النشر من تاريخ آخر مراجعة وفاصل المستوى. مقالات المستوى D تُراجَع عند ظهور محفّز.
+   */
   reviewDueAt?: string | null;
   /**
    * تختفي المقالة المؤرشفة عن القراء بعد نشر التغيير، ويبقى معرّفها محجوزًا. الأرشفة بدل الحذف.
@@ -2037,6 +2042,119 @@ export interface EditorialPolicy {
   createdAt?: string | null;
 }
 /**
+ * معايير كل مستوى من مستويات المقالات: الحد الأدنى للمراجع ومراتبها، وفاصل المراجعة الدورية، والأقسام الدنيا، ووزن التخطيط. قيمها مقترحات الوثيقتين التأسيسيتين، تُعايَر بعد تجربة الملف البحثي الأول.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-standards".
+ */
+export interface EditorialStandard {
+  id: number;
+  a: {
+    minReferences: number;
+    /**
+     * مراتب المصادر كما تُسجَّل في مكتبة المراجع (السياسة التحريرية، 5.1).
+     */
+    tierRule: 'majority' | 'half' | 'one' | 'topTwo';
+    /**
+     * اتركه فارغًا إن كانت المراجعة عند ظهور محفّز فقط.
+     */
+    reviewMonths?: number | null;
+    /**
+     * وحدات عمل لتخطيط الإنتاج، لا مقياس لجودة المادة.
+     */
+    weight: number;
+    annualSample?: boolean | null;
+    /**
+     * تُدرَج عناوينها في نص المقالة الجديدة. المراجع والحواشي تُعرض في آخر الصفحة تلقائيًا فلا تُدرج هنا.
+     */
+    sections?:
+      | {
+          title: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  b: {
+    minReferences: number;
+    /**
+     * مراتب المصادر كما تُسجَّل في مكتبة المراجع (السياسة التحريرية، 5.1).
+     */
+    tierRule: 'majority' | 'half' | 'one' | 'topTwo';
+    /**
+     * اتركه فارغًا إن كانت المراجعة عند ظهور محفّز فقط.
+     */
+    reviewMonths?: number | null;
+    /**
+     * وحدات عمل لتخطيط الإنتاج، لا مقياس لجودة المادة.
+     */
+    weight: number;
+    annualSample?: boolean | null;
+    /**
+     * تُدرَج عناوينها في نص المقالة الجديدة. المراجع والحواشي تُعرض في آخر الصفحة تلقائيًا فلا تُدرج هنا.
+     */
+    sections?:
+      | {
+          title: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  c: {
+    minReferences: number;
+    /**
+     * مراتب المصادر كما تُسجَّل في مكتبة المراجع (السياسة التحريرية، 5.1).
+     */
+    tierRule: 'majority' | 'half' | 'one' | 'topTwo';
+    /**
+     * اتركه فارغًا إن كانت المراجعة عند ظهور محفّز فقط.
+     */
+    reviewMonths?: number | null;
+    /**
+     * وحدات عمل لتخطيط الإنتاج، لا مقياس لجودة المادة.
+     */
+    weight: number;
+    annualSample?: boolean | null;
+    /**
+     * تُدرَج عناوينها في نص المقالة الجديدة. المراجع والحواشي تُعرض في آخر الصفحة تلقائيًا فلا تُدرج هنا.
+     */
+    sections?:
+      | {
+          title: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  d: {
+    minReferences: number;
+    /**
+     * مراتب المصادر كما تُسجَّل في مكتبة المراجع (السياسة التحريرية، 5.1).
+     */
+    tierRule: 'majority' | 'half' | 'one' | 'topTwo';
+    /**
+     * اتركه فارغًا إن كانت المراجعة عند ظهور محفّز فقط.
+     */
+    reviewMonths?: number | null;
+    /**
+     * وحدات عمل لتخطيط الإنتاج، لا مقياس لجودة المادة.
+     */
+    weight: number;
+    annualSample?: boolean | null;
+    /**
+     * تُدرَج عناوينها في نص المقالة الجديدة. المراجع والحواشي تُعرض في آخر الصفحة تلقائيًا فلا تُدرج هنا.
+     */
+    sections?:
+      | {
+          title: string;
+          id?: string | null;
+        }[]
+      | null;
+  };
+  targetItems: number;
+  targetDate: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2102,6 +2220,77 @@ export interface EditorialPolicySelect<T extends boolean = true> {
   body?: T;
   pdf?: T;
   _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-standards_select".
+ */
+export interface EditorialStandardsSelect<T extends boolean = true> {
+  a?:
+    | T
+    | {
+        minReferences?: T;
+        tierRule?: T;
+        reviewMonths?: T;
+        weight?: T;
+        annualSample?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              id?: T;
+            };
+      };
+  b?:
+    | T
+    | {
+        minReferences?: T;
+        tierRule?: T;
+        reviewMonths?: T;
+        weight?: T;
+        annualSample?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              id?: T;
+            };
+      };
+  c?:
+    | T
+    | {
+        minReferences?: T;
+        tierRule?: T;
+        reviewMonths?: T;
+        weight?: T;
+        annualSample?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              id?: T;
+            };
+      };
+  d?:
+    | T
+    | {
+        minReferences?: T;
+        tierRule?: T;
+        reviewMonths?: T;
+        weight?: T;
+        annualSample?: T;
+        sections?:
+          | T
+          | {
+              title?: T;
+              id?: T;
+            };
+      };
+  targetItems?: T;
+  targetDate?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

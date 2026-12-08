@@ -45,6 +45,7 @@ const liveArticle = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
+      level: 'C',
       summary: 'الأصل',
       _status: 'published',
       ...data,
@@ -154,7 +155,8 @@ describe('Dashboard widgets', () => {
     const later = await liveArticle({
       reviewDueAt: new Date(now.getTime() + 90 * DAY).toISOString(),
     })
-    await liveArticle()
+    // Level D is reviewed on a trigger: published without a date.
+    await liveArticle({ level: 'D' })
 
     const due = (await reviewDue(await reqAs(editor), now))!
     expect(due.items.find((a) => a.id === late.id)?.late).toBe(true)

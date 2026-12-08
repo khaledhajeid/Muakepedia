@@ -88,6 +88,7 @@ const PUBLIC_GLOBALS: Record<string, 'all' | 'filtered'> = {
   home: 'all',
   about: 'all',
   'editorial-policy': 'filtered', // the published version only
+  'editorial-standards': 'all',
 }
 
 type Grant = 'all' | 'filtered' | 'none'
@@ -202,6 +203,7 @@ const articleData = (status: 'draft' | 'published') =>
   ({
     titleAr: `مقالة ${tag} ${++titleSeq}`,
     primaryNode: fieldA.id,
+    level: 'C',
     _status: status,
   }) as Article
 

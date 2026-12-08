@@ -66,6 +66,7 @@ describe('loadArticlePreview', () => {
       data: {
         titleAr: `مقالة ${tag}`,
         primaryNode: field.id,
+        level: 'C',
         summary: 'الموجز المنشور',
         authors: [author.id],
         infoboxTemplate: template.id,
@@ -83,7 +84,12 @@ describe('loadArticlePreview', () => {
     })
     unpublished = await payload.create({
       collection: 'articles',
-      data: { titleAr: `مسودة ${tag}`, primaryNode: field.id, _status: 'draft' } as Article,
+      data: {
+        titleAr: `مسودة ${tag}`,
+        primaryNode: field.id,
+        level: 'C',
+        _status: 'draft',
+      } as Article,
       draft: true,
       overrideAccess: true,
     })

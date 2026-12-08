@@ -514,7 +514,12 @@ test.describe('Admin Panel', () => {
     })
     const article = await payload.create({
       collection: 'articles',
-      data: { titleAr: `مقالة للمراجع ${stamp}`, primaryNode: node.id, _status: 'published' },
+      data: {
+        titleAr: `مقالة للمراجع ${stamp}`,
+        primaryNode: node.id,
+        level: 'C',
+        _status: 'published',
+      },
       overrideAccess: true,
     })
     const publish = (p: Page) => p.getByRole('button', { name: 'نشر التّغييرات' })
@@ -846,6 +851,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة للمعاينة ${stamp}`,
         primaryNode: node.id,
+        level: 'C',
         summary: 'الموجز المنشور',
         body,
         _status: 'published',
@@ -891,6 +897,48 @@ test.describe('Admin Panel', () => {
       await expect(visitor).toHaveURL(/\/admin\/login/)
       await expect(visitor.getByText('موجز بعد التعديل')).toHaveCount(0)
       await anonymous.close()
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('a new article takes its level’s minimum sections as its outline', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-levels-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: { titleAr: `مقالة بمستوى ${tag}`, primaryNode: node.id, level: 'C' } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    try {
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      const insert = page.getByRole('button', { name: 'إدراج الأقسام الدنيا للمستوى' })
+      await expect(insert).toBeVisible()
+      await insert.click()
+      const body = page.locator('.field-type.rich-text-lexical').first()
+      await expect(body.locator('h2')).toHaveText([
+        'تعريف',
+        'وصف الظاهرة أو الأداة أو المشكلة',
+        'العلاقة بالمفاهيم الأخرى',
+      ])
+      // The body is no longer empty: the offer is gone.
+      await expect(insert).toHaveCount(0)
+      await page.screenshot({ path: testInfo.outputPath('level-template.png'), fullPage: true })
     } finally {
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })

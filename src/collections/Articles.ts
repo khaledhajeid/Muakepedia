@@ -28,7 +28,8 @@ import { bodyMediaIds } from '@/lexical/bodyMedia'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
-import { ARTICLE_LEVELS } from '@/editorial/standards'
+import { loadStandards } from '@/editorial/load'
+import { ARTICLE_LEVELS, isArticleLevel, reviewDueFrom } from '@/editorial/standards'
 import { toSlug, uniqueSlug } from '@/lib/slug'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
@@ -323,6 +324,19 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // Publishing: never by reviewers, and only inside the editor's scope.
   const publish = publishes(data, req)
   if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
+  // Every published article has a level (Doc 1 §9.2), and with it a periodic review: left
+  // blank, the next review falls the level's interval after the last one (or today).
+  const level = ('level' in data ? data.level : prev?.level) ?? null
+  if (publish && !isArticleLevel(level)) fail(req, 'level', errors.levelRequired)
+  const reviewDueAt = 'reviewDueAt' in data ? data.reviewDueAt : prev?.reviewDueAt
+  if (publish && isArticleLevel(level) && !reviewDueAt) {
+    const standards = await loadStandards(req.payload, req)
+    const reviewedAt = ('reviewedAt' in data ? data.reviewedAt : prev?.reviewedAt) ?? null
+    out.reviewDueAt = reviewDueFrom(
+      standards.levels[level],
+      reviewedAt ? new Date(reviewedAt) : new Date(),
+    )
+  }
   // A publish carrying nothing but the status (a scheduled job, the list view's bulk
   // Publish, a bare API call) publishes the latest draft unseen. Refuse it when a reviewer
   // saved that draft: an editor must open it and publish what they reviewed.
@@ -924,8 +938,17 @@ export const Articles: CollectionConfig = {
       name: 'level',
       label: t.level,
       type: 'select',
-      options: LEVELS.map((value) => ({ value, label: value })),
+      options: LEVELS.map((value) => ({ value, label: ar.articleLevels[value] })),
       admin: { position: 'sidebar', description: t.levelHint },
+    },
+    {
+      // Puts the level's minimum sections into an empty body (EditorialStandards).
+      name: 'levelTemplate',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/components/admin/articles/LevelTemplate#LevelTemplate' },
+      },
     },
     {
       name: 'featured',
@@ -971,7 +994,11 @@ export const Articles: CollectionConfig = {
       label: t.reviewDueAt,
       type: 'date',
       index: true,
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly' } },
+      admin: {
+        position: 'sidebar',
+        description: t.reviewDueAtHint,
+        date: { pickerAppearance: 'dayOnly' },
+      },
     },
     {
       name: 'archived',
