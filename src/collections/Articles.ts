@@ -29,6 +29,16 @@ import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
 import { publicPaths } from '@/lib/publicPaths'
 import { loadStandards } from '@/editorial/load'
+import {
+  meetsReviewGate,
+  POST_PUBLICATION,
+  PRE_PUBLICATION,
+  REVIEW_KINDS,
+  REVIEW_LEVELS,
+  reviewLevelOf,
+  type Stage,
+  STAGES,
+} from '@/editorial/review'
 import { ARTICLE_LEVELS, isArticleLevel, reviewDueFrom } from '@/editorial/standards'
 import { toSlug, uniqueSlug } from '@/lib/slug'
 import type { Article, ClassificationNode, User } from '@/payload-types'
@@ -120,6 +130,14 @@ const hardDelete: Access = async (args) =>
 
 /** Staff ids on public rows: 2FA-verified staff (or trusted server code) only. */
 const staffOnly: FieldAccess = ({ req }) => verifiedOrServer({ req })
+
+/** Editors and the Super Admin, past 2FA: the review records (reviewers may be authors). */
+const editorsOnly: FieldAccess = async ({ req }) =>
+  mayPublish(req.user) && (await verifiedOrServer({ req }))
+
+/** The Super Admin, past 2FA: exceptions to the review minimum (Doc 2 §15.5). */
+const superAdminField: FieldAccess = async ({ req }) =>
+  isSuperAdmin(req.user) && (await verifiedOrServer({ req }))
 const never: FieldAccess = () => false
 /** Archive and feature: Super Admin and editors (the document itself is scope-checked). */
 const publishers: FieldAccess = ({ req }) => mayPublish(req.user)
@@ -328,6 +346,91 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // blank, the next review falls the level's interval after the last one (or today).
   const level = ('level' in data ? data.level : prev?.level) ?? null
   if (publish && !isArticleLevel(level)) fail(req, 'level', errors.levelRequired)
+  // Review records, the exception and the stage are decisions about the article, not its
+  // text: restoring an older version (as the draft or live) keeps the current ones. Payload
+  // also leaves out, in a restore, the fields the caller may not write instead of putting
+  // the stored values back, which would let a reviewer erase them.
+  if (req.context[RESTORING] && prev) {
+    out.reviews = prev.reviews ?? []
+    out.reviewException = prev.reviewException
+    out.stage = prev.stage
+    delete data.reviews
+    delete data.reviewException
+    delete data.stage
+  }
+
+  // Recorded reviews (Doc 2 table 7): each names its reviewer and who recorded it; a row
+  // changed in substance is credited to whoever changed it. Field access has already put
+  // back the stored rows for anyone but an editor.
+  if (Array.isArray(data.reviews)) {
+    const sameRecord = (a: (typeof data.reviews)[number], b: (typeof data.reviews)[number]) =>
+      a.kind === b.kind &&
+      relationId(a.reviewer ?? null) === relationId(b.reviewer ?? null) &&
+      (a.reviewerName?.trim() || null) === (b.reviewerName?.trim() || null) &&
+      (a.completedAt ? Date.parse(a.completedAt) : null) ===
+        (b.completedAt ? Date.parse(b.completedAt) : null)
+    out.reviews = data.reviews.map((row, i) => {
+      const reviewerName = row.reviewerName?.trim() || null
+      if (relationId(row.reviewer ?? null) == null && !reviewerName) {
+        fail(req, `reviews.${i}.reviewer`, errors.reviewerMissing)
+      }
+      const stored = row.id ? prev?.reviews?.find((r) => r.id === row.id) : undefined
+      return {
+        ...row,
+        reviewerName,
+        recordedBy:
+          stored && sameRecord(stored, row)
+            ? relationId(stored.recordedBy ?? null)
+            : (user?.id ?? null),
+      }
+    })
+  }
+  const reviews = out.reviews ?? prev?.reviews ?? []
+  out.reviewLevel = reviewLevelOf(reviews)
+
+  // An exception to the review minimum: the Super Admin's (field access), with a reason.
+  if (data.reviewException !== undefined) {
+    const ex = data.reviewException
+    const before = prev?.reviewException
+    if (ex?.granted) {
+      if (!ex.reason?.trim()) fail(req, 'reviewException.reason', errors.exceptionReason)
+      const kept = Boolean(before?.granted)
+      out.reviewException = {
+        granted: true,
+        reason: ex.reason!.trim(),
+        grantedBy: kept ? relationId(before?.grantedBy ?? null) : (user?.id ?? null),
+        grantedAt: kept ? (before?.grantedAt ?? null) : new Date().toISOString(),
+      }
+    } else {
+      out.reviewException = { granted: false, reason: null, grantedBy: null, grantedAt: null }
+    }
+  }
+  const excepted = Boolean((out.reviewException ?? prev?.reviewException)?.granted)
+  const gateMet = isArticleLevel(level) && meetsReviewGate(level, reviews)
+
+  // The declared stage (Doc 2 table 8). Checked only when it changes, so older articles keep
+  // saving; a publish always makes it `published`.
+  const published = Boolean(prev?.publishedAt)
+  const stage = (data.stage ?? prev?.stage ?? 'draft') as Stage
+  if (publish) {
+    out.stage = 'published'
+  } else if (stage !== (prev?.stage ?? 'draft') && !discarding) {
+    if (stage === 'withdrawn') fail(req, 'stage', errors.stageWithdrawn)
+    if (published && !POST_PUBLICATION.includes(stage)) {
+      fail(req, 'stage', errors.stageAfterPublication)
+    }
+    if (!published && !PRE_PUBLICATION.includes(stage)) {
+      fail(req, 'stage', errors.stageBeforePublication)
+    }
+    if (stage === 'approved' && !gateMet && !excepted) {
+      fail(
+        req,
+        'stage',
+        isArticleLevel(level) ? errors.reviewGate(ar.articleLevels[level]) : errors.levelRequired,
+      )
+    }
+  }
+
   const reviewDueAt = 'reviewDueAt' in data ? data.reviewDueAt : prev?.reviewDueAt
   if (publish && isArticleLevel(level) && !reviewDueAt) {
     const standards = await loadStandards(req.payload, req)
@@ -353,6 +456,11 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     if (!(await draftUnchanged(req, prev.id, reviewed))) {
       fail(req, '_status', ar.revisions.errors.draftChanged)
     }
+  }
+  // The minimum review before publication, or an exception. A restore puts back a version
+  // that was published under the rules of its day.
+  if (publish && isArticleLevel(level) && !gateMet && !excepted && !req.context[RESTORING]) {
+    fail(req, 'reviews', errors.reviewGate(ar.articleLevels[level]))
   }
   out.lastEditedBy = discarding
     ? relationId(data.lastEditedBy ?? null)
@@ -484,21 +592,32 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
 }
 
 /**
- * Mirrors the latest placement onto the main row. Published saves write it with the row;
- * draft saves only write a version, so this sets the one column directly, inside the
- * request's transaction.
+ * Mirrors the latest placement, and a declared revision, onto the main row. Published saves
+ * write them with the row; draft saves only write a version, so this sets the columns
+ * directly, inside the request's transaction.
  */
-const mirrorLatestNode: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+const mirrorToLiveRow: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
   const nodeId = relationId(doc.primaryNode ?? null)
   const adapter = req.payload.db as unknown as {
     drizzle: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> }
     sessions?: Record<string, { db: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> } }>
   }
   const tx = req.transactionID ? adapter.sessions?.[String(await req.transactionID)]?.db : undefined
-  await (tx ?? adapter.drizzle).execute(
+  const db = tx ?? adapter.drizzle
+  await db.execute(
     sql`UPDATE "articles" SET "latest_node_id" = ${nodeId} WHERE "id" = ${doc.id}
         AND "latest_node_id" IS DISTINCT FROM ${nodeId}`,
   )
+  // A draft over a published article declares whether it is under revision (Doc 2 table 8):
+  // readers see the live row, so the declaration goes there too. Publishing ends it.
+  if (doc._status === 'draft') {
+    const live = doc.stage === 'underRevision' ? 'underRevision' : 'published'
+    await db.execute(
+      sql`UPDATE "articles" SET "stage" = ${live}::"enum_articles_stage" WHERE "id" = ${doc.id}
+          AND "_status" = 'published' AND "stage" IN ('published', 'underRevision')
+          AND "stage" IS DISTINCT FROM ${live}::"enum_articles_stage"`,
+    )
+  }
   return doc
 }
 
@@ -717,7 +836,7 @@ export const Articles: CollectionConfig = {
   hooks: {
     beforeOperation: [draftsOnly],
     beforeChange: [enforceArticle, deriveBodyUses, checkInfobox, rememberPublicSlug],
-    afterChange: [mirrorLatestNode, syncRedirects, approveRequests],
+    afterChange: [mirrorToLiveRow, syncRedirects, approveRequests],
     beforeDelete: [dropRequests],
   },
   fields: [
@@ -874,6 +993,104 @@ export const Articles: CollectionConfig = {
           ],
         },
         {
+          label: t.tabs.review,
+          fields: [
+            {
+              name: 'reviews',
+              label: t.reviews,
+              labels: { singular: t.review, plural: t.reviews },
+              type: 'array',
+              access: { read: editorsOnly, create: publishers, update: publishers },
+              admin: { description: t.reviewsHint },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'kind',
+                      label: t.reviewKind,
+                      type: 'select',
+                      required: true,
+                      options: REVIEW_KINDS.map((value) => ({
+                        value,
+                        label: t.reviewKinds[value],
+                      })),
+                    },
+                    {
+                      name: 'completedAt',
+                      label: t.reviewCompletedAt,
+                      type: 'date',
+                      required: true,
+                      admin: { date: { pickerAppearance: 'dayOnly' } },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'reviewer',
+                      label: t.reviewer,
+                      type: 'relationship',
+                      relationTo: 'users',
+                      filterOptions: { active: { not_equals: false } },
+                    },
+                    {
+                      name: 'reviewerName',
+                      label: t.reviewerName,
+                      type: 'text',
+                      admin: { description: t.reviewerNameHint },
+                    },
+                  ],
+                },
+                { name: 'note', label: t.reviewNote, type: 'textarea' },
+                {
+                  name: 'recordedBy',
+                  label: t.reviewRecordedBy,
+                  type: 'relationship',
+                  relationTo: 'users',
+                  access: { create: never, update: never },
+                  admin: { readOnly: true },
+                },
+              ],
+            },
+            {
+              name: 'reviewException',
+              label: t.reviewException,
+              type: 'group',
+              access: { read: editorsOnly, create: superAdminField, update: superAdminField },
+              admin: { description: t.reviewExceptionHint },
+              fields: [
+                {
+                  name: 'granted',
+                  label: t.exceptionGranted,
+                  type: 'checkbox',
+                  defaultValue: false,
+                },
+                {
+                  name: 'reason',
+                  label: t.exceptionReason,
+                  type: 'textarea',
+                  admin: { condition: (_, sibling) => Boolean(sibling?.granted) },
+                },
+                {
+                  name: 'grantedBy',
+                  label: t.exceptionGrantedBy,
+                  type: 'relationship',
+                  relationTo: 'users',
+                  admin: { readOnly: true, condition: (_, sibling) => Boolean(sibling?.granted) },
+                },
+                {
+                  name: 'grantedAt',
+                  label: t.exceptionGrantedAt,
+                  type: 'date',
+                  admin: { readOnly: true, condition: (_, sibling) => Boolean(sibling?.granted) },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: t.tabs.seo,
           fields: [
             {
@@ -949,6 +1166,26 @@ export const Articles: CollectionConfig = {
         position: 'sidebar',
         components: { Field: '/components/admin/articles/LevelTemplate#LevelTemplate' },
       },
+    },
+    {
+      name: 'stage',
+      label: t.stage,
+      type: 'select',
+      options: STAGES.map((value) => ({ value, label: t.stages[value] })),
+      defaultValue: 'draft',
+      index: true,
+      access: { create: publishers, update: publishers },
+      admin: { position: 'sidebar', description: t.stageHint },
+    },
+    // Derived from the recorded reviews (enforceArticle): what the article page declares.
+    {
+      name: 'reviewLevel',
+      label: t.reviewLevel,
+      type: 'select',
+      options: REVIEW_LEVELS.map((value) => ({ value, label: t.reviewLevels[value] })),
+      defaultValue: 'none',
+      access: { create: never, update: never },
+      admin: { position: 'sidebar', readOnly: true, description: t.reviewLevelHint },
     },
     {
       name: 'featured',

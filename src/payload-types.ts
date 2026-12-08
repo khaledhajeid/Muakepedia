@@ -624,6 +624,32 @@ export interface Article {
    */
   references?: (number | Reference)[] | null;
   bodyMedia?: (number | Media)[] | null;
+  /**
+   * كل مراجعة اكتملت فعلًا. الحد الأدنى قبل النشر: A تحرير علمي وتحكيم خارجي · B تحرير علمي ومراجعة متخصصة · C تحرير علمي ومراجعة داخلية مستقلة عن المؤلف · D تدقيق مصطلحي من شخصين. لا يراها إلا المحررون.
+   */
+  reviews?:
+    | {
+        kind: 'editorial' | 'internal' | 'specialist' | 'external' | 'terminology';
+        completedAt: string;
+        reviewer?: (number | null) | User;
+        /**
+         * لمن ليس له حساب، كالمحكّم الخارجي.
+         */
+        reviewerName?: string | null;
+        note?: string | null;
+        recordedBy?: (number | null) | User;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * يأذن به المشرف العام وحده، مع سببه، ويُوثَّق في سجل القرارات التحريرية. تعلن الصفحة المراجعة التي بلغتها المادة فعلًا.
+   */
+  reviewException?: {
+    granted?: boolean | null;
+    reason?: string | null;
+    grantedBy?: (number | null) | User;
+    grantedAt?: string | null;
+  };
   seo?: {
     /**
      * لمحركات البحث. يُستعمل عنوان المقالة إن تُرك فارغًا.
@@ -650,6 +676,14 @@ export interface Article {
    * مستوى المقالة وفق السياسة التحريرية، ولا تُنشر بدونه. لكل مستوى حدّه الأدنى من المراجع وأقسامه وموعد مراجعته.
    */
   level?: ('A' | 'B' | 'C' | 'D') | null;
+  /**
+   * قبل النشر الأول: مسودة ← قيد التحرير ← قيد التحكيم ← معتمدة. بعده: منشورة، أو «قيد المراجعة» إن أُعيدت المادة لمراجعة أو تصحيح جوهري، ويراها القراء كذلك.
+   */
+  stage?: ('draft' | 'editing' | 'peerReview' | 'approved' | 'published' | 'underRevision' | 'withdrawn') | null;
+  /**
+   * ما تعلنه صفحة المقالة، محسوبًا من المراجعات المسجلة وحدها.
+   */
+  reviewLevel?: ('external' | 'specialist' | 'terminology' | 'editorial' | 'none') | null;
   featured?: boolean | null;
   /**
    * الأصغر يظهر أولًا في الصفحة الرئيسة.
@@ -1365,6 +1399,25 @@ export interface ArticlesSelect<T extends boolean = true> {
   authors?: T;
   references?: T;
   bodyMedia?: T;
+  reviews?:
+    | T
+    | {
+        kind?: T;
+        completedAt?: T;
+        reviewer?: T;
+        reviewerName?: T;
+        note?: T;
+        recordedBy?: T;
+        id?: T;
+      };
+  reviewException?:
+    | T
+    | {
+        granted?: T;
+        reason?: T;
+        grantedBy?: T;
+        grantedAt?: T;
+      };
   seo?:
     | T
     | {
@@ -1375,6 +1428,8 @@ export interface ArticlesSelect<T extends boolean = true> {
   code?: T;
   slug?: T;
   level?: T;
+  stage?: T;
+  reviewLevel?: T;
   featured?: T;
   featuredOrder?: T;
   featuredUntil?: T;

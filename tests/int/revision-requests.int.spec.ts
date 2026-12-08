@@ -14,6 +14,7 @@ import type { Article, ClassificationNode, RevisionRequest, User } from '@/paylo
 import { approveEndpoint } from '@/revisions/approve'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * Revision requests (P2-11): a reviewer's draft goes to their supervising editor, who alone
@@ -49,6 +50,7 @@ const liveArticle = () =>
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
       level: 'C',
+      reviews: REVIEWED_C,
       summary: 'الأصل',
       _status: 'published',
     } as Article,
@@ -493,6 +495,7 @@ describe('Revision requests', () => {
           titleAr: `مقالة ${tag} قالب`,
           primaryNode: node.id,
           level: 'C',
+          reviews: REVIEWED_C,
           summary: 'الأصل',
           _status: 'published',
         } as Article,

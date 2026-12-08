@@ -11,6 +11,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_ALL, REVIEWED_C, REVIEWED_D } from '../helpers/reviews'
 
 /*
  * The admin dashboard's widgets (P2-13): each list holds what the viewer may see, in their
@@ -46,6 +47,7 @@ const liveArticle = (data: Partial<Article> = {}) =>
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
       level: 'C',
+      reviews: REVIEWED_C,
       summary: 'الأصل',
       _status: 'published',
       ...data,
@@ -156,7 +158,7 @@ describe('Dashboard widgets', () => {
       reviewDueAt: new Date(now.getTime() + 90 * DAY).toISOString(),
     })
     // Level D is reviewed on a trigger: published without a date.
-    await liveArticle({ level: 'D' })
+    await liveArticle({ level: 'D', reviews: REVIEWED_D })
 
     const due = (await reviewDue(await reqAs(editor), now))!
     expect(due.items.find((a) => a.id === late.id)?.late).toBe(true)
@@ -189,8 +191,8 @@ describe('Dashboard widgets', () => {
 
   it('production counts live articles by level, archived ones left out', async () => {
     const before = (await production(await reqAs(editor)))!
-    await liveArticle({ level: 'A' })
-    const archived = await liveArticle({ level: 'B' })
+    await liveArticle({ level: 'A', reviews: REVIEWED_ALL })
+    const archived = await liveArticle({ level: 'B', reviews: REVIEWED_ALL })
     await payload.update({
       collection: 'articles',
       id: archived.id,

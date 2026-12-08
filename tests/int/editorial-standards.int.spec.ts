@@ -13,6 +13,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_ALL } from '../helpers/reviews'
 
 /*
  * Article levels and the editorial standards (P2-17): a level to publish, the next review
@@ -39,7 +40,12 @@ let seq = 0
 const draft = (data: Partial<Article> = {}) =>
   payload.create({
     collection: 'articles',
-    data: { titleAr: `مقالة ${tag} ${++seq}`, primaryNode: field.id, ...data } as Article,
+    data: {
+      titleAr: `مقالة ${tag} ${++seq}`,
+      primaryNode: field.id,
+      reviews: REVIEWED_ALL,
+      ...data,
+    } as Article,
     draft: true,
     ...as(editor),
   })

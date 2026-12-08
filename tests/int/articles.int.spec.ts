@@ -8,6 +8,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * Articles (P1-12, P1-13): stable MAA codes, Arabic slugs, placement in the editor's
@@ -63,6 +64,7 @@ const article = (data: Partial<Article> = {}, user = editor, draft = false) =>
       titleAr: `التضاد البيوكيميائي ${tag} ${++titleSeq}`,
       primaryNode: fieldA.id,
       level: 'C',
+      reviews: REVIEWED_C,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -1313,12 +1315,13 @@ describe('Articles', () => {
         }),
         '_status',
       )
-      // As the admin form sends it, after the editor opened the draft.
+      // As the admin form sends it, after the editor opened the draft and recorded the
+      // reviews (reviewers can't record them).
       const latest = await get(draft.id, true)
       const published = await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { ...latest, _status: 'published' },
+        data: { ...latest, reviews: REVIEWED_C, _status: 'published' } as Article,
         ...as(editor),
       })
       expect(published._status).toBe('published')
