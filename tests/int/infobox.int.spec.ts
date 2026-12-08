@@ -6,6 +6,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, InfoboxTemplate, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * Infobox templates (P2-08): configured by the Super Admin, inherited down the tree, and
@@ -60,6 +61,7 @@ const article = (data: Partial<Article> = {}, draft = false) =>
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
       level: 'C',
+      reviews: REVIEWED_C,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -284,6 +286,7 @@ describe('Infobox templates', () => {
             titleAr: `بلا قالب ${tag}`,
             primaryNode: bare.id,
             level: 'C',
+            reviews: REVIEWED_C,
             infobox: [{ key: 'x', value: 'س' }],
           } as Article,
           draft: true,

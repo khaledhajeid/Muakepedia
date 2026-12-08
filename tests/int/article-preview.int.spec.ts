@@ -6,6 +6,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * The draft preview (P2-15): the latest draft as its page will show it, read with the
@@ -67,6 +68,7 @@ describe('loadArticlePreview', () => {
         titleAr: `مقالة ${tag}`,
         primaryNode: field.id,
         level: 'C',
+        reviews: REVIEWED_C,
         summary: 'الموجز المنشور',
         authors: [author.id],
         infoboxTemplate: template.id,
@@ -88,6 +90,7 @@ describe('loadArticlePreview', () => {
         titleAr: `مسودة ${tag}`,
         primaryNode: field.id,
         level: 'C',
+        reviews: REVIEWED_C,
         _status: 'draft',
       } as Article,
       draft: true,

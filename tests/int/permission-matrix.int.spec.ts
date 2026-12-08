@@ -14,6 +14,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * The permission matrix of docs/PLAN.md §8, end to end (P1-18).
@@ -204,6 +205,7 @@ const articleData = (status: 'draft' | 'published') =>
     titleAr: `مقالة ${tag} ${++titleSeq}`,
     primaryNode: fieldA.id,
     level: 'C',
+    reviews: REVIEWED_C,
     _status: status,
   }) as Article
 
@@ -400,12 +402,13 @@ describe('Permission matrix (PLAN §8)', () => {
   it("approve a reviewer's revision: Super Admin; the reviewer's editor", async () => {
     const result = await row(async (actor) => {
       const draft = await fixture('draft', 'reviewer')
-      // As the admin form sends it: the editor opened the reviewer's latest draft.
+      // As the admin form sends it: the editor opened the reviewer's latest draft and
+      // recorded the reviews (reviewers can't record them).
       const latest = await stored(draft.id, true)
       await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { ...latest, _status: 'published' },
+        data: { ...latest, reviews: REVIEWED_C, _status: 'published' } as Article,
         ...as(actor),
       })
       return (await stored(draft.id))._status === 'published'

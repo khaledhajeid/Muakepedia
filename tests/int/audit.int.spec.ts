@@ -12,6 +12,7 @@ import config from '@/payload.config'
 import type { Article, AuditLog, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * The audit log (P1-16): every change and sign-in in the admin leaves one entry, written
@@ -134,7 +135,12 @@ describe('Audit log', () => {
   })
 
   it('records publishing and unpublishing, and drafts saved by hand, but not autosaves', async () => {
-    const base = { titleAr: `مقالة ${tag}`, primaryNode: node.id, level: 'C' } as Article
+    const base = {
+      titleAr: `مقالة ${tag}`,
+      primaryNode: node.id,
+      level: 'C',
+      reviews: REVIEWED_C,
+    } as Article
     const draft = await payload.create({
       collection: 'articles',
       data: base,
@@ -205,6 +211,7 @@ describe('Audit log', () => {
         titleAr: `مقالة ${tag} حية`,
         primaryNode: node.id,
         level: 'C',
+        reviews: REVIEWED_C,
         _status: 'published',
       } as Article,
       ...as(superAdmin),

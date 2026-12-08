@@ -10,6 +10,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, Reference, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * The public renderer's data (P2-10): what an article body points to, loaded as an anonymous
@@ -80,6 +81,7 @@ const article = (data: Partial<Article>, draft = false) =>
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
       level: 'C',
+      reviews: REVIEWED_C,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,

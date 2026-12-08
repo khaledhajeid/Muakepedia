@@ -13,6 +13,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Redirect, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /*
  * Redirects (P1-14): old article slugs, merged and archived articles, merged nodes and
@@ -58,6 +59,7 @@ const article = (data: Partial<Article> = {}) =>
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
       level: 'C',
+      reviews: REVIEWED_C,
       _status: 'published',
       ...data,
     } as Article,
@@ -151,6 +153,7 @@ describe('Redirects', () => {
           titleAr: `مسودة ${tag} ${++titleSeq}`,
           primaryNode: field.id,
           level: 'C',
+          reviews: REVIEWED_C,
           slug: `خاص-${tag}`,
         },
         draft: true,
@@ -215,7 +218,12 @@ describe('Redirects', () => {
       const archived = await article({ archived: true })
       const draft = await payload.create({
         collection: 'articles',
-        data: { titleAr: `مسودة ${tag} ${++titleSeq}`, primaryNode: field.id, level: 'C' },
+        data: {
+          titleAr: `مسودة ${tag} ${++titleSeq}`,
+          primaryNode: field.id,
+          level: 'C',
+          reviews: REVIEWED_C,
+        },
         draft: true,
         ...as(editor),
       })

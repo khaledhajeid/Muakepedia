@@ -6,6 +6,7 @@ import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
+import { REVIEWED_C } from '../helpers/reviews'
 
 /**
  * Saves an inline block's drawer. A click that lands while the drawer's form is still syncing
@@ -518,6 +519,7 @@ test.describe('Admin Panel', () => {
         titleAr: `مقالة للمراجع ${stamp}`,
         primaryNode: node.id,
         level: 'C',
+        reviews: REVIEWED_C,
         _status: 'published',
       },
       overrideAccess: true,
@@ -852,6 +854,7 @@ test.describe('Admin Panel', () => {
         titleAr: `مقالة للمعاينة ${stamp}`,
         primaryNode: node.id,
         level: 'C',
+        reviews: REVIEWED_C,
         summary: 'الموجز المنشور',
         body,
         _status: 'published',
@@ -921,7 +924,12 @@ test.describe('Admin Panel', () => {
     })
     const article = await payload.create({
       collection: 'articles',
-      data: { titleAr: `مقالة بمستوى ${tag}`, primaryNode: node.id, level: 'C' } as never,
+      data: {
+        titleAr: `مقالة بمستوى ${tag}`,
+        primaryNode: node.id,
+        level: 'C',
+        reviews: REVIEWED_C,
+      } as never,
       draft: true,
       overrideAccess: true,
     })
@@ -939,6 +947,46 @@ test.describe('Admin Panel', () => {
       // The body is no longer empty: the offer is gone.
       await expect(insert).toHaveCount(0)
       await page.screenshot({ path: testInfo.outputPath('level-template.png'), fullPage: true })
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('the review tab records reviews; the sidebar shows the stage and the declared review', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-review-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة مراجَعة ${tag}`,
+        primaryNode: node.id,
+        level: 'C',
+        reviews: REVIEWED_C,
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    try {
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      await expect(page.locator('#field-reviewLevel')).toContainText('مراجعة تحريرية داخلية')
+      await expect(page.locator('#field-stage')).toContainText('منشورة')
+      await page.getByText('المراجعة العلمية', { exact: true }).click()
+      await expect(page.locator('#field-reviews__1__reviewerName')).toHaveValue('مراجع داخلي')
+      await page.screenshot({ path: testInfo.outputPath('review-tab.png'), fullPage: true })
     } finally {
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })
