@@ -882,7 +882,8 @@ export const Articles: CollectionConfig = {
   },
   versions: {
     drafts: { autosave: { interval: 2000 }, schedulePublish: true },
-    maxPerDoc: 100,
+    // Every published version stays readable and citable (P2-19): never pruned.
+    maxPerDoc: 0,
   },
   hooks: {
     beforeOperation: [draftsOnly],
