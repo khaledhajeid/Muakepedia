@@ -1,0 +1,124 @@
+import config from '@payload-config'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
+import { cache } from 'react'
+
+import { Bibliography } from '@/components/body/Bibliography'
+import { Infobox } from '@/components/body/Infobox'
+import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
+import { displayVersion } from '@/editorial/versions'
+import { ar } from '@/i18n/ar'
+import { loadArticleVersion } from '@/lib/articleVersion'
+import { publicPaths } from '@/lib/publicPaths'
+
+import 'katex/dist/katex.min.css'
+import '../../../../article.css'
+
+const t = ar.articleVersion
+
+// A withdrawal or an archive takes effect at once (P2-20): read on every request.
+export const dynamic = 'force-dynamic'
+
+type Params = { params: Promise<{ code: string; version: string }> }
+
+const load = cache(async (code: string, version: string) =>
+  loadArticleVersion(await getPayload({ config }), code, version),
+)
+
+const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
+  dateStyle: 'long',
+  timeZone: 'Asia/Riyadh',
+})
+const formatDate = (iso: string) => dateFormat.format(new Date(iso))
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { code, version } = await params
+  const fixed = await load(code, version)
+  if (!fixed) return {}
+  return {
+    title: t.pageTitle(fixed.article.titleAr, displayVersion(fixed.version)),
+    // The article's own page is the one to index; versions are for citing.
+    robots: { index: false, follow: true },
+  }
+}
+
+/**
+ * One published version of an article, fixed and citable (P2-19): what readers saw at that
+ * version, with the version, its date and, when it has been superseded, the correction
+ * notices published since and the way to the current version.
+ */
+export default async function ArticleVersionPage({ params }: Params) {
+  const { code, version } = await params
+  const fixed = await load(code, version)
+  if (!fixed) notFound()
+
+  const { article, authors, infobox, data, current, publishedOn, laterNotices } = fixed
+  const earlier = current !== fixed.version
+  const ctx = bodyContext(article.body, data)
+
+  return (
+    <article className="mk-article mx-auto max-w-page px-5 pb-16 sm:px-8">
+      <div className="mk-version">
+        <p className="mk-preview-strip mk-version__strip">
+          <strong>{t.version(displayVersion(fixed.version))}</strong>
+          {publishedOn && (
+            <time dateTime={publishedOn}>{t.publishedOn(formatDate(publishedOn))}</time>
+          )}
+          <span lang="en" dir="ltr">
+            {article.code}
+          </span>
+          <span>{earlier ? t.earlier : t.current}</span>
+          {earlier && article.code && (
+            <Link href={publicPaths.articleVersion(article.code, current)}>
+              {t.goCurrent(displayVersion(current))}
+            </Link>
+          )}
+        </p>
+        {laterNotices.length > 0 && (
+          <section className="mk-version__notices" aria-labelledby="mk-version-notices">
+            <h2 id="mk-version-notices">{t.corrections}</h2>
+            <ol>
+              {laterNotices.map((n) => (
+                <li key={n.id ?? n.version}>
+                  <p className="mk-version__when">
+                    <time dateTime={n.date}>{formatDate(n.date)}</time>
+                    <span>{t.correctionIn(displayVersion(n.version))}</span>
+                  </p>
+                  <p>{n.reason ?? n.note}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+
+      <header className="mk-article__head">
+        <h1>{article.titleAr}</h1>
+        {article.titleEn && (
+          <p className="mk-article__title-en" lang="en" dir="ltr">
+            {article.titleEn}
+          </p>
+        )}
+        {authors.length > 0 && <p className="mk-article__byline">{t.byline(authors.join('، '))}</p>}
+      </header>
+
+      <div
+        className={
+          infobox?.entries.length ? 'mk-article__grid mk-article__grid--aside' : 'mk-article__grid'
+        }
+      >
+        {infobox && (
+          <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
+        )}
+        <div className="mk-article__text">
+          {article.summary && <p className="mk-article__summary">{article.summary}</p>}
+          <ArticleBody state={article.body} ctx={ctx} />
+          <Footnotes state={article.body} ctx={ctx} />
+          <Bibliography data={data} />
+        </div>
+      </div>
+    </article>
+  )
+}

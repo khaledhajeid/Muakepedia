@@ -642,6 +642,19 @@ export interface Article {
       }[]
     | null;
   /**
+   * يُضاف إليه سطر عند كل نشر، ولا يُعدَّل.
+   */
+  changelog?:
+    | {
+        version: string;
+        date: string;
+        kind: 'first' | 'minor' | 'substantial' | 'restore';
+        note?: string | null;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * يأذن به المشرف العام وحده، مع سببه، ويُوثَّق في سجل القرارات التحريرية. تعلن الصفحة المراجعة التي بلغتها المادة فعلًا.
    */
   reviewException?: {
@@ -676,6 +689,24 @@ export interface Article {
    * مستوى المقالة وفق السياسة التحريرية، ولا تُنشر بدونه. لكل مستوى حدّه الأدنى من المراجع وأقسامه وموعد مراجعته.
    */
   level?: ('A' | 'B' | 'C' | 'D') | null;
+  /**
+   * يُرقَّم عند كل نشر: 1.0 أولًا، ثم يزيد الرقم الفرعي بالتصحيح الطفيف والرئيس بالتصحيح الجوهري.
+   */
+  versionNumber?: string | null;
+  /**
+   * قبل نشر مقالة منشورة: طفيف (لغوي أو شكلي) أو جوهري (يغيّر معنى أو نتيجة). الجوهري يُعلَن للقراء مع سببه ويرفع رقم الإصدار الرئيس.
+   */
+  correction?: {
+    kind?: ('minor' | 'substantial') | null;
+    /**
+     * ما الذي تغيّر، بإيجاز.
+     */
+    note?: string | null;
+    /**
+     * يظهر للقراء في إشعار التصحيح.
+     */
+    reason?: string | null;
+  };
   /**
    * قبل النشر الأول: مسودة ← قيد التحرير ← قيد التحكيم ← معتمدة. بعده: منشورة، أو «قيد المراجعة» إن أُعيدت المادة لمراجعة أو تصحيح جوهري، ويراها القراء كذلك.
    */
@@ -1410,6 +1441,16 @@ export interface ArticlesSelect<T extends boolean = true> {
         recordedBy?: T;
         id?: T;
       };
+  changelog?:
+    | T
+    | {
+        version?: T;
+        date?: T;
+        kind?: T;
+        note?: T;
+        reason?: T;
+        id?: T;
+      };
   reviewException?:
     | T
     | {
@@ -1428,6 +1469,14 @@ export interface ArticlesSelect<T extends boolean = true> {
   code?: T;
   slug?: T;
   level?: T;
+  versionNumber?: T;
+  correction?:
+    | T
+    | {
+        kind?: T;
+        note?: T;
+        reason?: T;
+      };
   stage?: T;
   reviewLevel?: T;
   featured?: T;

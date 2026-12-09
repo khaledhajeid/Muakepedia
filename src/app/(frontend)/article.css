@@ -31,6 +31,50 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Fixed version (P2-19): the same strip, naming the version; a superseded version lists
+     the correction notices published since, in a ruled apparatus block below it. */
+  .mk-version__strip a {
+    color: var(--rubric);
+    font-weight: 700;
+  }
+  .mk-version__strip a:hover {
+    color: var(--rubric-hover);
+  }
+  .mk-version__notices {
+    max-width: var(--container-measure);
+    margin: 1.5rem auto 0;
+  }
+  .mk-version__notices h2 {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-version__notices h2::before {
+    content: '';
+    display: block;
+    width: 6rem;
+    margin-bottom: 0.75rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-version__notices ol {
+    margin-top: 0.5rem;
+    list-style: none;
+    padding: 0;
+  }
+  .mk-version__notices li {
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--rule);
+    line-height: 1.9;
+  }
+  .mk-version__when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+
   /* Title block */
   .mk-article__head {
     max-width: var(--container-measure);
