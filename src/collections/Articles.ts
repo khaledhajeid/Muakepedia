@@ -40,6 +40,7 @@ import {
   STAGES,
 } from '@/editorial/review'
 import { ARTICLE_LEVELS, isArticleLevel, reviewDueFrom } from '@/editorial/standards'
+import { CHANGE_KINDS, type ChangeKind, CORRECTION_KINDS, nextVersion } from '@/editorial/versions'
 import { toSlug, uniqueSlug } from '@/lib/slug'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
@@ -185,6 +186,9 @@ const saved = (data: Partial<Article>) => data?.id != null
 const fail = (req: PayloadRequest, path: string, message: string): never => {
   throw new ValidationError({ collection: slug, errors: [{ path, message }], req })
 }
+
+/** A date's day (UTC), to tell an edited date from the stored one. */
+const dayOf = (value: string | null | undefined) => (value ? value.slice(0, 10) : null)
 
 const blank = (value: unknown): boolean => typeof value !== 'string' || value.trim() === ''
 
@@ -350,13 +354,21 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // text: restoring an older version (as the draft or live) keeps the current ones. Payload
   // also leaves out, in a restore, the fields the caller may not write instead of putting
   // the stored values back, which would let a reviewer erase them.
+  // The same goes for what the server derives (code, first publication, version, changelog)
+  // and the pending correction.
   if (req.context[RESTORING] && prev) {
     out.reviews = prev.reviews ?? []
     out.reviewException = prev.reviewException
     out.stage = prev.stage
-    delete data.reviews
-    delete data.reviewException
-    delete data.stage
+    out.code = prev.code
+    out.createdBy = relationId(prev.createdBy ?? null)
+    out.publishedAt = prev.publishedAt
+    out.versionNumber = prev.versionNumber
+    out.changelog = prev.changelog ?? []
+    out.correction = prev.correction
+    for (const key of ['reviews', 'reviewException', 'stage', 'correction'] as const) {
+      delete data[key]
+    }
   }
 
   // Recorded reviews (Doc 2 table 7): each names its reviewer and who recorded it; a row
@@ -431,10 +443,49 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     }
   }
 
+  // Each publication is a numbered version with a changelog line (Doc 2 §9.1): 1.0 first;
+  // then the editor's correction, minor or substantial (with a public reason); an older text
+  // put back is announced as such. The correction form is cleared for the next one.
+  const republish = publish && Boolean(prev?.publishedAt)
+  if (publish) {
+    const correction = data.correction ?? prev?.correction ?? {}
+    const kind: ChangeKind = !republish
+      ? 'first'
+      : req.context[RESTORING]
+        ? 'restore'
+        : correction.kind === 'substantial'
+          ? 'substantial'
+          : 'minor'
+    const reason = kind === 'substantial' ? correction.reason?.trim() || null : null
+    if (kind === 'substantial' && !reason) {
+      fail(req, 'correction.reason', errors.correctionReason)
+    }
+    const note =
+      (kind !== 'restore' && correction.note?.trim()) ||
+      (kind === 'substantial' ? null : t.changeDefaults[kind])
+    const version = nextVersion(prev?.versionNumber, kind)
+    out.versionNumber = version
+    out.changelog = [
+      ...(prev?.changelog ?? []),
+      { version, date: new Date().toISOString(), kind, note, reason },
+    ]
+    out.correction = { kind: 'minor', note: null, reason: null }
+  }
+
+  // A periodic review is due the level's interval after the last one. Publishing a published
+  // article again is a review of it (§9.1): the date moves to today, and the next review
+  // with it, unless the editor set either date in this save.
+  const changed = (key: 'reviewedAt' | 'reviewDueAt') =>
+    key in data && dayOf(data[key]) !== dayOf(prev?.[key])
+  if (republish && !changed('reviewedAt')) out.reviewedAt = new Date().toISOString()
+  const reviewedAt = out.reviewedAt ?? ('reviewedAt' in data ? data.reviewedAt : prev?.reviewedAt)
   const reviewDueAt = 'reviewDueAt' in data ? data.reviewDueAt : prev?.reviewDueAt
-  if (publish && isArticleLevel(level) && !reviewDueAt) {
+  if (
+    publish &&
+    isArticleLevel(level) &&
+    (!reviewDueAt || (republish && !changed('reviewDueAt')))
+  ) {
     const standards = await loadStandards(req.payload, req)
-    const reviewedAt = ('reviewedAt' in data ? data.reviewedAt : prev?.reviewedAt) ?? null
     out.reviewDueAt = reviewDueFrom(
       standards.levels[level],
       reviewedAt ? new Date(reviewedAt) : new Date(),
@@ -831,7 +882,8 @@ export const Articles: CollectionConfig = {
   },
   versions: {
     drafts: { autosave: { interval: 2000 }, schedulePublish: true },
-    maxPerDoc: 100,
+    // Every published version stays readable and citable (P2-19): never pruned.
+    maxPerDoc: 0,
   },
   hooks: {
     beforeOperation: [draftsOnly],
@@ -1055,6 +1107,35 @@ export const Articles: CollectionConfig = {
               ],
             },
             {
+              name: 'changelog',
+              label: t.changelog,
+              labels: { singular: t.changelogEntry, plural: t.changelog },
+              type: 'array',
+              access: { create: never, update: never },
+              admin: { readOnly: true, description: t.changelogHint, initCollapsed: true },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'version', label: t.changeVersion, type: 'text', required: true },
+                    { name: 'date', label: t.changeDate, type: 'date', required: true },
+                    {
+                      name: 'kind',
+                      label: t.changeKind,
+                      type: 'select',
+                      required: true,
+                      options: CHANGE_KINDS.map((value) => ({
+                        value,
+                        label: t.changeKinds[value],
+                      })),
+                    },
+                  ],
+                },
+                { name: 'note', label: t.changeNote, type: 'text' },
+                { name: 'reason', label: t.changeReason, type: 'textarea' },
+              ],
+            },
+            {
               name: 'reviewException',
               label: t.reviewException,
               type: 'group',
@@ -1166,6 +1247,57 @@ export const Articles: CollectionConfig = {
         position: 'sidebar',
         components: { Field: '/components/admin/articles/LevelTemplate#LevelTemplate' },
       },
+    },
+    // Derived on each publication (enforceArticle).
+    {
+      name: 'versionNumber',
+      label: t.versionNumber,
+      type: 'text',
+      index: true,
+      access: { create: never, update: never },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: t.versionNumberHint,
+        condition: (data) => Boolean(data?.versionNumber),
+      },
+    },
+    // What the next publication of a published article changes; recorded in the changelog
+    // and cleared by the publication.
+    {
+      name: 'correction',
+      label: t.correction,
+      type: 'group',
+      access: { create: publishers, update: publishers },
+      admin: {
+        position: 'sidebar',
+        description: t.correctionHint,
+        condition: (data) => Boolean(data?.publishedAt),
+      },
+      fields: [
+        {
+          name: 'kind',
+          label: t.correctionKind,
+          type: 'radio',
+          defaultValue: 'minor',
+          options: CORRECTION_KINDS.map((value) => ({ value, label: t.correctionKinds[value] })),
+        },
+        {
+          name: 'note',
+          label: t.correctionNote,
+          type: 'text',
+          admin: { description: t.correctionNoteHint },
+        },
+        {
+          name: 'reason',
+          label: t.correctionReason,
+          type: 'textarea',
+          admin: {
+            description: t.correctionReasonHint,
+            condition: (_, sibling) => sibling?.kind === 'substantial',
+          },
+        },
+      ],
     },
     {
       name: 'stage',

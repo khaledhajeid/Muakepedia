@@ -430,6 +430,18 @@ export const ar = {
     empty: 'لم يُكتب نص المقالة بعد.',
     later: 'الصورة الرئيسة وفهرس المحتويات وشريط البيانات تظهر في صفحة المقالة حين تُبنى.',
   },
+  /** A fixed, citable version of an article (P2-19): `/a/MAA-…/v/2.0`. */
+  articleVersion: {
+    pageTitle: (title: string, version: string) => `${title} — الإصدار ${version}`,
+    version: (v: string) => `الإصدار ${v}`,
+    publishedOn: (date: string) => `نُشر في ${date}`,
+    current: 'الإصدار الحالي',
+    earlier: 'إصدار سابق',
+    goCurrent: (v: string) => `اقرأ الإصدار الحالي ${v}`,
+    corrections: 'تصحيحات جوهرية بعد هذا الإصدار',
+    correctionIn: (v: string) => `في الإصدار ${v}`,
+    byline: (names: string) => `بقلم ${names}`,
+  },
   authors: {
     singular: 'مؤلف',
     plural: 'المؤلفون',
@@ -691,6 +703,40 @@ export const ar = {
     featuredUntil: 'مختارة حتى',
     featuredUntilHint: 'تخرج من المختارات بعد هذا التاريخ. اتركه فارغًا لإبقائها.',
     reviewedAt: 'تاريخ آخر مراجعة علمية',
+    versionNumber: 'الإصدار',
+    versionNumberHint:
+      'يُرقَّم عند كل نشر: 1.0 أولًا، ثم يزيد الرقم الفرعي بالتصحيح الطفيف والرئيس بالتصحيح الجوهري.',
+    correction: 'التعديل في هذا النشر',
+    correctionHint:
+      'قبل نشر مقالة منشورة: طفيف (لغوي أو شكلي) أو جوهري (يغيّر معنى أو نتيجة). الجوهري يُعلَن للقراء مع سببه ويرفع رقم الإصدار الرئيس.',
+    correctionKind: 'نوع التعديل',
+    correctionKinds: {
+      minor: 'تصحيح طفيف',
+      substantial: 'تصحيح جوهري',
+    },
+    correctionNote: 'سطر سجل التغييرات',
+    correctionNoteHint: 'ما الذي تغيّر، بإيجاز.',
+    correctionReason: 'سبب التصحيح الجوهري',
+    correctionReasonHint: 'يظهر للقراء في إشعار التصحيح.',
+    changelog: 'سجل الإصدارات',
+    changelogHint: 'يُضاف إليه سطر عند كل نشر، ولا يُعدَّل.',
+    changelogEntry: 'إصدار',
+    changeVersion: 'الإصدار',
+    changeDate: 'التاريخ',
+    changeKind: 'النوع',
+    changeKinds: {
+      first: 'النشر الأول',
+      minor: 'تصحيح طفيف',
+      substantial: 'تصحيح جوهري',
+      restore: 'استعادة نص سابق',
+    },
+    changeNote: 'التغيير',
+    changeReason: 'السبب',
+    changeDefaults: {
+      first: 'النشر الأول.',
+      minor: 'تصحيح طفيف.',
+      restore: 'استُعيد نص إصدار سابق.',
+    },
     stage: 'المرحلة التحريرية',
     stageHint:
       'قبل النشر الأول: مسودة ← قيد التحرير ← قيد التحكيم ← معتمدة. بعده: منشورة، أو «قيد المراجعة» إن أُعيدت المادة لمراجعة أو تصحيح جوهري، ويراها القراء كذلك.',
@@ -759,6 +805,7 @@ export const ar = {
       outOfScope: 'هذا المدخل خارج نطاقك في الشجرة.',
       publishForbidden: 'لا يملك المراجعون صلاحية النشر. احفظ التعديلات مسودةً ليعتمدها المحرر.',
       levelRequired: 'اختر مستوى المقالة قبل نشرها.',
+      correctionReason: 'اكتب سبب التصحيح الجوهري؛ يظهر للقراء في إشعار التصحيح.',
       reviewGate: (level: string) =>
         `لم تُسجَّل المراجعة الدنيا لمقالات المستوى ${level}. سجّلها في تبويب «المراجعة العلمية»، أو اطلب استثناءً من المشرف العام.`,
       stageBeforePublication:

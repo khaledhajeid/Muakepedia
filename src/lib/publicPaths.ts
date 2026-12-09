@@ -8,6 +8,8 @@ export const publicPaths = {
   article: (slug: string) => `/مقالة/${slug}`,
   /** The short, permanent link by code: always redirects to the current slug. */
   articleCode: (code: string) => `/a/${code}`,
+  /** One published version, fixed and citable (P2-19). */
+  articleVersion: (code: string, version: string) => `/a/${code}/v/${version}`,
   node: (code: string) => `/التصنيف/${code}`,
 }
 

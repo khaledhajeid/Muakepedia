@@ -7,6 +7,7 @@ import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
 import { REVIEWED_C } from '../helpers/reviews'
+import { expectNoA11yViolations } from '../helpers/a11y'
 
 /**
  * Saves an inline block's drawer. A click that lands while the drawer's form is still syncing
@@ -987,6 +988,82 @@ test.describe('Admin Panel', () => {
       await page.getByText('المراجعة العلمية', { exact: true }).click()
       await expect(page.locator('#field-reviews__1__reviewerName')).toHaveValue('مراجع داخلي')
       await page.screenshot({ path: testInfo.outputPath('review-tab.png'), fullPage: true })
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('each published version stays readable at its own address, with later corrections', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-versions-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة بإصدارات ${tag}`,
+        primaryNode: node.id,
+        level: 'C',
+        reviews: REVIEWED_C,
+        summary: 'موجز الإصدار الأول.',
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    try {
+      await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: {
+          summary: 'موجز الإصدار الثاني.',
+          correction: { kind: 'substantial', reason: 'تبيّن أن التاريخ المذكور للاكتشاف خطأ.' },
+          _status: 'published',
+        } as never,
+        overrideAccess: true,
+      })
+      // A visitor, with no session.
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await context.newPage()
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await visitor.emulateMedia({ colorScheme })
+        const response = await visitor.goto(`/a/${article.code}/v/1.0`)
+        expect(response?.status()).toBe(200)
+        await expect(visitor.locator('.mk-version__strip')).toContainText('إصدار سابق')
+        await expect(visitor.locator('.mk-article__summary')).toHaveText('موجز الإصدار الأول.')
+        await expect(visitor.locator('.mk-version__notices li')).toContainText(
+          'تبيّن أن التاريخ المذكور للاكتشاف خطأ.',
+        )
+        await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+        await expectNoA11yViolations(visitor)
+        await visitor.screenshot({
+          path: testInfo.outputPath(`version-1.0-${colorScheme}.png`),
+          fullPage: true,
+        })
+      }
+      await visitor.getByRole('link', { name: /اقرأ الإصدار الحالي/ }).click()
+      await expect(visitor).toHaveURL(new RegExp(`/a/${article.code}/v/2\\.0$`))
+      await expect(visitor.locator('.mk-version__strip')).toContainText('الإصدار الحالي')
+      await expect(visitor.locator('.mk-version__notices')).toHaveCount(0)
+      expect((await visitor.goto(`/a/${article.code}/v/9.0`))?.status()).toBe(404)
+      await visitor.setViewportSize({ width: 390, height: 844 })
+      await visitor.goto(`/a/${article.code}/v/1.0`)
+      await visitor.screenshot({ path: testInfo.outputPath('version-mobile.png'), fullPage: true })
+      await context.close()
     } finally {
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })

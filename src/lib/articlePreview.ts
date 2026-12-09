@@ -1,19 +1,14 @@
 import { createLocalReq, type Payload, type PayloadRequest } from 'payload'
 
-import { activeUser, relationId } from '@/access/roles'
+import { activeUser } from '@/access/roles'
 import { verifiedStaff } from '@/access/tree'
-import type { BodyData } from '@/components/body/render'
-import { loadBodyData, loadNodeNames } from '@/lib/body/load'
-import { resolveInfobox, type InfoboxEntry, type InfoboxFieldSpec } from '@/lib/infobox'
+import { type ArticleView, loadArticleView } from '@/lib/articleView'
 import type { Article } from '@/payload-types'
 
-export type ArticlePreview = {
+export type ArticlePreview = ArticleView & {
   article: Article
   /** The live row's state, for the strip: never published, published with a newer draft, … */
   state: 'draft' | 'draftOverLive' | 'published' | 'archived'
-  authors: string[]
-  infobox: { title: string; entries: InfoboxEntry[]; nodes: Map<string, string> } | null
-  data: BodyData
 }
 
 type Outcome = { ok: true; preview: ArticlePreview } | { ok: false; reason: 'signIn' | 'notFound' }
@@ -54,49 +49,6 @@ export async function loadArticlePreview(
         : 'published'
       : 'draft'
 
-  const authorIds = (article.authors ?? []).map((a) => relationId(a)).filter((a) => a != null)
-  const templateId = relationId(article.infoboxTemplate ?? null)
-  const common = { overrideAccess: false, depth: 0, pagination: false, req } as const
-
-  const [authorDocs, template, data] = await Promise.all([
-    authorIds.length
-      ? payload.find({
-          ...common,
-          collection: 'authors',
-          where: { id: { in: authorIds } },
-          select: { nameAr: true },
-        })
-      : null,
-    templateId != null
-      ? payload
-          .findByID({
-            collection: 'infobox-templates',
-            id: templateId,
-            depth: 0,
-            overrideAccess: false,
-            req,
-          })
-          .catch(() => null)
-      : null,
-    loadBodyData(payload, article, req),
-  ])
-
-  const names = new Map((authorDocs?.docs ?? []).map((a) => [a.id, a.nameAr]))
-  const authors = authorIds.map((a) => names.get(a)).filter((n): n is string => Boolean(n))
-
-  let infobox: ArticlePreview['infobox'] = null
-  if (template) {
-    const entries = resolveInfobox(
-      (template.fields ?? []) as InfoboxFieldSpec[],
-      article.infobox ?? [],
-    )
-    const codes = entries.flatMap((e) => (e.kind === 'node' ? [e.code] : []))
-    infobox = {
-      title: template.name,
-      entries,
-      nodes: await loadNodeNames(payload, codes, req),
-    }
-  }
-
-  return { ok: true, preview: { article, state, authors, infobox, data } }
+  const view = await loadArticleView(payload, article, req)
+  return { ok: true, preview: { article, state, ...view } }
 }
