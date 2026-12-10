@@ -75,6 +75,45 @@
     color: var(--ink-muted);
   }
 
+  /* Withdrawn article (P2-20): the strip names it; the notice stands where the text was,
+     opened by the apparatus rule, the reason in the text voice. */
+  .mk-withdrawn {
+    max-width: var(--container-measure);
+    margin-inline: auto;
+  }
+  .mk-withdrawn__when {
+    font-family: var(--font-label);
+    font-size: 0.9375rem;
+    color: var(--ink);
+    text-align: center;
+  }
+  .mk-withdrawn h2 {
+    margin-top: 2.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-withdrawn h2::before {
+    content: '';
+    display: block;
+    width: 6rem;
+    margin-bottom: 0.75rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-withdrawn__reason {
+    margin-top: 0.75rem;
+    font-size: 1.125rem;
+    line-height: 2;
+  }
+  .mk-withdrawn__kept {
+    margin-top: 2.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+
   /* Title block */
   .mk-article__head {
     max-width: var(--container-measure);

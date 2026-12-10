@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { Bibliography } from '@/components/body/Bibliography'
 import { Infobox } from '@/components/body/Infobox'
 import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
@@ -12,6 +13,7 @@ import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
 import { loadArticleVersion } from '@/lib/articleVersion'
 import { publicPaths } from '@/lib/publicPaths'
+import { loadWithdrawalNotice } from '@/lib/withdrawal'
 
 import 'katex/dist/katex.min.css'
 import '../../../../article.css'
@@ -27,6 +29,11 @@ const load = cache(async (code: string, version: string) =>
   loadArticleVersion(await getPayload({ config }), code, version),
 )
 
+/** A withdrawn article's versions all show its withdrawal notice (P2-20). */
+const loadNotice = cache(async (code: string) =>
+  loadWithdrawalNotice(await getPayload({ config }), code),
+)
+
 const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
   dateStyle: 'long',
   timeZone: 'Asia/Riyadh',
@@ -36,7 +43,10 @@ const formatDate = (iso: string) => dateFormat.format(new Date(iso))
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { code, version } = await params
   const fixed = await load(code, version)
-  if (!fixed) return {}
+  if (!fixed) {
+    const notice = await loadNotice(code)
+    return notice ? { title: `${notice.titleAr} — ${ar.withdrawals.notice.label}` } : {}
+  }
   return {
     title: t.pageTitle(fixed.article.titleAr, displayVersion(fixed.version)),
     // The article's own page is the one to index; versions are for citing.
@@ -52,7 +62,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ArticleVersionPage({ params }: Params) {
   const { code, version } = await params
   const fixed = await load(code, version)
-  if (!fixed) notFound()
+  if (!fixed) {
+    const notice = await loadNotice(code)
+    if (notice) return <WithdrawalNotice notice={notice} />
+    notFound()
+  }
 
   const { article, authors, infobox, data, current, publishedOn, laterNotices } = fixed
   const earlier = current !== fixed.version

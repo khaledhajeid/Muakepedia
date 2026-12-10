@@ -1070,6 +1070,87 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('a withdrawn article’s address shows the withdrawal notice, not its text', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-withdrawn-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const editor = await payload.create({
+      collection: 'users',
+      data: { email: `${tag}@example.test`, password: 'e2e-Local-Only-Pass-1!', role: 'editor' },
+      overrideAccess: true,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة مسحوبة ${tag}`,
+        primaryNode: node.id,
+        level: 'C',
+        reviews: REVIEWED_C,
+        summary: 'نص لا ينبغي أن يظهر.',
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    try {
+      // The Super Admin's form.
+      await page.goto('/admin/collections/article-withdrawals/create')
+      await expect(page.locator('#field-reason')).toBeVisible()
+      await expect(page.locator('#field-scientificEditor')).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('withdrawal-form.png'), fullPage: true })
+
+      await payload.create({
+        collection: 'article-withdrawals',
+        data: {
+          article: article.id,
+          reason: 'ثبت اختلاق بيانات في المصدر الرئيس الذي بُنيت عليه المقالة.',
+          scientificEditor: editor.id,
+          internalNote: 'ملاحظة داخلية لا تظهر.',
+        },
+        overrideAccess: true,
+      })
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await context.newPage()
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await visitor.emulateMedia({ colorScheme })
+        const response = await visitor.goto(`/a/${article.code}/v/1.0`)
+        expect(response?.status()).toBe(200)
+        await expect(visitor.locator('h1')).toHaveText(`مقالة مسحوبة ${tag}`)
+        await expect(visitor.locator('.mk-withdrawn__reason')).toContainText('ثبت اختلاق بيانات')
+        await expect(visitor.getByText('نص لا ينبغي أن يظهر.')).toHaveCount(0)
+        await expect(visitor.getByText('ملاحظة داخلية لا تظهر.')).toHaveCount(0)
+        await expectNoA11yViolations(visitor)
+        await visitor.screenshot({
+          path: testInfo.outputPath(`withdrawn-${colorScheme}.png`),
+          fullPage: true,
+        })
+      }
+      await context.close()
+    } finally {
+      await payload.db.deleteMany({
+        collection: 'article-withdrawals',
+        where: { article: { equals: article.id } },
+      })
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await payload.delete({ collection: 'users', id: editor.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('Super Admin edits the site pages, and the editorial policy publishes by version', async ({}, testInfo) => {
     await page.goto('/admin')
     await expect(page.getByText('صفحات الموقع').first()).toBeVisible()
