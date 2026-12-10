@@ -46,7 +46,7 @@ const started = new Date().toISOString()
 
 /** Collections visitors may read: all rows, or only the public ones (a filter). */
 const PUBLIC_COLLECTIONS: Record<string, 'all' | 'filtered'> = {
-  articles: 'filtered', // published, unarchived
+  articles: 'filtered', // published, unarchived, not withdrawn
   authors: 'all',
   media: 'filtered', // approved
   references: 'all',
@@ -55,6 +55,7 @@ const PUBLIC_COLLECTIONS: Record<string, 'all' | 'filtered'> = {
   'tree-releases': 'filtered', // published
   'team-members': 'filtered', // listed (consent)
   documents: 'all',
+  'article-withdrawals': 'all', // the notices; names and notes are staff's (field access)
 }
 
 /** Staff-only collections: nothing for visitors. */

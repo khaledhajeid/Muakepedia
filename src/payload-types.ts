@@ -70,6 +70,7 @@ export interface Config {
     users: User;
     articles: Article;
     'revision-requests': RevisionRequest;
+    'article-withdrawals': ArticleWithdrawal;
     authors: Author;
     media: Media;
     references: Reference;
@@ -104,6 +105,7 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
+    'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
@@ -1016,6 +1018,35 @@ export interface RevisionRequest {
   createdAt: string;
 }
 /**
+ * تُسحب المادة عند ثبوت انتحال أو اختلاق أو خطأ جوهري لا يمكن تصحيحه أو مخالفة أخلاقية جسيمة. يبقى رابطها قائمًا بإشعار السحب وسببه وتاريخه، ويُرفع نصها عن الموقع والبحث ويُحتفظ به داخليًا. القرار للمحرر العلمي مع المشرف العام، ولا يُعدَّل بعد تسجيله.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-withdrawals".
+ */
+export interface ArticleWithdrawal {
+  id: number;
+  /**
+   * مقالة منشورة غير مؤرشفة.
+   */
+  article: number | Article;
+  /**
+   * يظهر للقراء في إشعار السحب.
+   */
+  reason: string;
+  /**
+   * المحرر الذي اتخذ القرار مع المشرف العام.
+   */
+  scientificEditor: number | User;
+  /**
+   * لا يراها إلا فريق التحرير.
+   */
+  internalNote?: string | null;
+  withdrawnAt?: string | null;
+  decidedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * روابط قديمة وأين تؤدي. يُنشأ التحويل تلقائيًا حين يتغيّر رابط مقالة منشورة، ولا تحتاج المقالات والمداخل المدموجة أو المؤرشفة إلى تحويل. يضيف المشرف العام تحويلات لأي رابط آخر.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1274,6 +1305,10 @@ export interface PayloadLockedDocument {
         value: number | RevisionRequest;
       } | null)
     | ({
+        relationTo: 'article-withdrawals';
+        value: number | ArticleWithdrawal;
+      } | null)
+    | ({
         relationTo: 'authors';
         value: number | Author;
       } | null)
@@ -1519,6 +1554,20 @@ export interface RevisionRequestsSelect<T extends boolean = true> {
   decidedAt?: T;
   version?: T;
   baseVersion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-withdrawals_select".
+ */
+export interface ArticleWithdrawalsSelect<T extends boolean = true> {
+  article?: T;
+  reason?: T;
+  scientificEditor?: T;
+  internalNote?: T;
+  withdrawnAt?: T;
+  decidedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }

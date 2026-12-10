@@ -21,6 +21,7 @@ import * as migration_20261207_004057_p2_14_node_proposals from './20261207_0040
 import * as migration_20261208_212414_p2_17_editorial_standards from './20261208_212414_p2_17_editorial_standards';
 import * as migration_20261208_221223_p2_18_editorial_stage from './20261208_221223_p2_18_editorial_stage';
 import * as migration_20261209_221916_p2_19_versions from './20261209_221916_p2_19_versions';
+import * as migration_20261210_213623_p2_20_withdrawal from './20261210_213623_p2_20_withdrawal';
 
 export const migrations = [
   {
@@ -136,6 +137,11 @@ export const migrations = [
   {
     up: migration_20261209_221916_p2_19_versions.up,
     down: migration_20261209_221916_p2_19_versions.down,
-    name: '20261209_221916_p2_19_versions'
+    name: '20261209_221916_p2_19_versions',
+  },
+  {
+    up: migration_20261210_213623_p2_20_withdrawal.up,
+    down: migration_20261210_213623_p2_20_withdrawal.down,
+    name: '20261210_213623_p2_20_withdrawal'
   },
 ];

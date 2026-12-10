@@ -5,6 +5,7 @@ import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedStaff } from '@/access/tree'
 import { AUDIT_SLUG } from '@/audit/AuditLog'
 import { loadStandards } from '@/editorial/load'
+import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
@@ -22,9 +23,7 @@ export const LIST_LIMIT = 8
 
 const DAY = 24 * 60 * 60 * 1000
 
-const LIVE: Where = {
-  and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],
-}
+const LIVE: Where = PUBLIC_ARTICLES
 
 type ArticleRow = Pick<Article, 'id' | 'code' | 'titleAr' | 'updatedAt'>
 const ARTICLE_ROW = { code: true, titleAr: true, updatedAt: true } as const

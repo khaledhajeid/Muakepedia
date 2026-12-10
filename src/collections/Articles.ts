@@ -42,6 +42,9 @@ import {
 import { ARTICLE_LEVELS, isArticleLevel, reviewDueFrom } from '@/editorial/standards'
 import { CHANGE_KINDS, type ChangeKind, CORRECTION_KINDS, nextVersion } from '@/editorial/versions'
 import { toSlug, uniqueSlug } from '@/lib/slug'
+import { execute } from '@/lib/sql'
+import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { isWithdrawn } from '@/collections/Withdrawals'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
 
@@ -77,9 +80,7 @@ const errors = t.errors
 
 const LEVELS = ARTICLE_LEVELS
 
-const PUBLIC: Where = {
-  and: [{ _status: { equals: 'published' } }, { archived: { not_equals: true } }],
-}
+const PUBLIC = PUBLIC_ARTICLES
 
 const ALL = { scope: { all: true } } as const
 
@@ -346,6 +347,11 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // Publishing: never by reviewers, and only inside the editor's scope.
   const publish = publishes(data, req)
   if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
+  // A withdrawn article (P2-20) stays as it is: no publication, archive or other write to its
+  // live row; drafts may still be saved, internally.
+  const withdrawn =
+    prev?.stage === 'withdrawn' || (prev != null && (await isWithdrawn(req, prev.id)))
+  if (withdrawn && (publish || req.context[LIVE_WRITE])) fail(req, '_status', errors.withdrawn)
   // Every published article has a level (Doc 1 §9.2), and with it a periodic review: left
   // blank, the next review falls the level's interval after the last one (or today).
   const level = ('level' in data ? data.level : prev?.level) ?? null
@@ -424,7 +430,9 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // saving; a publish always makes it `published`.
   const published = Boolean(prev?.publishedAt)
   const stage = (data.stage ?? prev?.stage ?? 'draft') as Stage
-  if (publish) {
+  if (withdrawn) {
+    out.stage = 'withdrawn'
+  } else if (publish) {
     out.stage = 'published'
   } else if (stage !== (prev?.stage ?? 'draft') && !discarding) {
     if (stage === 'withdrawn') fail(req, 'stage', errors.stageWithdrawn)
@@ -649,13 +657,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
  */
 const mirrorToLiveRow: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
   const nodeId = relationId(doc.primaryNode ?? null)
-  const adapter = req.payload.db as unknown as {
-    drizzle: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> }
-    sessions?: Record<string, { db: { execute: (q: ReturnType<typeof sql>) => Promise<unknown> } }>
-  }
-  const tx = req.transactionID ? adapter.sessions?.[String(await req.transactionID)]?.db : undefined
-  const db = tx ?? adapter.drizzle
-  await db.execute(
+  await execute(
+    req,
     sql`UPDATE "articles" SET "latest_node_id" = ${nodeId} WHERE "id" = ${doc.id}
         AND "latest_node_id" IS DISTINCT FROM ${nodeId}`,
   )
@@ -663,7 +666,8 @@ const mirrorToLiveRow: CollectionAfterChangeHook<Article> = async ({ doc, req })
   // readers see the live row, so the declaration goes there too. Publishing ends it.
   if (doc._status === 'draft') {
     const live = doc.stage === 'underRevision' ? 'underRevision' : 'published'
-    await db.execute(
+    await execute(
+      req,
       sql`UPDATE "articles" SET "stage" = ${live}::"enum_articles_stage" WHERE "id" = ${doc.id}
           AND "_status" = 'published' AND "stage" IN ('published', 'underRevision')
           AND "stage" IS DISTINCT FROM ${live}::"enum_articles_stage"`,
@@ -833,6 +837,14 @@ const approveRequests: CollectionAfterChangeHook<Article> = async ({ doc, req })
 
 /** Hard delete (Super Admin only) takes the article's revision requests with it. */
 const dropRequests: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  // A withdrawn article's text is kept as the record (COPE): it is never deleted.
+  if (await isWithdrawn(req, Number(id))) {
+    throw new ValidationError({
+      collection: slug,
+      errors: [{ path: '_status', message: errors.withdrawn }],
+      req,
+    })
+  }
   await req.payload.delete({
     collection: 'revision-requests',
     where: { article: { equals: id } },
