@@ -167,10 +167,10 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
     req.context[RESTORING] = operation === 'restoreVersion'
     req.context[DRAFT_RESTORE] =
       operation === 'restoreVersion' && Boolean((args as { draft?: boolean }).draft)
+    req.context[LIVE_WRITE] =
+      (operation === 'update' || operation === 'restoreVersion') &&
+      !(args as { draft?: boolean }).draft
   }
-  req.context[LIVE_WRITE] =
-    (operation === 'update' || operation === 'restoreVersion') &&
-    !(args as { draft?: boolean }).draft
   if (overrideAccess || (operation !== 'update' && operation !== 'restoreVersion')) return
   const user = activeUser(req.user)
   if (user && !mayPublish(user) && !(args as { draft?: boolean }).draft) {

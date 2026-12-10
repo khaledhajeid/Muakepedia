@@ -187,6 +187,9 @@ describe('Withdrawal', () => {
     expect(draft.stage).toBe('withdrawn')
     await rejectsOn(update({ _status: 'published' }), '_status')
     await rejectsOn(update({ archived: true }), '_status')
+    // Changing the slug too (its lookup reads articles mid-save) changes nothing.
+    await rejectsOn(update({ archived: true, slug: `آخر-${tag}` }), '_status')
+    await rejectsOn(update({ _status: 'draft', slug: `آخر-${tag}` }), '_status')
     await expect(
       payload.delete({ collection: 'articles', id: a.id, ...as(superAdmin) }),
     ).rejects.toThrow()
