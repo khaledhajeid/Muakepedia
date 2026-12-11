@@ -55,6 +55,8 @@ import {
   unattested,
 } from '@/editorial/checklist'
 import { checkArticle } from '@/editorial/loadChecklist'
+import { authorUsers, independentReviews } from '@/editorial/authorship'
+import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
@@ -152,6 +154,13 @@ const editorsOnly: FieldAccess = async ({ req }) =>
 const superAdminField: FieldAccess = async ({ req }) =>
   isSuperAdmin(req.user) && (await verifiedOrServer({ req }))
 const never: FieldAccess = () => false
+/** A conflict-of-interest statement is public once a conflict is declared (Doc 2 §8.4). */
+const coiPublic: FieldAccess = ({ req, siblingData }) =>
+  (siblingData as { coi?: string } | undefined)?.coi === 'declared' || verifiedOrServer({ req })
+/** An AI-use statement is public when the use is substantial (Doc 2 §8.2). */
+const aiPublic: FieldAccess = ({ req, siblingData }) =>
+  (siblingData as { aiUse?: string } | undefined)?.aiUse === 'substantial' ||
+  verifiedOrServer({ req })
 /** Archive and feature: Super Admin and editors (the document itself is scope-checked). */
 const publishers: FieldAccess = ({ req }) => mayPublish(req.user)
 
@@ -358,6 +367,11 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // Publishing: never by reviewers, and only inside the editor's scope.
   const publish = publishes(data, req)
   if (publish && user && !mayPublish(req.user)) fail(req, '_status', errors.publishForbidden)
+  // Nobody approves their own work (Doc 2 §3.1): not even the Super Admin publishes an
+  // article that credits them (src/editorial/authorship.ts).
+  const authors = await authorUsers(req, 'authors' in data ? data.authors : prev?.authors)
+  const own = user != null && authors.has(user.id)
+  if (publish && own) fail(req, '_status', errors.ownArticle)
   // A withdrawn article (P2-20) stays as it is: no publication, archive or other write to its
   // live row; drafts may still be saved, internally.
   const withdrawn =
@@ -415,7 +429,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
       }
     })
   }
-  const reviews = out.reviews ?? prev?.reviews ?? []
+  // Only reviews independent of the authors count, and are declared (Doc 2 §6).
+  const reviews = independentReviews(out.reviews ?? prev?.reviews ?? [], authors)
   out.reviewLevel = reviewLevelOf(reviews)
 
   // An exception to the review minimum: the Super Admin's (field access), with a reason.
@@ -425,6 +440,7 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     if (ex?.granted) {
       if (!ex.reason?.trim()) fail(req, 'reviewException.reason', errors.exceptionReason)
       const kept = Boolean(before?.granted)
+      if (!kept && own) fail(req, 'reviewException.granted', errors.ownException)
       out.reviewException = {
         granted: true,
         reason: ex.reason!.trim(),
@@ -533,6 +549,33 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   if (publish && isArticleLevel(level) && !gateMet && !excepted && !req.context[RESTORING]) {
     fail(req, 'reviews', errors.reviewGate(ar.articleLevels[level]))
   }
+  // Credits (Doc 2 §10): the scientific editor, named on the page (whoever publishes, unless
+  // chosen), never an author; and the reviewers who consented to be named.
+  let editorId = relationId(
+    ('scientificEditor' in data ? data.scientificEditor : prev?.scientificEditor) ?? null,
+  )
+  if (editorId == null && publish && user) editorId = user.id
+  if (editorId != null && authors.has(editorId)) {
+    fail(req, 'scientificEditor', errors.editorIsAuthor)
+  }
+  const creditIds = reviews
+    .filter((r) => r.credited === true)
+    .map((r) => relationId(r.reviewer ?? null))
+    .filter((id) => id != null)
+  const people = await loadUsers(req, [
+    ...new Set([...creditIds, ...(editorId != null ? [editorId] : [])]),
+  ])
+  if (editorId != null && editorId !== relationId(prev?.scientificEditor ?? null)) {
+    const editor = people.find((u) => u.id === editorId)
+    if (!editor || editor.active === false || !(await isPublisher(req, editorId))) {
+      fail(req, 'scientificEditor', errors.editorNotPublisher)
+    }
+  }
+  out.scientificEditor = editorId
+  out.scientificEditorName =
+    editorId == null ? null : (people.find((u) => u.id === editorId)?.name ?? null)
+  out.creditedReviewers = creditedReviewers(reviews, (id) => people.find((u) => u.id === id)?.name)
+
   out.lastEditedBy = discarding
     ? relationId(data.lastEditedBy ?? null)
     : (user?.id ?? prev?.lastEditedBy ?? null)
@@ -794,6 +837,12 @@ const signChecklist: CollectionBeforeChangeHook<Article> = async ({
   if (signed && !before?.signed) {
     // A new signature covers every attestation.
     if (missing.length) fail(req, 'checklist.signed', ar.checklist.errors.unattested)
+    if (user) {
+      const doc = { ...prev, ...data }
+      if ((await authorUsers(req, doc.authors)).has(user.id)) {
+        fail(req, 'checklist.signed', errors.ownSignature)
+      }
+    }
     signedBy = user?.id ?? null
     signedAt = new Date().toISOString()
   } else if (signed && missing.length) {
@@ -1230,6 +1279,13 @@ export const Articles: CollectionConfig = {
                 },
                 { name: 'note', label: t.reviewNote, type: 'textarea' },
                 {
+                  name: 'credited',
+                  label: t.reviewCredited,
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: { description: t.reviewCreditedHint },
+                },
+                {
                   name: 'recordedBy',
                   label: t.reviewRecordedBy,
                   type: 'relationship',
@@ -1301,6 +1357,111 @@ export const Articles: CollectionConfig = {
                   admin: { readOnly: true, condition: (_, sibling) => Boolean(sibling?.granted) },
                 },
               ],
+            },
+          ],
+        },
+        {
+          label: t.tabs.credits,
+          description: t.creditsHint,
+          fields: [
+            {
+              name: 'scientificEditor',
+              label: t.scientificEditor,
+              type: 'relationship',
+              relationTo: 'users',
+              // No filterOptions: Payload would re-check the stored editor with the saving
+              // user's access to accounts, which another editor lacks. The hook checks it.
+              access: { read: staffOnly, create: publishers, update: publishers },
+              admin: { description: t.scientificEditorHint },
+            },
+            // Derived for the page: the editor's name, and the reviewers who consented.
+            {
+              name: 'scientificEditorName',
+              type: 'text',
+              access: { create: never, update: never },
+              admin: { hidden: true },
+            },
+            {
+              name: 'creditedReviewers',
+              type: 'array',
+              access: { create: never, update: never },
+              admin: { hidden: true },
+              fields: [
+                { name: 'name', type: 'text', required: true },
+                {
+                  name: 'kind',
+                  type: 'select',
+                  required: true,
+                  options: REVIEW_KINDS.map((value) => ({ value, label: t.reviewKinds[value] })),
+                },
+              ],
+            },
+            {
+              name: 'disclosures',
+              label: t.disclosures,
+              type: 'group',
+              fields: [
+                {
+                  name: 'coi',
+                  label: t.coi,
+                  type: 'radio',
+                  options: COI_ANSWERS.map((value) => ({ value, label: t.coiAnswers[value] })),
+                  admin: { description: t.coiHint, layout: 'vertical' },
+                },
+                {
+                  name: 'coiStatement',
+                  label: t.coiStatement,
+                  type: 'textarea',
+                  access: { read: coiPublic },
+                  admin: {
+                    description: t.coiStatementHint,
+                    condition: (_, sibling) => sibling?.coi === 'declared',
+                  },
+                },
+                {
+                  name: 'aiUse',
+                  label: t.aiUse,
+                  type: 'radio',
+                  options: AI_USES.map((value) => ({ value, label: t.aiUses[value] })),
+                  admin: { description: t.aiUseHint, layout: 'vertical' },
+                },
+                {
+                  name: 'aiTools',
+                  label: t.aiTools,
+                  type: 'text',
+                  access: { read: staffOnly },
+                  admin: {
+                    description: t.aiDetailsHint,
+                    condition: (_, sibling) => Boolean(sibling?.aiUse) && sibling.aiUse !== 'none',
+                  },
+                },
+                {
+                  name: 'aiPurpose',
+                  label: t.aiPurpose,
+                  type: 'textarea',
+                  access: { read: staffOnly },
+                  admin: {
+                    description: t.aiDetailsHint,
+                    condition: (_, sibling) => Boolean(sibling?.aiUse) && sibling.aiUse !== 'none',
+                  },
+                },
+                {
+                  name: 'aiStatement',
+                  label: t.aiStatement,
+                  type: 'textarea',
+                  access: { read: aiPublic },
+                  admin: {
+                    description: t.aiStatementHint,
+                    condition: (_, sibling) => sibling?.aiUse === 'substantial',
+                  },
+                },
+              ],
+            },
+            {
+              name: 'acknowledgements',
+              label: t.acknowledgements,
+              type: 'textarea',
+              admin: { description: t.acknowledgementsHint },
             },
           ],
         },

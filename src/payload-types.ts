@@ -641,6 +641,10 @@ export interface Article {
          */
         reviewerName?: string | null;
         note?: string | null;
+        /**
+         * لا يُذكر المراجِع في الصفحة إلا بإذنه.
+         */
+        credited?: boolean | null;
         recordedBy?: (number | null) | User;
         id?: string | null;
       }[]
@@ -668,6 +672,48 @@ export interface Article {
     grantedAt?: string | null;
   };
   /**
+   * يُذكر اسمه في صفحة المقالة. إن تُرك فارغًا عُيِّن عند النشر من ينشرها. لا يكون من مؤلفي المقالة.
+   */
+  scientificEditor?: (number | null) | User;
+  scientificEditorName?: string | null;
+  creditedReviewers?:
+    | {
+        name: string;
+        kind: 'editorial' | 'internal' | 'specialist' | 'external' | 'terminology';
+        id?: string | null;
+      }[]
+    | null;
+  disclosures?: {
+    /**
+     * علاقات مالية أو مؤسسية أو شخصية لدى المؤلفين أو المحرر أو المراجعين قد تؤثر في الحكم العلمي (السياسة التحريرية §8.4).
+     */
+    coi?: ('none' | 'declared') | null;
+    /**
+     * صيغة موجزة تظهر في صفحة المقالة.
+     */
+    coiStatement?: string | null;
+    /**
+     * لا تُعدّ الأداة مؤلفًا، والمسؤولية كاملة على المؤلف. يُتحقَّق يدويًا من كل معلومة ومرجع ورد بمساعدتها (السياسة التحريرية §8.2).
+     */
+    aiUse?: ('none' | 'assisted' | 'substantial') | null;
+    /**
+     * للسجل الداخلي فقط؛ لا يظهر للقراء.
+     */
+    aiTools?: string | null;
+    /**
+     * للسجل الداخلي فقط؛ لا يظهر للقراء.
+     */
+    aiPurpose?: string | null;
+    /**
+     * يظهر في صفحة المقالة لأن الاستعمال جوهري.
+     */
+    aiStatement?: string | null;
+  };
+  /**
+   * من أسهم في المادة ولا ينطبق عليه وصف المؤلف، مع بيان إسهامه (السياسة التحريرية §8.3). يظهر في صفحة المقالة.
+   */
+  acknowledgements?: string | null;
+  /**
    * يقرّ بها المحرر العلمي بعد الاطلاع على المقالة. يبقى الإقرار للإصدار التالي، ويُطلب توقيع جديد لكل إصدار.
    */
   checklist?: {
@@ -677,7 +723,6 @@ export interface Article {
     originality?: boolean | null;
     terms?: boolean | null;
     novelty?: boolean | null;
-    disclosures?: boolean | null;
     links?: boolean | null;
     language?: boolean | null;
     /**
@@ -877,6 +922,10 @@ export interface Author {
    * مثل 0000-0002-1825-0097، أو رابطه على orcid.org.
    */
   orcid?: string | null;
+  /**
+   * إن كان المؤلف من فريق التحرير، فلا يعتمد هذا الحساب مقالاته ولا يوقّع قائمة جودتها ولا تُحتسب مراجعته لها. يربطه المشرف العام وحده.
+   */
+  user?: (number | null) | User;
   /**
    * للتواصل الداخلي فقط؛ لا يظهر للقراء.
    */
@@ -1537,6 +1586,7 @@ export interface ArticlesSelect<T extends boolean = true> {
         reviewer?: T;
         reviewerName?: T;
         note?: T;
+        credited?: T;
         recordedBy?: T;
         id?: T;
       };
@@ -1558,6 +1608,26 @@ export interface ArticlesSelect<T extends boolean = true> {
         grantedBy?: T;
         grantedAt?: T;
       };
+  scientificEditor?: T;
+  scientificEditorName?: T;
+  creditedReviewers?:
+    | T
+    | {
+        name?: T;
+        kind?: T;
+        id?: T;
+      };
+  disclosures?:
+    | T
+    | {
+        coi?: T;
+        coiStatement?: T;
+        aiUse?: T;
+        aiTools?: T;
+        aiPurpose?: T;
+        aiStatement?: T;
+      };
+  acknowledgements?: T;
   checklist?:
     | T
     | {
@@ -1567,7 +1637,6 @@ export interface ArticlesSelect<T extends boolean = true> {
         originality?: T;
         terms?: T;
         novelty?: T;
-        disclosures?: T;
         links?: T;
         language?: T;
         signed?: T;
@@ -1683,6 +1752,7 @@ export interface AuthorsSelect<T extends boolean = true> {
   photo?: T;
   slug?: T;
   orcid?: T;
+  user?: T;
   email?: T;
   nameKey?: T;
   updatedAt?: T;

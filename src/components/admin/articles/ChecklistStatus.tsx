@@ -39,6 +39,10 @@ function detail(result: AutoResult): string | null {
       )
     case 'review':
       return result.excepted ? t.details.excepted : result.ok ? null : t.details.reviewMissing
+    case 'disclosures':
+      return result.ok
+        ? null
+        : t.details.disclosures(result.missing.map((g) => t.disclosureGaps[g]).join('، '))
     case 'media':
       return result.ok ? null : t.details.media(result.incomplete)
     case 'links':
