@@ -14,7 +14,7 @@ import type { Article } from '@/payload-types'
  * force (EditorialStandards).
  */
 
-export type LiveRow = Pick<Article, 'level' | 'references' | 'publishedAt'>
+export type LiveRow = Pick<Article, 'id' | 'level' | 'references' | 'publishedAt' | 'versionNumber'>
 
 type LevelCount = { level: ArticleLevel; weight: number; items: number; units: number }
 
@@ -35,7 +35,13 @@ export type Quality = {
    * rule, and how many fall short on each (an article may fall short on both).
    */
   references: { met: number; of: number; unlevelled: number; fewer: number; tiers: number }
+  /** Published articles whose current version has a signed quality checklist (P2-21). */
+  checklist: { met: number; of: number }
 }
+
+/** How a signed checklist is looked up: the article and the version it was signed for. */
+export const signedKey = (article: number | string, version: string | null | undefined) =>
+  `${article}:${version ?? ''}`
 
 export function productionOf(rows: LiveRow[], standards: Standards, now = new Date()): Production {
   const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
@@ -57,11 +63,15 @@ export function productionOf(rows: LiveRow[], standards: Standards, now = new Da
 const refId = (r: NonNullable<LiveRow['references']>[number]) =>
   typeof r === 'object' && r ? r.id : r
 
-/** `tiers`: each cited reference's source tier, by id. */
+/**
+ * `tiers`: each cited reference's source tier, by id. `signed`: the article versions with a
+ * signed checklist (`signedKey`).
+ */
 export function qualityOf(
   rows: LiveRow[],
   standards: Standards,
   tiers: Map<number, SourceTier | null>,
+  signed: Set<string> = new Set(),
 ): Quality {
   const levelled = rows.filter((r) => isArticleLevel(r.level))
   let met = 0
@@ -81,6 +91,10 @@ export function qualityOf(
       unlevelled: rows.length - levelled.length,
       fewer,
       tiers: short,
+    },
+    checklist: {
+      met: rows.filter((r) => signed.has(signedKey(r.id, r.versionNumber))).length,
+      of: rows.length,
     },
   }
 }

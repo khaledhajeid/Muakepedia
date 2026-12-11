@@ -1,0 +1,110 @@
+import type { PayloadRequest } from 'payload'
+
+import { relationId } from '@/access/roles'
+import { ARTICLE_CODE } from '@/lib/articleCode'
+import { linkedArticleIds } from '@/lib/body/outline'
+import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import type { Article } from '@/payload-types'
+
+import { autoChecks, type AutoResult, type MediaFacts, type MetadataField } from './checklist'
+import { loadStandards } from './load'
+import { meetsReviewGate } from './review'
+import { isArticleLevel } from './standards'
+
+const ids = (values: unknown[] | null | undefined): number[] =>
+  [...new Set((values ?? []).map((v) => relationId(v as never)).filter((v) => v != null))].map(
+    Number,
+  )
+
+const blank = (value: unknown) => typeof value !== 'string' || value.trim() === ''
+
+/**
+ * The checklist's automatic items for an article as it would be saved (`doc`: the stored
+ * article with this save's changes). Reads with the server's access: the checklist judges
+ * the article, not what the caller may see.
+ */
+export async function checkArticle(
+  req: PayloadRequest,
+  doc: Partial<Article>,
+): Promise<AutoResult[]> {
+  const { payload } = req
+  const level = isArticleLevel(doc.level) ? doc.level : null
+
+  const code =
+    typeof doc.code === 'string' && ARTICLE_CODE.test(doc.code)
+      ? (
+          await payload.count({
+            collection: 'articles',
+            where: {
+              and: [
+                { code: { equals: doc.code } },
+                ...(doc.id != null ? [{ id: { not_equals: doc.id } }] : []),
+              ],
+            },
+            overrideAccess: true,
+            req,
+          })
+        ).totalDocs === 0
+      : false
+
+  const referenceIds = ids(doc.references)
+  const mediaIds = ids([doc.leadMedia, ...(doc.bodyMedia ?? [])])
+  const linked = linkedArticleIds(doc.body)
+    .map(Number)
+    .filter((id) => id !== doc.id)
+
+  const [standards, refs, media, live] = await Promise.all([
+    level ? loadStandards(payload, req) : null,
+    referenceIds.length
+      ? payload.find({
+          collection: 'references',
+          where: { id: { in: referenceIds } },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          req,
+          select: { tier: true },
+        })
+      : null,
+    mediaIds.length
+      ? payload.find({
+          collection: 'media',
+          where: { id: { in: mediaIds } },
+          pagination: false,
+          depth: 0,
+          overrideAccess: true,
+          req,
+          select: { status: true, alt: true, credit: true, license: true },
+        })
+      : null,
+    linked.length
+      ? payload.count({
+          collection: 'articles',
+          where: { and: [{ id: { in: linked } }, PUBLIC_ARTICLES] },
+          overrideAccess: true,
+          req,
+        })
+      : null,
+  ])
+
+  const tierOf = new Map((refs?.docs ?? []).map((r) => [r.id, r.tier ?? null]))
+  const mediaOf = new Map((media?.docs ?? []).map((m) => [m.id, m as MediaFacts]))
+  const missingMetadata: MetadataField[] = []
+  if (blank(doc.titleAr)) missingMetadata.push('titleAr')
+  if (blank(doc.summary)) missingMetadata.push('summary')
+  if (relationId(doc.primaryNode ?? null) == null) missingMetadata.push('primaryNode')
+  if (!ids(doc.authors).length) missingMetadata.push('authors')
+
+  return autoChecks({
+    level: level != null,
+    code,
+    standard: level && standards ? standards.levels[level] : null,
+    // A reference that no longer exists counts, below tier 1.
+    tiers: referenceIds.map((id) => tierOf.get(id) ?? null),
+    reviewMet: level != null && meetsReviewGate(level, doc.reviews ?? []),
+    excepted: Boolean(doc.reviewException?.granted),
+    media: mediaIds.map((id) => mediaOf.get(id) ?? null),
+    unpublishedLinks: linked.length - (live?.totalDocs ?? 0),
+    missingMetadata,
+  })
+}

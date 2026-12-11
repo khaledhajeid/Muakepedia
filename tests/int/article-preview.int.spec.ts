@@ -6,7 +6,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable } from '../helpers/checklist'
 
 /*
  * The draft preview (P2-15): the latest draft as its page will show it, read with the
@@ -18,6 +18,7 @@ const tag = `preview-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let editor: User
 let field: ClassificationNode
 let article: Article
@@ -33,6 +34,7 @@ const verified = (user: User) => ({ ...user, _strategy: 'totp' }) as User
 describe('loadArticlePreview', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     editor = await payload.create({
       collection: 'users',
       data: { email: `${tag}-editor@example.test`, password: PASSWORD, role: 'editor' },
@@ -67,8 +69,7 @@ describe('loadArticlePreview', () => {
       data: {
         titleAr: `مقالة ${tag}`,
         primaryNode: field.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...ready,
         summary: 'الموجز المنشور',
         authors: [author.id],
         infoboxTemplate: template.id,
@@ -89,8 +90,7 @@ describe('loadArticlePreview', () => {
       data: {
         titleAr: `مسودة ${tag}`,
         primaryNode: field.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...ready,
         _status: 'draft',
       } as Article,
       draft: true,

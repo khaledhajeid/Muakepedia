@@ -14,7 +14,7 @@ import type { Article, ClassificationNode, RevisionRequest, User } from '@/paylo
 import { approveEndpoint } from '@/revisions/approve'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 
 /*
  * Revision requests (P2-11): a reviewer's draft goes to their supervising editor, who alone
@@ -29,6 +29,7 @@ const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let colleague: User
@@ -49,8 +50,7 @@ const liveArticle = () =>
     data: {
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       summary: 'الأصل',
       _status: 'published',
     } as Article,
@@ -66,7 +66,7 @@ const draftBy = (user: User, id: number, summary: string) =>
     ...as(user),
   })
 
-/** Publishes the latest draft as the admin form sends it, after opening it. */
+/** Publishes the latest draft as the admin form sends it, after opening it and signing. */
 const publishAs = async (user: User, id: number) => {
   const latest = await payload.findByID({
     collection: 'articles',
@@ -78,7 +78,7 @@ const publishAs = async (user: User, id: number) => {
   return payload.update({
     collection: 'articles',
     id,
-    data: { ...latest, _status: 'published' },
+    data: { ...latest, checklist: SIGNED_CHECKLIST, _status: 'published' },
     ...as(user),
   })
 }
@@ -115,6 +115,7 @@ const sent: Sent[] = []
 describe('Revision requests', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     const domain = await payload.create({
       collection: 'classification-nodes',
       data: {
@@ -494,8 +495,7 @@ describe('Revision requests', () => {
         data: {
           titleAr: `مقالة ${tag} قالب`,
           primaryNode: node.id,
-          level: 'C',
-          reviews: REVIEWED_C,
+          ...ready,
           summary: 'الأصل',
           _status: 'published',
         } as Article,

@@ -13,7 +13,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Redirect, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 
 /*
  * Redirects (P1-14): old article slugs, merged and archived articles, merged nodes and
@@ -25,6 +25,7 @@ const tag = `redirects-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let domain: ClassificationNode
@@ -58,8 +59,7 @@ const article = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++titleSeq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       _status: 'published',
       ...data,
     } as Article,
@@ -67,7 +67,14 @@ const article = (data: Partial<Article> = {}) =>
   })
 
 const edit = (id: number, data: Partial<Article>, draft = false) =>
-  payload.update({ collection: 'articles', id, data, draft, ...as(editor) })
+  payload.update({
+    collection: 'articles',
+    id,
+    // A live save is a new version: the editor signs the checklist for it.
+    data: draft ? data : { checklist: SIGNED_CHECKLIST, ...data },
+    draft,
+    ...as(editor),
+  })
 
 const redirectsFrom = async (from: string) =>
   (
@@ -82,6 +89,7 @@ const redirectsFrom = async (from: string) =>
 describe('Redirects', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     domain = await node({ level: 'L1' })
     field = await node({ level: 'L2', parent: domain.id })
     const seed = (n: string, data: Partial<User>) =>
@@ -152,8 +160,7 @@ describe('Redirects', () => {
         data: {
           titleAr: `مسودة ${tag} ${++titleSeq}`,
           primaryNode: field.id,
-          level: 'C',
-          reviews: REVIEWED_C,
+          ...ready,
           slug: `خاص-${tag}`,
         },
         draft: true,
@@ -221,8 +228,7 @@ describe('Redirects', () => {
         data: {
           titleAr: `مسودة ${tag} ${++titleSeq}`,
           primaryNode: field.id,
-          level: 'C',
-          reviews: REVIEWED_C,
+          ...ready,
         },
         draft: true,
         ...as(editor),

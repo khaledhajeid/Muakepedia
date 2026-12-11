@@ -15,6 +15,7 @@ import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { RevisionRequests } from './collections/RevisionRequests'
 import { Withdrawals } from './collections/Withdrawals'
+import { ArticleChecklists } from './collections/ArticleChecklists'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { InfoboxTemplates } from './collections/InfoboxTemplates'
@@ -102,6 +103,7 @@ export default buildConfig({
     Articles,
     RevisionRequests,
     Withdrawals,
+    ArticleChecklists,
     Authors,
     Media,
     References,

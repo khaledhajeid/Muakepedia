@@ -6,7 +6,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, InfoboxTemplate, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable } from '../helpers/checklist'
 
 /*
  * Infobox templates (P2-08): configured by the Super Admin, inherited down the tree, and
@@ -18,6 +18,7 @@ const tag = `infobox-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let domain: ClassificationNode
@@ -60,8 +61,7 @@ const article = (data: Partial<Article> = {}, draft = false) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -72,6 +72,7 @@ const article = (data: Partial<Article> = {}, draft = false) =>
 describe('Infobox templates', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     const seed = (n: string, data: Partial<User>) =>
       payload.create({
         collection: 'users',
@@ -285,8 +286,7 @@ describe('Infobox templates', () => {
           data: {
             titleAr: `بلا قالب ${tag}`,
             primaryNode: bare.id,
-            level: 'C',
-            reviews: REVIEWED_C,
+            ...ready,
             infobox: [{ key: 'x', value: 'س' }],
           } as Article,
           draft: true,

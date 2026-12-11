@@ -36,6 +36,7 @@ import { HeadingFeatureClient as HeadingFeatureClient_e70f5e05f09f93e00b997edb1e
 import { InfoboxKeyField as InfoboxKeyField_142c978a54b15a5f16d07463b310df96 } from '../../../components/admin/infobox/InfoboxKeyField'
 import { InfoboxRowLabel as InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b } from '../../../components/admin/infobox/InfoboxRowLabel'
 import { InfoboxFill as InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2 } from '../../../components/admin/infobox/InfoboxFill'
+import { ChecklistStatus as ChecklistStatus_5e84aac3f89246e6f107ceffbb666c06 } from '../../../components/admin/articles/ChecklistStatus'
 import { SubmitRevision as SubmitRevision_6be5c321ffbaf8c72c167d7afddda252 } from '../../../components/admin/revisions/SubmitRevision'
 import { LevelTemplate as LevelTemplate_1b53fc2dd1aaf75fd7595de719dbfa1a } from '../../../components/admin/articles/LevelTemplate'
 import { RevisionReview as RevisionReview_85ac2bc56d31a4b78011d0858b168df7 } from '../../../components/admin/revisions/RevisionReview'
@@ -99,6 +100,7 @@ export const importMap = {
   "/components/admin/infobox/InfoboxKeyField#InfoboxKeyField": InfoboxKeyField_142c978a54b15a5f16d07463b310df96,
   "/components/admin/infobox/InfoboxRowLabel#InfoboxRowLabel": InfoboxRowLabel_e453fc7c0440b179e677eb1851da858b,
   "/components/admin/infobox/InfoboxFill#InfoboxFill": InfoboxFill_f61d82052316cba3a01dc6d7c5d1a4a2,
+  "/components/admin/articles/ChecklistStatus#ChecklistStatus": ChecklistStatus_5e84aac3f89246e6f107ceffbb666c06,
   "/components/admin/revisions/SubmitRevision#SubmitRevision": SubmitRevision_6be5c321ffbaf8c72c167d7afddda252,
   "/components/admin/articles/LevelTemplate#LevelTemplate": LevelTemplate_1b53fc2dd1aaf75fd7595de719dbfa1a,
   "/components/admin/revisions/RevisionReview#RevisionReview": RevisionReview_85ac2bc56d31a4b78011d0858b168df7,

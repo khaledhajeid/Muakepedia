@@ -71,6 +71,7 @@ export interface Config {
     articles: Article;
     'revision-requests': RevisionRequest;
     'article-withdrawals': ArticleWithdrawal;
+    'article-checklists': ArticleChecklist;
     authors: Author;
     media: Media;
     references: Reference;
@@ -106,6 +107,7 @@ export interface Config {
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
+    'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
@@ -665,6 +667,26 @@ export interface Article {
     grantedBy?: (number | null) | User;
     grantedAt?: string | null;
   };
+  /**
+   * يقرّ بها المحرر العلمي بعد الاطلاع على المقالة. يبقى الإقرار للإصدار التالي، ويُطلب توقيع جديد لكل إصدار.
+   */
+  checklist?: {
+    definition?: boolean | null;
+    claimsSourced?: boolean | null;
+    referencesConsulted?: boolean | null;
+    originality?: boolean | null;
+    terms?: boolean | null;
+    novelty?: boolean | null;
+    disclosures?: boolean | null;
+    links?: boolean | null;
+    language?: boolean | null;
+    /**
+     * شرط للنشر. يحفظ النظام اسمك وتاريخ التوقيع مع الإصدار.
+     */
+    signed?: boolean | null;
+    signedBy?: (number | null) | User;
+    signedAt?: string | null;
+  };
   seo?: {
     /**
      * لمحركات البحث. يُستعمل عنوان المقالة إن تُرك فارغًا.
@@ -1047,6 +1069,44 @@ export interface ArticleWithdrawal {
   createdAt: string;
 }
 /**
+ * قائمة فحص الجودة كما وقّعها المحرر العلمي لكل إصدار منشور. تُحفظ عند النشر ولا تُعدَّل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-checklists".
+ */
+export interface ArticleChecklist {
+  id: number;
+  article: number | Article;
+  version: string;
+  items?:
+    | {
+        item:
+          | 'level'
+          | 'code'
+          | 'definition'
+          | 'claimsSourced'
+          | 'minReferences'
+          | 'referencesConsulted'
+          | 'originality'
+          | 'terms'
+          | 'novelty'
+          | 'review'
+          | 'disclosures'
+          | 'media'
+          | 'links'
+          | 'metadata'
+          | 'language'
+          | 'signature';
+        method: 'auto' | 'attested' | 'both' | 'signed';
+        id?: string | null;
+      }[]
+    | null;
+  signedBy?: (number | null) | User;
+  signedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * روابط قديمة وأين تؤدي. يُنشأ التحويل تلقائيًا حين يتغيّر رابط مقالة منشورة، ولا تحتاج المقالات والمداخل المدموجة أو المؤرشفة إلى تحويل. يضيف المشرف العام تحويلات لأي رابط آخر.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1309,6 +1369,10 @@ export interface PayloadLockedDocument {
         value: number | ArticleWithdrawal;
       } | null)
     | ({
+        relationTo: 'article-checklists';
+        value: number | ArticleChecklist;
+      } | null)
+    | ({
         relationTo: 'authors';
         value: number | Author;
       } | null)
@@ -1494,6 +1558,22 @@ export interface ArticlesSelect<T extends boolean = true> {
         grantedBy?: T;
         grantedAt?: T;
       };
+  checklist?:
+    | T
+    | {
+        definition?: T;
+        claimsSourced?: T;
+        referencesConsulted?: T;
+        originality?: T;
+        terms?: T;
+        novelty?: T;
+        disclosures?: T;
+        links?: T;
+        language?: T;
+        signed?: T;
+        signedBy?: T;
+        signedAt?: T;
+      };
   seo?:
     | T
     | {
@@ -1568,6 +1648,25 @@ export interface ArticleWithdrawalsSelect<T extends boolean = true> {
   internalNote?: T;
   withdrawnAt?: T;
   decidedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "article-checklists_select".
+ */
+export interface ArticleChecklistsSelect<T extends boolean = true> {
+  article?: T;
+  version?: T;
+  items?:
+    | T
+    | {
+        item?: T;
+        method?: T;
+        id?: T;
+      };
+  signedBy?: T;
+  signedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

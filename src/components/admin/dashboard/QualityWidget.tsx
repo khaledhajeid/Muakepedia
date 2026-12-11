@@ -21,8 +21,16 @@ export async function QualityWidget({ req }: WidgetServerProps) {
     of && tiers ? t.referencesTiers(tiers) : null,
     of && unlevelled ? t.referencesNote(unlevelled) : null,
   ].filter(Boolean)
+  const checklist = q.checklist
   const rows = [
-    { name: t.checklist, target: percent.format(1), pending: t.notYetChecklist },
+    {
+      name: t.checklist,
+      target: percent.format(1),
+      value: checklist.of
+        ? `${percent.format(checklist.met / checklist.of)} (${checklist.met}/${checklist.of})`
+        : null,
+      note: checklist.of ? t.checklistNote : t.noLive,
+    },
     {
       name: t.references,
       target: t.afterPilot,

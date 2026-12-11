@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  ATTESTED_ITEMS,
+  AUTO_ITEMS,
+  autoChecks,
+  CHECKLIST_ITEMS,
+  type ChecklistFacts,
+  mediaComplete,
+  methodOf,
+  missingItems,
+  unattested,
+} from './checklist'
+
+const image = { status: 'approved', alt: 'وصف', credit: 'المصور', license: 'cc-by' }
+
+const facts = (over: Partial<ChecklistFacts> = {}): ChecklistFacts => ({
+  level: true,
+  code: true,
+  standard: { minReferences: 3, tierRule: 'one' },
+  tiers: ['1', '2', '3'],
+  reviewMet: true,
+  excepted: false,
+  media: [image],
+  unpublishedLinks: 0,
+  missingMetadata: [],
+  ...over,
+})
+
+const allAttested = Object.fromEntries(ATTESTED_ITEMS.map((i) => [i, true]))
+const failing = (f: ChecklistFacts) =>
+  autoChecks(f)
+    .filter((r) => !r.ok)
+    .map((r) => r.item)
+
+describe('the quality checklist (Doc 2 Appendix A)', () => {
+  it('has table 13’s sixteen items, each checked by the server, the editor, or both', () => {
+    expect(CHECKLIST_ITEMS).toHaveLength(16)
+    for (const item of CHECKLIST_ITEMS.filter((i) => i !== 'signature')) {
+      expect([...AUTO_ITEMS, ...ATTESTED_ITEMS]).toContain(item)
+    }
+    expect(methodOf('links')).toBe('both')
+    expect(methodOf('minReferences')).toBe('auto')
+    expect(methodOf('originality')).toBe('attested')
+    expect(methodOf('signature')).toBe('signed')
+  })
+
+  it('passes a complete article', () => {
+    expect(failing(facts())).toEqual([])
+    expect(missingItems(autoChecks(facts()), allAttested, true)).toEqual([])
+  })
+
+  it('checks the level’s minimum references and tier rule', () => {
+    const few = autoChecks(facts({ tiers: ['1', '2'] })).find((r) => r.item === 'minReferences')
+    expect(few).toMatchObject({ ok: false, count: 2, min: 3, countOk: false, tiersOk: true })
+    const tiers = autoChecks(facts({ tiers: ['2', '2', '3'] })).find(
+      (r) => r.item === 'minReferences',
+    )
+    expect(tiers).toMatchObject({ ok: false, countOk: true, tiersOk: false })
+    // No level, no minimum to meet.
+    expect(failing(facts({ level: false, standard: null }))).toEqual(['level', 'minReferences'])
+  })
+
+  it('needs every image approved, described, credited and licensed', () => {
+    expect(mediaComplete(image)).toBe(true)
+    for (const bad of [
+      { ...image, status: 'pending' },
+      { ...image, alt: ' ' },
+      { ...image, credit: null },
+      { ...image, license: '' },
+      null,
+    ]) {
+      expect(mediaComplete(bad)).toBe(false)
+    }
+    const media = autoChecks(facts({ media: [image, { ...image, alt: '' }, null] })).find(
+      (r) => r.item === 'media',
+    )
+    expect(media).toMatchObject({ ok: false, incomplete: 2 })
+  })
+
+  it('accepts the Super Admin’s review exception, and says so', () => {
+    const review = autoChecks(facts({ reviewMet: false, excepted: true })).find(
+      (r) => r.item === 'review',
+    )
+    expect(review).toMatchObject({ ok: true, excepted: true })
+    expect(failing(facts({ reviewMet: false }))).toEqual(['review'])
+  })
+
+  it('flags links to unpublished articles and missing metadata', () => {
+    expect(failing(facts({ unpublishedLinks: 1, missingMetadata: ['summary'] }))).toEqual([
+      'links',
+      'metadata',
+    ])
+  })
+
+  it('lists what a publication lacks in table order: failures, attestations, signature', () => {
+    const { links: _, ...noLinks } = allAttested
+    expect(
+      missingItems(autoChecks(facts({ tiers: [] })), { ...noLinks, originality: false }, false),
+    ).toEqual(['minReferences', 'originality', 'links', 'signature'])
+    expect(unattested({ definition: true })).toHaveLength(ATTESTED_ITEMS.length - 1)
+    expect(unattested(null)).toEqual([...ATTESTED_ITEMS])
+  })
+})

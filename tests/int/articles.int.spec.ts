@@ -8,6 +8,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 import { REVIEWED_C } from '../helpers/reviews'
 
 /*
@@ -23,6 +24,7 @@ const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let otherEditor: User
@@ -63,8 +65,7 @@ const article = (data: Partial<Article> = {}, user = editor, draft = false) =>
     data: {
       titleAr: `التضاد البيوكيميائي ${tag} ${++titleSeq}`,
       primaryNode: fieldA.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -78,6 +79,7 @@ const get = (id: number, draft = false) =>
 describe('Articles', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     domainA = await node({ level: 'L1' })
     domainB = await node({ level: 'L1' })
     fieldA = await node({ level: 'L2', parent: domainA.id })
@@ -132,7 +134,7 @@ describe('Articles', () => {
       const edited = await payload.update({
         collection: 'articles',
         id: second.id,
-        data: { code: 'MAA-999999' } as Partial<Article>,
+        data: { checklist: SIGNED_CHECKLIST, code: 'MAA-999999' } as Partial<Article>,
         ...as(superAdmin),
       })
       expect(edited.code).toBe(second.code)
@@ -170,7 +172,7 @@ describe('Articles', () => {
       const renamed = await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { titleAr: `عنوان معدّل ${tag}` },
+        data: { checklist: SIGNED_CHECKLIST, titleAr: `عنوان معدّل ${tag}` },
         ...as(editor),
       })
       expect(renamed.slug).toBe(`عنوان-نهائي-${tag}`)
@@ -183,7 +185,7 @@ describe('Articles', () => {
       const kept = await payload.update({
         collection: 'articles',
         id: own.id,
-        data: { titleAr: `عنوان آخر ${tag}` },
+        data: { checklist: SIGNED_CHECKLIST, titleAr: `عنوان آخر ${tag}` },
         ...as(editor),
       })
       expect(kept.slug).toBe(own.slug)
@@ -477,7 +479,7 @@ describe('Articles', () => {
       await payload.update({
         collection: 'articles',
         id: created.id,
-        data: { body: body(figure({ media: first.id })) },
+        data: { checklist: SIGNED_CHECKLIST, body: body(figure({ media: first.id })) },
         ...as(editor),
       })
       expect((await get(created.id)).bodyMedia).toEqual([first.id])
@@ -936,7 +938,7 @@ describe('Articles', () => {
       const moved = await payload.update({
         collection: 'articles',
         id: own.id,
-        data: { primaryNode: domainB.id },
+        data: { checklist: SIGNED_CHECKLIST, primaryNode: domainB.id },
         ...as(superAdmin),
       })
       expect(relationId(moved.primaryNode as number)).toBe(domainB.id)
@@ -965,7 +967,7 @@ describe('Articles', () => {
       const published = await payload.update({
         collection: 'articles',
         id: own.id,
-        data: { _status: 'published' },
+        data: { checklist: SIGNED_CHECKLIST, _status: 'published' },
         ...as(editor),
       })
       expect(relationId(published.primaryNode as number)).toBe(fieldA.id)
@@ -1321,7 +1323,12 @@ describe('Articles', () => {
       const published = await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { ...latest, reviews: REVIEWED_C, _status: 'published' } as Article,
+        data: {
+          ...latest,
+          reviews: REVIEWED_C,
+          checklist: SIGNED_CHECKLIST,
+          _status: 'published',
+        } as Article,
         ...as(editor),
       })
       expect(published._status).toBe('published')
@@ -1354,7 +1361,7 @@ describe('Articles', () => {
       const restored = await payload.update({
         collection: 'articles',
         id: live.id,
-        data: { archived: false },
+        data: { checklist: SIGNED_CHECKLIST, archived: false },
         ...as(editor),
       })
       expect(restored.archived).toBe(false)

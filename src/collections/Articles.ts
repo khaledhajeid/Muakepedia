@@ -45,6 +45,17 @@ import { toSlug, uniqueSlug } from '@/lib/slug'
 import { execute } from '@/lib/sql'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { isWithdrawn } from '@/collections/Withdrawals'
+import { CHECKLISTS_SLUG } from '@/collections/ArticleChecklists'
+import {
+  ATTESTED_ITEMS,
+  CHECKLIST_ITEMS,
+  type ChecklistItem,
+  methodOf,
+  missingItems,
+  unattested,
+} from '@/editorial/checklist'
+import { checkArticle } from '@/editorial/loadChecklist'
+import { checklistEndpoint } from '@/endpoints/articleChecklist'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
 
@@ -372,7 +383,8 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
     out.versionNumber = prev.versionNumber
     out.changelog = prev.changelog ?? []
     out.correction = prev.correction
-    for (const key of ['reviews', 'reviewException', 'stage', 'correction'] as const) {
+    out.checklist = prev.checklist
+    for (const key of ['reviews', 'reviewException', 'stage', 'correction', 'checklist'] as const) {
       delete data[key]
     }
   }
@@ -729,6 +741,108 @@ const deriveBodyUses: CollectionBeforeChangeHook<Article> = async ({ data, origi
   return out
 }
 
+const CHECKLIST_SIGNED = 'mk:articles:checklistSigned'
+
+type SignedChecklist = {
+  version: string
+  items: { item: ChecklistItem; method: ReturnType<typeof methodOf> }[]
+  signedBy: number | null
+  signedAt: string | null
+}
+
+/** The items, as table 13 numbers them, for an error: named when few, numbered when many. */
+const itemList = (items: ChecklistItem[]) => {
+  const number = (item: ChecklistItem) => displayNumber(CHECKLIST_ITEMS.indexOf(item) + 1)
+  return items.length > 3
+    ? items.map(number).join('، ')
+    : items.map((item) => `(${number(item)}) ${ar.checklist.items[item]}`).join('؛ ')
+}
+
+const displayNumber = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)])
+
+/**
+ * The quality checklist (P2-21; Doc 2 §13.1, Appendix A). Editors attest what only a person
+ * can judge and sign (field access: publishers only); the server stamps who signed and when,
+ * and checks the rest itself. A publication needs every item met and the signature; the
+ * signed list is then recorded with the version (`recordChecklist`) and the signature
+ * cleared, so each version is signed for. The attestations stay for the editor to review.
+ *
+ * A reviewer's later changes don't undo the signature: an editor still has to review them
+ * before they go live (the blind-publish and reviewed-version checks). A restore puts back a
+ * version published under the rules of its day, as the review gate does.
+ */
+const signChecklist: CollectionBeforeChangeHook<Article> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  if (req.context[RESTORING]) return data
+  const prev = operation === 'update' ? (originalDoc as Article | undefined) : undefined
+  const user = req.context[DISCARDING] ? null : activeUser(req.user)
+  const before = prev?.checklist
+  // A save may send only part of the group (the approve endpoint sends the signature).
+  const sent = { ...before, ...data.checklist }
+  const attestations = Object.fromEntries(
+    ATTESTED_ITEMS.map((item) => [item, sent[item] === true]),
+  ) as Record<(typeof ATTESTED_ITEMS)[number], boolean>
+  const missing = unattested(attestations)
+
+  let signed = sent.signed === true
+  let signedBy = relationId(before?.signedBy ?? null)
+  let signedAt = before?.signedAt ?? null
+  if (signed && !before?.signed) {
+    // A new signature covers every attestation.
+    if (missing.length) fail(req, 'checklist.signed', ar.checklist.errors.unattested)
+    signedBy = user?.id ?? null
+    signedAt = new Date().toISOString()
+  } else if (signed && missing.length) {
+    // An attestation withdrawn after signing withdraws the signature.
+    signed = false
+  }
+  if (!signed) {
+    signedBy = null
+    signedAt = null
+  }
+  const out: Partial<Article> = {
+    ...data,
+    checklist: { ...attestations, signed, signedBy, signedAt },
+  }
+
+  // Archiving takes the article off the site: no version for readers, nothing to sign.
+  const archived = (data.archived ?? prev?.archived) === true
+  if (publishes(data, req) && !archived) {
+    const doc = { ...prev, ...data, id: prev?.id } as Partial<Article>
+    const auto = await checkArticle(req, doc)
+    const lacking = missingItems(auto, attestations, signed)
+    if (lacking.length) {
+      fail(req, 'checklist', ar.checklist.errors.incomplete(itemList(lacking)))
+    }
+    req.context[CHECKLIST_SIGNED] = {
+      version: data.versionNumber ?? prev?.versionNumber ?? '',
+      items: CHECKLIST_ITEMS.map((item) => ({ item, method: methodOf(item) })),
+      signedBy,
+      signedAt,
+    } satisfies SignedChecklist
+    out.checklist = { ...attestations, signed: false, signedBy: null, signedAt: null }
+  }
+  return out
+}
+
+/** Keeps the signed checklist with the version just published. */
+const recordChecklist: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+  const signed = req.context[CHECKLIST_SIGNED] as SignedChecklist | undefined
+  if (!signed) return doc
+  delete req.context[CHECKLIST_SIGNED]
+  await req.payload.create({
+    collection: CHECKLISTS_SLUG,
+    data: { article: doc.id, ...signed, version: doc.versionNumber ?? signed.version },
+    overrideAccess: true,
+    req,
+  })
+  return doc
+}
+
 const rememberPublicSlug: CollectionBeforeChangeHook<Article> = async ({
   operation,
   originalDoc,
@@ -835,7 +949,7 @@ const approveRequests: CollectionAfterChangeHook<Article> = async ({ doc, req })
   return doc
 }
 
-/** Hard delete (Super Admin only) takes the article's revision requests with it. */
+/** Hard delete (Super Admin only) takes the article's revision requests and checklists with it. */
 const dropRequests: CollectionBeforeDeleteHook = async ({ id, req }) => {
   // A withdrawn article's text is kept as the record (COPE): it is never deleted.
   if (await isWithdrawn(req, Number(id))) {
@@ -851,6 +965,12 @@ const dropRequests: CollectionBeforeDeleteHook = async ({ id, req }) => {
     overrideAccess: true,
     req,
   })
+  await req.payload.delete({
+    collection: CHECKLISTS_SLUG,
+    where: { article: { equals: id } },
+    overrideAccess: true,
+    req,
+  })
 }
 
 const approvedNodes: Where = { status: { equals: 'approved' } }
@@ -861,6 +981,7 @@ const approvedImages: Where = {
 export const Articles: CollectionConfig = {
   slug,
   labels: { singular: t.singular, plural: t.plural },
+  endpoints: [checklistEndpoint],
   admin: {
     useAsTitle: 'titleAr',
     defaultColumns: ['code', 'titleAr', 'primaryNode', 'level', '_status', 'updatedAt'],
@@ -899,8 +1020,8 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
-    beforeChange: [enforceArticle, deriveBodyUses, checkInfobox, rememberPublicSlug],
-    afterChange: [mirrorToLiveRow, syncRedirects, approveRequests],
+    beforeChange: [enforceArticle, deriveBodyUses, signChecklist, checkInfobox, rememberPublicSlug],
+    afterChange: [mirrorToLiveRow, syncRedirects, recordChecklist, approveRequests],
     beforeDelete: [dropRequests],
   },
   fields: [
@@ -1178,6 +1299,64 @@ export const Articles: CollectionConfig = {
                   label: t.exceptionGrantedAt,
                   type: 'date',
                   admin: { readOnly: true, condition: (_, sibling) => Boolean(sibling?.granted) },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: t.tabs.checklist,
+          fields: [
+            // The sixteen items and where each stands (P2-21).
+            {
+              name: 'checklistStatus',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field: '/components/admin/articles/ChecklistStatus#ChecklistStatus',
+                },
+              },
+            },
+            {
+              name: 'checklist',
+              label: ar.checklist.group,
+              type: 'group',
+              access: { read: staffOnly, create: publishers, update: publishers },
+              admin: { description: ar.checklist.groupHint },
+              fields: [
+                ...ATTESTED_ITEMS.map((item) => ({
+                  name: item,
+                  label:
+                    (ar.checklist.attest as Partial<Record<string, string>>)[item] ??
+                    ar.checklist.items[item],
+                  type: 'checkbox' as const,
+                  defaultValue: false,
+                })),
+                {
+                  name: 'signed',
+                  label: ar.checklist.signed,
+                  type: 'checkbox',
+                  defaultValue: false,
+                  admin: { description: ar.checklist.signedHint },
+                },
+                {
+                  name: 'signedBy',
+                  label: ar.checklist.signedBy,
+                  type: 'relationship',
+                  relationTo: 'users',
+                  access: { create: never, update: never },
+                  admin: { readOnly: true, condition: (_, sibling) => Boolean(sibling?.signedAt) },
+                },
+                {
+                  name: 'signedAt',
+                  label: ar.checklist.signedAt,
+                  type: 'date',
+                  access: { create: never, update: never },
+                  admin: {
+                    readOnly: true,
+                    date: { pickerAppearance: 'dayAndTime' },
+                    condition: (_, sibling) => Boolean(sibling?.signedAt),
+                  },
                 },
               ],
             },

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_STANDARDS as S } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
 
-import { type LiveRow, productionOf, qualityOf } from './indicators'
+import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
 
 /** An article of `level` citing references 1…`refs`. */
 const row = (level: LiveRow['level'], refs: number, publishedAt = '2026-11-02T10:00:00Z') =>
@@ -91,5 +91,17 @@ describe('quality: minimum references and tiers by level', () => {
       fewer: 1,
       tiers: 1,
     })
+  })
+})
+
+describe('quality: checklist passed (P2-21)', () => {
+  it('counts live articles whose current version has a signed checklist', () => {
+    const live = (id: number, versionNumber: string) =>
+      ({ id, versionNumber, level: 'C', references: [] }) as unknown as LiveRow
+    const rows = [live(1, '1.1'), live(2, '2.0'), live(3, '1.0')]
+    // Article 1 was signed for an older version only; article 3 has none.
+    const signed = new Set([signedKey(1, '1.0'), signedKey(2, '2.0')])
+    expect(qualityOf(rows, S, tiers(), signed).checklist).toEqual({ met: 1, of: 3 })
+    expect(qualityOf([], S, tiers()).checklist).toEqual({ met: 0, of: 0 })
   })
 })

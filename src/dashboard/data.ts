@@ -10,7 +10,7 @@ import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
 
-import { type LiveRow, productionOf, qualityOf } from './indicators'
+import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
 
 /*
  * What the admin dashboard's widgets show (P2-13). Every query runs with the viewer's own
@@ -288,7 +288,7 @@ async function liveArticles(req: PayloadRequest): Promise<LiveRow[]> {
     where: LIVE,
     pagination: false,
     depth: 0,
-    select: { level: true, references: true, publishedAt: true },
+    select: { level: true, references: true, publishedAt: true, versionNumber: true },
     overrideAccess: false,
     req,
   })
@@ -323,8 +323,26 @@ async function tiersOf(req: PayloadRequest, rows: LiveRow[]) {
   return new Map(docs.map((d) => [d.id, (d.tier ?? null) as SourceTier | null]))
 }
 
+/** The live article versions whose quality checklist was signed (P2-21). */
+async function signedOf(req: PayloadRequest, rows: LiveRow[]) {
+  if (!rows.length) return new Set<string>()
+  const { docs } = await req.payload.find({
+    collection: 'article-checklists',
+    where: { article: { in: rows.map((r) => r.id) } },
+    pagination: false,
+    depth: 0,
+    select: { article: true, version: true },
+    overrideAccess: false,
+    req,
+  })
+  return new Set(
+    docs.map((d) => signedKey(typeof d.article === 'object' ? d.article.id : d.article, d.version)),
+  )
+}
+
 export async function quality(req: PayloadRequest) {
   if (!activeUser(req.user)) return null
   const [rows, standards] = await Promise.all([liveArticles(req), loadStandards(req.payload, req)])
-  return qualityOf(rows, standards, await tiersOf(req, rows))
+  const [tiers, signed] = await Promise.all([tiersOf(req, rows), signedOf(req, rows)])
+  return qualityOf(rows, standards, tiers, signed)
 }

@@ -11,7 +11,7 @@ import { loadArticleVersion } from '@/lib/articleVersion'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 
 /*
@@ -25,6 +25,7 @@ const tag = `versions-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let editor: User
 let reviewer: User
 let field: ClassificationNode
@@ -44,8 +45,7 @@ const publishNew = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       summary: 'النص الأول',
       _status: 'published',
       ...data,
@@ -57,13 +57,14 @@ const republish = (id: number, data: Partial<Article> = {}, user = editor) =>
   payload.update({
     collection: 'articles',
     id,
-    data: { ...data, _status: 'published' },
+    data: { checklist: SIGNED_CHECKLIST, ...data, _status: 'published' },
     ...as(user),
   })
 
 describe('Versions and corrections', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     field = await payload.create({
       collection: 'classification-nodes',
       data: {

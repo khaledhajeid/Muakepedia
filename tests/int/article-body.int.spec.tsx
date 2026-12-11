@@ -10,7 +10,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, Reference, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable } from '../helpers/checklist'
 
 /*
  * The public renderer's data (P2-10): what an article body points to, loaded as an anonymous
@@ -22,6 +22,7 @@ const tag = `body-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let editor: User
 let field: ClassificationNode
 let seq = 0
@@ -80,8 +81,7 @@ const article = (data: Partial<Article>, draft = false) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       _status: draft ? 'draft' : 'published',
       ...data,
     } as Article,
@@ -100,6 +100,7 @@ describe('Article body data', () => {
 
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     editor = await payload.create({
       collection: 'users',
       data: { email: `${tag}-editor@example.test`, password: PASSWORD, role: 'editor' },
