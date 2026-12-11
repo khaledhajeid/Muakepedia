@@ -134,6 +134,19 @@ export const EditorialStandards: GlobalConfig = {
             },
           ],
         },
+        {
+          label: t.records,
+          fields: [
+            {
+              name: 'reportRetentionYears',
+              label: t.reportRetentionYears,
+              type: 'number',
+              min: 1,
+              max: 100,
+              admin: { description: t.reportRetentionHint },
+            },
+          ],
+        },
       ],
     },
   ],

@@ -4,6 +4,7 @@ import type {
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
+  CollectionAfterOperationHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
   FieldAccess,
@@ -55,7 +56,7 @@ import {
   unattested,
 } from '@/editorial/checklist'
 import { checkArticle } from '@/editorial/loadChecklist'
-import { authorUsers, independentReviews } from '@/editorial/authorship'
+import { authoredArticles, authorUsers, independentReviews } from '@/editorial/authorship'
 import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
 import type { Article, ClassificationNode, User } from '@/payload-types'
@@ -149,6 +150,54 @@ const staffOnly: FieldAccess = ({ req }) => verifiedOrServer({ req })
 /** Editors and the Super Admin, past 2FA: the review records (reviewers may be authors). */
 const editorsOnly: FieldAccess = async ({ req }) =>
   mayPublish(req.user) && (await verifiedOrServer({ req }))
+
+/**
+ * The review records name the reviewers: editors and the Super Admin, past 2FA, but never
+ * the article's authors (Doc 2 §6.3.2). Authorship is taken from the article itself, live
+ * and latest draft (`authoredArticles`), not from the document being read: a narrowed
+ * `select` leaves out its authors, and an older version may list others. A version names
+ * its article only outside the document field access sees, so versions are left to
+ * `hideAuthorsReviews`. Without an article (a `where` query) only the Super Admin sees them.
+ */
+/**
+ * Versions read through the API (history, diffs): field access sees only a version's
+ * content, so the records are taken out here for the articles the caller wrote.
+ */
+const hideAuthorsReviews: CollectionAfterOperationHook = async ({
+  args,
+  operation,
+  req,
+  result,
+}) => {
+  if (operation !== 'findVersions' && operation !== 'findVersionByID') return result
+  const user = activeUser(req.user)
+  if (!user || (args as { overrideAccess?: boolean }).overrideAccess) return result
+  const authored = await authoredArticles(req, user.id)
+  if (!authored.length) return result
+  type Version = { parent?: number | { id: number } | null; version?: { reviews?: unknown } }
+  const versions = (
+    operation === 'findVersions' ? (result as { docs: Version[] }).docs : [result]
+  ) as Version[]
+  for (const v of versions) {
+    const parent = relationId(v?.parent ?? null)
+    if (parent != null && authored.includes(parent) && v.version) delete v.version.reviews
+  }
+  return result
+}
+
+const reviewRecords: FieldAccess = async ({ id, req, doc, data }) => {
+  const user = activeUser(req.user)
+  if (!user || !mayPublish(user) || !(await verifiedOrServer({ req }))) return false
+  const article = (doc ?? data) as
+    { id?: number; parent?: number | { id: number }; authors?: Article['authors'] } | undefined
+  // The authors being saved count too (a new article, or a draft that changes them).
+  if ((await authorUsers(req, data?.authors as Article['authors'])).has(user.id)) return false
+  const articleId = article?.id ?? (id as number) ?? null
+  // A version's content (no id): `hideAuthorsReviews` checks its parent. A new article: its
+  // authors were checked above. A `where` query: the Super Admin only.
+  if (articleId == null) return Boolean(doc || data) || isSuperAdmin(user)
+  return !(await authoredArticles(req, user.id)).includes(Number(articleId))
+}
 
 /** The Super Admin, past 2FA: exceptions to the review minimum (Doc 2 §15.5). */
 const superAdminField: FieldAccess = async ({ req }) =>
@@ -407,9 +456,11 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // changed in substance is credited to whoever changed it. Field access has already put
   // back the stored rows for anyone but an editor.
   if (Array.isArray(data.reviews)) {
+    const reportChecks: Promise<void>[] = []
     const sameRecord = (a: (typeof data.reviews)[number], b: (typeof data.reviews)[number]) =>
       a.kind === b.kind &&
       relationId(a.reviewer ?? null) === relationId(b.reviewer ?? null) &&
+      relationId(a.report ?? null) === relationId(b.report ?? null) &&
       (a.reviewerName?.trim() || null) === (b.reviewerName?.trim() || null) &&
       (a.completedAt ? Date.parse(a.completedAt) : null) ===
         (b.completedAt ? Date.parse(b.completedAt) : null)
@@ -419,6 +470,26 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
         fail(req, `reviews.${i}.reviewer`, errors.reviewerMissing)
       }
       const stored = row.id ? prev?.reviews?.find((r) => r.id === row.id) : undefined
+      const reportId = relationId(row.report ?? null)
+      if (reportId != null && reportId !== relationId(stored?.report ?? null)) {
+        reportChecks.push(
+          req.payload
+            .findByID({
+              collection: 'review-reports',
+              id: reportId,
+              depth: 0,
+              overrideAccess: true,
+              req,
+              select: { article: true },
+            })
+            .catch(() => null)
+            .then((report) => {
+              if (!prev || !report || relationId(report.article) !== prev.id) {
+                fail(req, `reviews.${i}.report`, errors.reportOtherArticle)
+              }
+            }),
+        )
+      }
       return {
         ...row,
         reviewerName,
@@ -428,6 +499,7 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
             : (user?.id ?? null),
       }
     })
+    await Promise.all(reportChecks)
   }
   // Only reviews independent of the authors count, and are declared (Doc 2 §6).
   const reviews = independentReviews(out.reviews ?? prev?.reviews ?? [], authors)
@@ -1069,6 +1141,7 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
+    afterOperation: [hideAuthorsReviews],
     beforeChange: [enforceArticle, deriveBodyUses, signChecklist, checkInfobox, rememberPublicSlug],
     afterChange: [mirrorToLiveRow, syncRedirects, recordChecklist, approveRequests],
     beforeDelete: [dropRequests],
@@ -1234,7 +1307,7 @@ export const Articles: CollectionConfig = {
               label: t.reviews,
               labels: { singular: t.review, plural: t.reviews },
               type: 'array',
-              access: { read: editorsOnly, create: publishers, update: publishers },
+              access: { read: reviewRecords, create: reviewRecords, update: reviewRecords },
               admin: { description: t.reviewsHint },
               fields: [
                 {
@@ -1278,6 +1351,14 @@ export const Articles: CollectionConfig = {
                   ],
                 },
                 { name: 'note', label: t.reviewNote, type: 'textarea' },
+                // The confidential report behind the record (P2-23), on this article.
+                {
+                  name: 'report',
+                  label: t.reviewReport,
+                  type: 'relationship',
+                  relationTo: 'review-reports',
+                  admin: { description: t.reviewReportHint, allowCreate: false },
+                },
                 {
                   name: 'credited',
                   label: t.reviewCredited,

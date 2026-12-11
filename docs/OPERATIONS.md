@@ -85,6 +85,12 @@ Editors can schedule an article to be published or unpublished at a set time. Pa
 
 Set it for Production (and Preview if you enable the schedule there). Locally, no runner is needed: run a due job from the admin as Super Admin, or call the endpoint yourself.
 
+## Review reports: files and retention (P2-23)
+
+Review reports are confidential. Their files (PDF or Word) go to the private R2 bucket under `review-reports/` and are never on the public files domain, even once `R2_PUBLIC_URL` is set. Each download goes through Payload's file route (`/api/review-reports/file/…`), which checks read access and then redirects to a signed link that lasts 5 minutes. If a WAF rule protects `media/pending/` on the public domain, block `review-reports/` the same way.
+
+The Super Admin sets how long reports are kept: **Editorial standards → Records → retention period (years)**. Left blank, reports are kept indefinitely. A Payload task (`purgeReviewReports`) is scheduled for 02:00 UTC each night. The next call to `/api/payload-jobs/run` after that time queues and runs it, so it needs no extra Vercel schedule. It deletes reports submitted before the cutoff, together with their files, and each deletion is written to the audit log. Payload records the scheduler's run dates in its `payload-jobs-stats` global, which only the Super Admin can read or change.
+
 ## Article codes (P1-12)
 
 `MAA-` codes come from the Postgres sequence `articles_code_seq`. The P1-12 migration creates it. Never reset or recreate it by hand, because codes must never be reused. The app also recreates it if it's missing and moves it past the highest code in the table. Development databases need this, because schema push drops the sequence on every start.

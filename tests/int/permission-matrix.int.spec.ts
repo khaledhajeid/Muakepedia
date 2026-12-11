@@ -70,6 +70,7 @@ const STAFF_COLLECTIONS = [
   'revision-requests',
   'node-proposals',
   'article-checklists',
+  'review-reports', // confidential: editors in scope, never the article's authors
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
@@ -87,6 +88,9 @@ const INTERNAL_COLLECTIONS = [
   'payload-migrations',
   'totp-attempts',
 ]
+
+/** Payload's own globals: the scheduler's run dates, the Super Admin's only. */
+const INTERNAL_GLOBALS = ['payload-jobs-stats']
 
 const PUBLIC_GLOBALS: Record<string, 'all' | 'filtered'> = {
   'site-settings': 'all',
@@ -296,7 +300,7 @@ describe('Permission matrix (PLAN §8)', () => {
       const known = [...OUR_COLLECTIONS, ...INTERNAL_COLLECTIONS].sort()
       expect(payload.config.collections.map((c) => c.slug).sort()).toEqual(known)
       expect(payload.config.globals.map((g) => g.slug).sort()).toEqual(
-        Object.keys(PUBLIC_GLOBALS).sort(),
+        [...Object.keys(PUBLIC_GLOBALS), ...INTERNAL_GLOBALS].sort(),
       )
       const versioned = [...payload.config.collections, ...payload.config.globals]
         .filter((c) => c.versions)
@@ -308,6 +312,18 @@ describe('Permission matrix (PLAN §8)', () => {
       expect(await grants(null, OURS)).toEqual(visitorGrants(OURS))
       const internal = await grants(null, INTERNAL_COLLECTIONS)
       expect(Object.entries(internal).filter(([, g]) => g !== 'none')).toEqual([])
+    })
+
+    it('keeps the scheduler’s run dates to the Super Admin', async () => {
+      const access = payload.config.globals.find((g) => g.slug === 'payload-jobs-stats')!.access
+      for (const actor of ['editor', 'reviewer'] as const) {
+        const user = { ...users[actor], _strategy: 'totp' } as User
+        expect(await grant(access.read as Access, user), actor).toBe('none')
+        expect(await grant(access.update as Access, user), actor).toBe('none')
+      }
+      const admin = { ...users.superAdmin, _strategy: 'totp' } as User
+      expect(await grant(access.update as Access, admin)).toBe('all')
+      expect(await grant(access.update as Access, null)).toBe('none')
     })
 
     it('treats a session without 2FA as a visitor, except for reading its own account', async () => {
