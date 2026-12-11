@@ -33,6 +33,7 @@ let editor: User
 let outsider: User
 let reviewer: User
 let peer: User
+let outsiderInScope: User
 let field: ClassificationNode
 let elsewhere: ClassificationNode
 let article: Article
@@ -108,6 +109,7 @@ describe('Review reports', () => {
     outsider = await user('outsider', { role: 'editor', scopeNodes: [elsewhere.id] })
     reviewer = await user('reviewer', { role: 'reviewer', supervisor: editor.id })
     peer = await user('peer', { role: 'reviewer', supervisor: editor.id })
+    outsiderInScope = await user('second-editor', { role: 'editor', scopeNodes: [field.id] })
     const author = (name: string, linked: User) =>
       payload.create({
         collection: 'authors',
@@ -353,6 +355,73 @@ describe('Review reports', () => {
         ...as(editor),
       })
       expect((await read(superAdmin)).reviews).toHaveLength(1)
+    })
+
+    it('stay hidden from an author with a narrowed select or in the version history', async () => {
+      const reviews = [
+        { kind: 'internal' as const, reviewer: reviewer.id, completedAt: '2026-12-02' },
+      ]
+      await payload.update({
+        collection: 'articles',
+        id: authored.id,
+        data: { reviews },
+        draft: true,
+        overrideAccess: true,
+      })
+      const narrowed = await payload.findByID({
+        collection: 'articles',
+        id: authored.id,
+        draft: true,
+        depth: 0,
+        select: { reviews: true },
+        ...as(editor),
+      })
+      expect(narrowed.reviews ?? []).toEqual([])
+      const history = (user: User) =>
+        payload.findVersions({
+          collection: 'articles',
+          where: { parent: { equals: authored.id } },
+          depth: 0,
+          ...as(user),
+        })
+      const mine = await history(editor)
+      expect(mine.docs.length).toBeGreaterThan(0)
+      for (const v of mine.docs) expect(v.version.reviews ?? []).toEqual([])
+      // An editor who isn't an author still sees them there.
+      const theirs = await history(outsiderInScope)
+      expect(theirs.docs.some((v) => (v.version.reviews ?? []).length > 0)).toBe(true)
+    })
+
+    it('stay hidden from a co-author added only in the latest draft', async () => {
+      const coAuthor = await payload.create({
+        collection: 'authors',
+        data: { nameAr: `مؤلف مضاف ${tag}`, user: outsiderInScope.id },
+        overrideAccess: true,
+      })
+      const live = await payload.create({
+        collection: 'articles',
+        data: {
+          titleAr: `مقالة منشورة ${tag}`,
+          primaryNode: field.id,
+          ...ready,
+          _status: 'published',
+        } as Article,
+        overrideAccess: true,
+      })
+      await payload.update({
+        collection: 'articles',
+        id: live.id,
+        data: { authors: [coAuthor.id] },
+        draft: true,
+        overrideAccess: true,
+      })
+      const published = await payload.findByID({
+        collection: 'articles',
+        id: live.id,
+        depth: 0,
+        ...as(outsiderInScope),
+      })
+      expect(published.reviews ?? []).toEqual([])
     })
 
     it('link a record to a report on the same article only', async () => {

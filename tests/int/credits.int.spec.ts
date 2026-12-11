@@ -221,7 +221,13 @@ describe('Credits and disclosures', () => {
       ]
       // Editors pick only themselves or their reviewers from the team; the Super Admin anyone.
       const unsigned = { ...SIGNED_CHECKLIST, signed: false }
-      const a = await draft({ authors: [editorAuthor.id], reviews, checklist: unsigned }, editor)
+      // An author records no reviews of their own article (P2-23: they don't even see them).
+      const own = await draft({ authors: [editorAuthor.id], reviews, checklist: unsigned }, editor)
+      expect(own.reviewLevel).toBe('none')
+      const a = await draft(
+        { authors: [editorAuthor.id], reviews, checklist: unsigned },
+        superAdmin,
+      )
       expect(a.reviewLevel).toBe('editorial')
       await rejectsOn(publish(a.id, { checklist: SIGNED_CHECKLIST }, superAdmin), 'reviews')
 

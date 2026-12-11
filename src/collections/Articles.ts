@@ -4,6 +4,7 @@ import type {
   CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionBeforeDeleteHook,
+  CollectionAfterOperationHook,
   CollectionBeforeOperationHook,
   CollectionConfig,
   FieldAccess,
@@ -55,7 +56,7 @@ import {
   unattested,
 } from '@/editorial/checklist'
 import { checkArticle } from '@/editorial/loadChecklist'
-import { authorUsers, independentReviews } from '@/editorial/authorship'
+import { authoredArticles, authorUsers, independentReviews } from '@/editorial/authorship'
 import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
 import type { Article, ClassificationNode, User } from '@/payload-types'
@@ -152,15 +153,50 @@ const editorsOnly: FieldAccess = async ({ req }) =>
 
 /**
  * The review records name the reviewers: editors and the Super Admin, past 2FA, but never
- * the article's own authors (Doc 2 §6.3.2). Without a document (a `where` query) the
- * records stay hidden from everyone but the Super Admin.
+ * the article's authors (Doc 2 §6.3.2). Authorship is taken from the article itself, live
+ * and latest draft (`authoredArticles`), not from the document being read: a narrowed
+ * `select` leaves out its authors, and an older version may list others. A version names
+ * its article only outside the document field access sees, so versions are left to
+ * `hideAuthorsReviews`. Without an article (a `where` query) only the Super Admin sees them.
  */
-const reviewRecords: FieldAccess = async ({ req, doc, data }) => {
+/**
+ * Versions read through the API (history, diffs): field access sees only a version's
+ * content, so the records are taken out here for the articles the caller wrote.
+ */
+const hideAuthorsReviews: CollectionAfterOperationHook = async ({
+  args,
+  operation,
+  req,
+  result,
+}) => {
+  if (operation !== 'findVersions' && operation !== 'findVersionByID') return result
+  const user = activeUser(req.user)
+  if (!user || (args as { overrideAccess?: boolean }).overrideAccess) return result
+  const authored = await authoredArticles(req, user.id)
+  if (!authored.length) return result
+  type Version = { parent?: number | { id: number } | null; version?: { reviews?: unknown } }
+  const versions = (
+    operation === 'findVersions' ? (result as { docs: Version[] }).docs : [result]
+  ) as Version[]
+  for (const v of versions) {
+    const parent = relationId(v?.parent ?? null)
+    if (parent != null && authored.includes(parent) && v.version) delete v.version.reviews
+  }
+  return result
+}
+
+const reviewRecords: FieldAccess = async ({ id, req, doc, data }) => {
   const user = activeUser(req.user)
   if (!user || !mayPublish(user) || !(await verifiedOrServer({ req }))) return false
-  const article = (doc ?? data) as { authors?: Article['authors'] } | undefined
-  if (!article) return isSuperAdmin(user)
-  return !(await authorUsers(req, article.authors)).has(user.id)
+  const article = (doc ?? data) as
+    { id?: number; parent?: number | { id: number }; authors?: Article['authors'] } | undefined
+  // The authors being saved count too (a new article, or a draft that changes them).
+  if ((await authorUsers(req, data?.authors as Article['authors'])).has(user.id)) return false
+  const articleId = article?.id ?? (id as number) ?? null
+  // A version's content (no id): `hideAuthorsReviews` checks its parent. A new article: its
+  // authors were checked above. A `where` query: the Super Admin only.
+  if (articleId == null) return Boolean(doc || data) || isSuperAdmin(user)
+  return !(await authoredArticles(req, user.id)).includes(Number(articleId))
 }
 
 /** The Super Admin, past 2FA: exceptions to the review minimum (Doc 2 §15.5). */
@@ -1105,6 +1141,7 @@ export const Articles: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [draftsOnly],
+    afterOperation: [hideAuthorsReviews],
     beforeChange: [enforceArticle, deriveBodyUses, signChecklist, checkInfobox, rememberPublicSlug],
     afterChange: [mirrorToLiveRow, syncRedirects, recordChecklist, approveRequests],
     beforeDelete: [dropRequests],
