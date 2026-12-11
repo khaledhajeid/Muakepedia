@@ -6,7 +6,7 @@ import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable } from '../helpers/checklist'
 import { expectNoA11yViolations } from '../helpers/a11y'
 
 /**
@@ -519,8 +519,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة للمراجع ${stamp}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
         _status: 'published',
       },
       overrideAccess: true,
@@ -558,7 +557,7 @@ test.describe('Admin Panel', () => {
         id: article.id,
         overrideAccess: true,
       })
-      expect(live.summary ?? null).toBeNull()
+      expect(live.summary).toBe('موجز المقالة.')
 
       // …submits the draft to their supervising editor from the sidebar (P2-11)…
       const panel = reviewerPage.locator('.mk-revision-submit')
@@ -854,8 +853,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة للمعاينة ${stamp}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
         summary: 'الموجز المنشور',
         body,
         _status: 'published',
@@ -928,8 +926,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة بمستوى ${tag}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
       } as never,
       draft: true,
       overrideAccess: true,
@@ -975,8 +972,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة مراجَعة ${tag}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
         _status: 'published',
       } as never,
       overrideAccess: true,
@@ -988,6 +984,72 @@ test.describe('Admin Panel', () => {
       await page.getByText('المراجعة العلمية', { exact: true }).click()
       await expect(page.locator('#field-reviews__1__reviewerName')).toHaveValue('مراجع داخلي')
       await page.screenshot({ path: testInfo.outputPath('review-tab.png'), fullPage: true })
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('the checklist tab shows the sixteen items, what the server found, and takes the signature', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-checklist-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const ready = await publishable(payload)
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة قائمة الجودة ${tag}`,
+        primaryNode: node.id,
+        ...ready,
+        summary: '',
+        checklist: { ...ready.checklist, signed: false },
+      } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    try {
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      await page.getByText('قائمة الجودة', { exact: true }).click()
+      const items = page.locator('.mk-checklist__items > li')
+      await expect(items).toHaveCount(16)
+      // The server's finding: no summary yet.
+      await expect(items.nth(13)).toContainText('غير مستوفى')
+      await expect(items.nth(13)).toContainText('الموجز')
+      await expect(items.nth(2)).toContainText('أقرّ به المحرر')
+      await expect(items.nth(15)).toContainText('لم تُوقَّع بعد')
+
+      await page.getByLabel('أُقرّ، بصفتي المحرر العلمي، باستيفاء بنود القائمة').check()
+      // Autosaved as a draft; the server stamps the signature.
+      await expect(items.nth(15)).toContainText('وُقِّعت في', { timeout: 15_000 })
+      await expect
+        .poll(
+          async () =>
+            (
+              await payload.findByID({
+                collection: 'articles',
+                id: article.id,
+                draft: true,
+                overrideAccess: true,
+              })
+            ).checklist?.signed,
+          { timeout: 15_000 },
+        )
+        .toBe(true)
+      await page
+        .locator('.mk-checklist')
+        .screenshot({ path: testInfo.outputPath('checklist-tab.png') })
     } finally {
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })
@@ -1018,8 +1080,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة بإصدارات ${tag}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
         summary: 'موجز الإصدار الأول.',
         _status: 'published',
       } as never,
@@ -1032,6 +1093,7 @@ test.describe('Admin Panel', () => {
         data: {
           summary: 'موجز الإصدار الثاني.',
           correction: { kind: 'substantial', reason: 'تبيّن أن التاريخ المذكور للاكتشاف خطأ.' },
+          checklist: { signed: true },
           _status: 'published',
         } as never,
         overrideAccess: true,
@@ -1099,8 +1161,7 @@ test.describe('Admin Panel', () => {
       data: {
         titleAr: `مقالة مسحوبة ${tag}`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...(await publishable(payload)),
         summary: 'نص لا ينبغي أن يظهر.',
         _status: 'published',
       } as never,

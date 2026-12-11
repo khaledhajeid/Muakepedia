@@ -8,7 +8,7 @@ import { loadWithdrawalNotice } from '@/lib/withdrawal'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 
 /*
@@ -22,6 +22,7 @@ const tag = `withdrawal-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let reviewer: User
@@ -41,8 +42,7 @@ const live = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       summary: 'النص الأصلي',
       _status: 'published',
       ...data,
@@ -66,6 +66,7 @@ const withdraw = (article: Article, user = superAdmin, data: Record<string, unkn
 describe('Withdrawal', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     field = await payload.create({
       collection: 'classification-nodes',
       data: {

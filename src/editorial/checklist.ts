@@ -1,0 +1,174 @@
+import { checkReferences, type LevelStandard } from './standards'
+
+/*
+ * The pre-publication quality checklist (P2-21; Doc 2 §13.1 and Appendix A, table 13). No
+ * article is published before its sixteen items are met and the scientific editor has
+ * signed it; the completed list is kept with the version it was signed for
+ * (`article-checklists`).
+ *
+ * Items are checked by the server where the data exists (level, code, references, review,
+ * images, internal links, metadata) and attested by the editor where only a person can
+ * judge (a definition, a reference read first hand, originality). Some attested items
+ * become automatic as their data arrives: dossiers (P2-27), terms (P2-26), disclosures
+ * (P2-22) and article relations (P2-24).
+ */
+
+/** Table 13's items, in its order. */
+export const CHECKLIST_ITEMS = [
+  'level',
+  'code',
+  'definition',
+  'claimsSourced',
+  'minReferences',
+  'referencesConsulted',
+  'originality',
+  'terms',
+  'novelty',
+  'review',
+  'disclosures',
+  'media',
+  'links',
+  'metadata',
+  'language',
+  'signature',
+] as const
+export type ChecklistItem = (typeof CHECKLIST_ITEMS)[number]
+
+/** Items the server checks. */
+export const AUTO_ITEMS = [
+  'level',
+  'code',
+  'minReferences',
+  'review',
+  'media',
+  'links',
+  'metadata',
+] as const satisfies readonly ChecklistItem[]
+export type AutoItem = (typeof AUTO_ITEMS)[number]
+
+/**
+ * Items the editor attests, each a checkbox in the article's `checklist` group. `links` is
+ * both: the server checks internal links, the editor external ones and the articles above
+ * and below.
+ */
+export const ATTESTED_ITEMS = [
+  'definition',
+  'claimsSourced',
+  'referencesConsulted',
+  'originality',
+  'terms',
+  'novelty',
+  'disclosures',
+  'links',
+  'language',
+] as const satisfies readonly ChecklistItem[]
+export type AttestedItem = (typeof ATTESTED_ITEMS)[number]
+
+export type Attestations = Partial<Record<AttestedItem, boolean | null>>
+
+/** What an automatic item found, for the editor to fix. */
+export type AutoResult =
+  | { item: 'level'; ok: boolean }
+  | { item: 'code'; ok: boolean }
+  | {
+      item: 'minReferences'
+      ok: boolean
+      count: number
+      min: number | null
+      countOk: boolean
+      tiersOk: boolean
+    }
+  | { item: 'review'; ok: boolean; excepted: boolean }
+  | { item: 'media'; ok: boolean; incomplete: number }
+  | { item: 'links'; ok: boolean; unpublished: number }
+  | { item: 'metadata'; ok: boolean; missing: MetadataField[] }
+
+export const METADATA_FIELDS = ['titleAr', 'summary', 'primaryNode', 'authors'] as const
+export type MetadataField = (typeof METADATA_FIELDS)[number]
+
+/** An image as the checklist sees it: approved, with alt text, credit and licence. */
+export type MediaFacts = {
+  status?: string | null
+  alt?: string | null
+  credit?: string | null
+  license?: string | null
+}
+
+/** Everything the automatic items need, gathered by the server (`src/editorial/loadChecklist.ts`). */
+export type ChecklistFacts = {
+  level: boolean
+  code: boolean
+  /** The level's standard, or null when the article has no level. */
+  standard: Pick<LevelStandard, 'minReferences' | 'tierRule'> | null
+  /** Source tier of each listed reference. */
+  tiers: (string | null)[]
+  reviewMet: boolean
+  excepted: boolean
+  /** The lead image and every image the body shows; missing ones as null. */
+  media: (MediaFacts | null)[]
+  /** Articles the body links to that readers can't see now. */
+  unpublishedLinks: number
+  missingMetadata: MetadataField[]
+}
+
+const filled = (value: string | null | undefined) => Boolean(value?.trim())
+
+export const mediaComplete = (m: MediaFacts | null) =>
+  m != null && m.status === 'approved' && filled(m.alt) && filled(m.credit) && filled(m.license)
+
+export function autoChecks(facts: ChecklistFacts): AutoResult[] {
+  const refs = facts.standard
+    ? checkReferences(facts.standard, facts.tiers as Parameters<typeof checkReferences>[1])
+    : { count: false, tiers: false }
+  const incomplete = facts.media.filter((m) => !mediaComplete(m)).length
+  return [
+    { item: 'level', ok: facts.level },
+    { item: 'code', ok: facts.code },
+    {
+      item: 'minReferences',
+      ok: refs.count && refs.tiers,
+      count: facts.tiers.length,
+      min: facts.standard?.minReferences ?? null,
+      countOk: refs.count,
+      tiersOk: refs.tiers,
+    },
+    {
+      item: 'review',
+      ok: facts.reviewMet || facts.excepted,
+      excepted: !facts.reviewMet && facts.excepted,
+    },
+    { item: 'media', ok: incomplete === 0, incomplete },
+    { item: 'links', ok: facts.unpublishedLinks === 0, unpublished: facts.unpublishedLinks },
+    { item: 'metadata', ok: facts.missingMetadata.length === 0, missing: facts.missingMetadata },
+  ]
+}
+
+/** The attested items not yet ticked, in table order. */
+export const unattested = (attested: Attestations | null | undefined): AttestedItem[] =>
+  ATTESTED_ITEMS.filter((item) => attested?.[item] !== true)
+
+/**
+ * The items a publication still lacks, in table order: automatic ones that fail, attested
+ * ones not ticked, and the signature.
+ */
+export function missingItems(
+  auto: AutoResult[],
+  attested: Attestations | null | undefined,
+  signed: boolean,
+): ChecklistItem[] {
+  const failing = new Set<ChecklistItem>(auto.filter((r) => !r.ok).map((r) => r.item))
+  for (const item of unattested(attested)) failing.add(item)
+  if (!signed) failing.add('signature')
+  return CHECKLIST_ITEMS.filter((item) => failing.has(item))
+}
+
+/** How an item is checked, as the record keeps it. */
+export const methodOf = (item: ChecklistItem): 'auto' | 'attested' | 'both' | 'signed' =>
+  item === 'signature'
+    ? 'signed'
+    : (AUTO_ITEMS as readonly string[]).includes(item) &&
+        (ATTESTED_ITEMS as readonly string[]).includes(item)
+      ? 'both'
+      : (AUTO_ITEMS as readonly string[]).includes(item)
+        ? 'auto'
+        : 'attested'

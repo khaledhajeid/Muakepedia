@@ -11,7 +11,8 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_ALL, REVIEWED_C, REVIEWED_D } from '../helpers/reviews'
+import { publishable, type Publishable } from '../helpers/checklist'
+import { REVIEWED_ALL, REVIEWED_D } from '../helpers/reviews'
 
 /*
  * The admin dashboard's widgets (P2-13): each list holds what the viewer may see, in their
@@ -25,6 +26,7 @@ const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let outsider: User
@@ -46,8 +48,7 @@ const liveArticle = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
       summary: 'الأصل',
       _status: 'published',
       ...data,
@@ -58,6 +59,7 @@ const liveArticle = (data: Partial<Article> = {}) =>
 describe('Dashboard widgets', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     vi.spyOn(payload, 'sendEmail').mockResolvedValue(undefined)
     const node = (level: 'L1' | 'L2', name: string, parent?: number) =>
       payload.create({

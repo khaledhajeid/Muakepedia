@@ -18,7 +18,10 @@ const errors = ar.revisions.errors
  *
  * Publishing goes through the Articles collection with the caller's own access, so scope,
  * the own-reviewers rule and the request's approval all happen there (Articles'
- * `enforceArticle` and `approveRequests`). Custom endpoints are outside payload-totp's
+ * `enforceArticle` and `approveRequests`). Approving signs the quality checklist as the
+ * approving editor (the review screen says so before the editor confirms): signing it from
+ * the article page would save the draft, which this endpoint then refuses to publish. The
+ * attestations and the server's checks must already hold (Articles' `signChecklist`). Custom endpoints are outside payload-totp's
  * access wrapper, so the 2FA check is explicit.
  */
 export const approveEndpoint: Endpoint = {
@@ -70,7 +73,7 @@ export const approveEndpoint: Endpoint = {
       await req.payload.update({
         collection: 'articles',
         id: articleId,
-        data: { _status: 'published' },
+        data: { _status: 'published', checklist: { signed: true } },
         depth: 0,
         overrideAccess: false,
         req,

@@ -14,6 +14,7 @@ import type { Article, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { REVIEWED_ALL } from '../helpers/reviews'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 
 /*
  * Article levels and the editorial standards (P2-17): a level to publish, the next review
@@ -26,6 +27,7 @@ const tag = `standards-${Date.now()}`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let field: ClassificationNode
@@ -43,6 +45,9 @@ const draft = (data: Partial<Article> = {}) =>
     data: {
       titleAr: `مقالة ${tag} ${++seq}`,
       primaryNode: field.id,
+      summary: ready.summary,
+      authors: ready.authors,
+      references: ready.references,
       reviews: REVIEWED_ALL,
       ...data,
     } as Article,
@@ -54,7 +59,7 @@ const publish = (id: number, data: Partial<Article> = {}) =>
   payload.update({
     collection: 'articles',
     id,
-    data: { ...data, _status: 'published' },
+    data: { checklist: SIGNED_CHECKLIST, ...data, _status: 'published' },
     ...as(editor),
   })
 
@@ -74,6 +79,7 @@ const reference = (tier: '1' | '2' | '3') =>
 describe('Article levels and editorial standards', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     const domain = await payload.create({
       collection: 'classification-nodes',
       data: {
@@ -186,20 +192,42 @@ describe('Article levels and editorial standards', () => {
     const req = await createLocalReq({ user: verified(superAdmin) as never }, payload)
     const before = (await quality(req))!.references
 
-    // Level C: three references, at least one of the first tier.
-    const second = await Promise.all([reference('2'), reference('2'), reference('3')])
+    // Level C: three references, at least one of the first tier. The checklist publishes
+    // only articles that meet it; standards raised afterwards leave some short.
+    const [first, second, third] = await Promise.all([
+      reference('1'),
+      reference('2'),
+      reference('2'),
+    ])
+    await rejectsOn(
+      publish((await draft({ level: 'C', references: [second.id, third.id] })).id),
+      'checklist',
+    )
     const short = await publish((await draft({ level: 'C' })).id, {
-      references: second.map((r) => r.id),
+      references: [first.id, second.id, third.id],
     })
     const ok = await publish((await draft({ level: 'C' })).id, {
-      references: [...second.slice(0, 2), await reference('1')].map((r) => r.id),
+      references: [first.id, (await reference('1')).id, third.id],
     })
     expect(short.references).toHaveLength(3)
     expect(ok.references).toHaveLength(3)
 
-    const after = (await quality(req))!.references
-    expect(after.of - before.of).toBe(2)
-    expect(after.met - before.met).toBe(1)
-    expect(after.tiers - before.tiers).toBe(1)
+    try {
+      await payload.updateGlobal({
+        slug: STANDARDS_SLUG,
+        data: { c: { tierRule: 'majority' } },
+        overrideAccess: true,
+      })
+      const after = (await quality(req))!.references
+      expect(after.of - before.of).toBe(2)
+      expect(after.met - before.met).toBe(1)
+      expect(after.tiers - before.tiers).toBe(1)
+    } finally {
+      await payload.updateGlobal({
+        slug: STANDARDS_SLUG,
+        data: { c: { tierRule: DEFAULT_STANDARDS.levels.C.tierRule } },
+        overrideAccess: true,
+      })
+    }
   })
 })

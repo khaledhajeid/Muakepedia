@@ -14,6 +14,7 @@ import config from '@/payload.config'
 import type { Article, ClassificationNode, Media, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 import { REVIEWED_C } from '../helpers/reviews'
 
 /*
@@ -38,6 +39,7 @@ const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 const started = new Date().toISOString()
 
 // ---------------------------------------------------------------------------------------
@@ -67,10 +69,11 @@ const STAFF_COLLECTIONS = [
   'infobox-templates',
   'revision-requests',
   'node-proposals',
+  'article-checklists',
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
-const APPEND_ONLY = ['node-changes', 'audit-log']
+const APPEND_ONLY = ['node-changes', 'audit-log', 'article-checklists']
 
 /**
  * Payload's and plugins' own collections. Not ours to grant, but checked: visitors get
@@ -205,8 +208,7 @@ const articleData = (status: 'draft' | 'published') =>
   ({
     titleAr: `مقالة ${tag} ${++titleSeq}`,
     primaryNode: fieldA.id,
-    level: 'C',
-    reviews: REVIEWED_C,
+    ...ready,
     _status: status,
   }) as Article
 
@@ -232,6 +234,7 @@ const image = async () => {
 describe('Permission matrix (PLAN §8)', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     domainA = await node({ level: 'L1' })
     domainB = await node({ level: 'L1' })
     fieldA = await node({ level: 'L2', parent: domainA.id })
@@ -375,7 +378,7 @@ describe('Permission matrix (PLAN §8)', () => {
         await payload.update({
           collection: 'articles',
           id: live.id,
-          data: { summary: `تعديل ${actor}` },
+          data: { summary: `تعديل ${actor}`, checklist: SIGNED_CHECKLIST },
           ...as(actor),
         })
         return (await stored(live.id)).summary === `تعديل ${actor}`
@@ -409,7 +412,12 @@ describe('Permission matrix (PLAN §8)', () => {
       await payload.update({
         collection: 'articles',
         id: draft.id,
-        data: { ...latest, reviews: REVIEWED_C, _status: 'published' } as Article,
+        data: {
+          ...latest,
+          reviews: REVIEWED_C,
+          checklist: SIGNED_CHECKLIST,
+          _status: 'published',
+        } as Article,
         ...as(actor),
       })
       return (await stored(draft.id))._status === 'published'
@@ -450,7 +458,7 @@ describe('Permission matrix (PLAN §8)', () => {
       await payload.update({
         collection: 'articles',
         id: live.id,
-        data: { featured: true, featuredOrder: 1 },
+        data: { featured: true, featuredOrder: 1, checklist: SIGNED_CHECKLIST },
         draft: actor === 'reviewer',
         ...as(actor),
       })

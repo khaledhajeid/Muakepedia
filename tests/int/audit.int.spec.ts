@@ -12,7 +12,7 @@ import config from '@/payload.config'
 import type { Article, AuditLog, ClassificationNode, User } from '@/payload-types'
 
 import { cleanupTree, codeMaker } from '../helpers/tree'
-import { REVIEWED_C } from '../helpers/reviews'
+import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 
 /*
  * The audit log (P1-16): every change and sign-in in the admin leaves one entry, written
@@ -25,6 +25,7 @@ const email = (name: string) => `${tag}-${name}@example.test`
 const { next: nextCode, issued } = codeMaker()
 
 let payload: Payload
+let ready: Publishable
 let superAdmin: User
 let editor: User
 let node: ClassificationNode
@@ -50,6 +51,7 @@ const actions = async (entity: string, id: number | string) =>
 describe('Audit log', () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
+    ready = await publishable(payload)
     const seed = (n: string, data: Partial<User>) =>
       payload.create({
         collection: 'users',
@@ -138,8 +140,7 @@ describe('Audit log', () => {
     const base = {
       titleAr: `مقالة ${tag}`,
       primaryNode: node.id,
-      level: 'C',
-      reviews: REVIEWED_C,
+      ...ready,
     } as Article
     const draft = await payload.create({
       collection: 'articles',
@@ -186,7 +187,7 @@ describe('Audit log', () => {
     await payload.update({
       collection: 'articles',
       id: draft.id,
-      data: { _status: 'published' },
+      data: { _status: 'published', checklist: SIGNED_CHECKLIST },
       draft: true,
       autosave: true,
       ...as(superAdmin),
@@ -210,8 +211,7 @@ describe('Audit log', () => {
       data: {
         titleAr: `مقالة ${tag} حية`,
         primaryNode: node.id,
-        level: 'C',
-        reviews: REVIEWED_C,
+        ...ready,
         _status: 'published',
       } as Article,
       ...as(superAdmin),
