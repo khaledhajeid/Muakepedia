@@ -15,6 +15,7 @@ const EXTENSIONS: Record<string, readonly string[]> = {
   'image/avif': ['avif'],
   'image/gif': ['gif'],
   'application/pdf': ['pdf'],
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['docx'],
 }
 
 export type ClientUploadRequest = {

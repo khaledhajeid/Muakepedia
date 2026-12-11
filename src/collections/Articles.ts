@@ -150,6 +150,19 @@ const staffOnly: FieldAccess = ({ req }) => verifiedOrServer({ req })
 const editorsOnly: FieldAccess = async ({ req }) =>
   mayPublish(req.user) && (await verifiedOrServer({ req }))
 
+/**
+ * The review records name the reviewers: editors and the Super Admin, past 2FA, but never
+ * the article's own authors (Doc 2 §6.3.2). Without a document (a `where` query) the
+ * records stay hidden from everyone but the Super Admin.
+ */
+const reviewRecords: FieldAccess = async ({ req, doc, data }) => {
+  const user = activeUser(req.user)
+  if (!user || !mayPublish(user) || !(await verifiedOrServer({ req }))) return false
+  const article = (doc ?? data) as { authors?: Article['authors'] } | undefined
+  if (!article) return isSuperAdmin(user)
+  return !(await authorUsers(req, article.authors)).has(user.id)
+}
+
 /** The Super Admin, past 2FA: exceptions to the review minimum (Doc 2 §15.5). */
 const superAdminField: FieldAccess = async ({ req }) =>
   isSuperAdmin(req.user) && (await verifiedOrServer({ req }))
@@ -407,9 +420,11 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // changed in substance is credited to whoever changed it. Field access has already put
   // back the stored rows for anyone but an editor.
   if (Array.isArray(data.reviews)) {
+    const reportChecks: Promise<void>[] = []
     const sameRecord = (a: (typeof data.reviews)[number], b: (typeof data.reviews)[number]) =>
       a.kind === b.kind &&
       relationId(a.reviewer ?? null) === relationId(b.reviewer ?? null) &&
+      relationId(a.report ?? null) === relationId(b.report ?? null) &&
       (a.reviewerName?.trim() || null) === (b.reviewerName?.trim() || null) &&
       (a.completedAt ? Date.parse(a.completedAt) : null) ===
         (b.completedAt ? Date.parse(b.completedAt) : null)
@@ -419,6 +434,26 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
         fail(req, `reviews.${i}.reviewer`, errors.reviewerMissing)
       }
       const stored = row.id ? prev?.reviews?.find((r) => r.id === row.id) : undefined
+      const reportId = relationId(row.report ?? null)
+      if (reportId != null && reportId !== relationId(stored?.report ?? null)) {
+        reportChecks.push(
+          req.payload
+            .findByID({
+              collection: 'review-reports',
+              id: reportId,
+              depth: 0,
+              overrideAccess: true,
+              req,
+              select: { article: true },
+            })
+            .catch(() => null)
+            .then((report) => {
+              if (!prev || !report || relationId(report.article) !== prev.id) {
+                fail(req, `reviews.${i}.report`, errors.reportOtherArticle)
+              }
+            }),
+        )
+      }
       return {
         ...row,
         reviewerName,
@@ -428,6 +463,7 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
             : (user?.id ?? null),
       }
     })
+    await Promise.all(reportChecks)
   }
   // Only reviews independent of the authors count, and are declared (Doc 2 §6).
   const reviews = independentReviews(out.reviews ?? prev?.reviews ?? [], authors)
@@ -1234,7 +1270,7 @@ export const Articles: CollectionConfig = {
               label: t.reviews,
               labels: { singular: t.review, plural: t.reviews },
               type: 'array',
-              access: { read: editorsOnly, create: publishers, update: publishers },
+              access: { read: reviewRecords, create: reviewRecords, update: reviewRecords },
               admin: { description: t.reviewsHint },
               fields: [
                 {
@@ -1278,6 +1314,14 @@ export const Articles: CollectionConfig = {
                   ],
                 },
                 { name: 'note', label: t.reviewNote, type: 'textarea' },
+                // The confidential report behind the record (P2-23), on this article.
+                {
+                  name: 'report',
+                  label: t.reviewReport,
+                  type: 'relationship',
+                  relationTo: 'review-reports',
+                  admin: { description: t.reviewReportHint, allowCreate: false },
+                },
                 {
                   name: 'credited',
                   label: t.reviewCredited,

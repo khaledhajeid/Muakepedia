@@ -72,6 +72,7 @@ export interface Config {
     'revision-requests': RevisionRequest;
     'article-withdrawals': ArticleWithdrawal;
     'article-checklists': ArticleChecklist;
+    'review-reports': ReviewReport;
     authors: Author;
     media: Media;
     references: Reference;
@@ -108,6 +109,7 @@ export interface Config {
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
     'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
+    'review-reports': ReviewReportsSelect<false> | ReviewReportsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
@@ -138,6 +140,7 @@ export interface Config {
     about: About;
     'editorial-policy': EditorialPolicy;
     'editorial-standards': EditorialStandard;
+    'payload-jobs-stats': PayloadJobsStat;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
@@ -145,6 +148,7 @@ export interface Config {
     about: AboutSelect<false> | AboutSelect<true>;
     'editorial-policy': EditorialPolicySelect<false> | EditorialPolicySelect<true>;
     'editorial-standards': EditorialStandardsSelect<false> | EditorialStandardsSelect<true>;
+    'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
   locale: null;
   widgets: {
@@ -159,6 +163,7 @@ export interface Config {
   user: User;
   jobs: {
     tasks: {
+      purgeReviewReports: TaskPurgeReviewReports;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -642,6 +647,10 @@ export interface Article {
         reviewerName?: string | null;
         note?: string | null;
         /**
+         * التقرير السري الذي يستند إليه هذا السجل، إن وُجد.
+         */
+        report?: (number | null) | ReviewReport;
+        /**
          * لا يُذكر المراجِع في الصفحة إلا بإذنه.
          */
         credited?: boolean | null;
@@ -1057,6 +1066,86 @@ export interface Reference {
   createdAt: string;
 }
 /**
+ * تقارير المحكّمين بحسب نموذج الملحق (ب) مع إفصاح تضارب المصالح (الملحق ج). سرية: يقرؤها المحررون في نطاقهم والمشرف العام ومقدّم التقرير، ولا يراها مؤلفو المادة أبدًا. تُحفظ المدة التي تحددها المعايير التحريرية.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-reports".
+ */
+export interface ReviewReport {
+  id: number;
+  title?: string | null;
+  /**
+   * مقالة في نطاقك، ولست من مؤلفيها.
+   */
+  article: number | Article;
+  /**
+   * يُدخل المحرر تقرير المحكّم الخارجي باسمه.
+   */
+  source: 'self' | 'external';
+  reviewerName?: string | null;
+  /**
+   * تخصصه ومؤسسته. لا تظهر للمؤلف.
+   */
+  capacity?: string | null;
+  /**
+   * أفصح عن أي علاقة قد تؤثر تأثيرًا معقولًا في حكمك العلمي، قبل التحكيم (السياسة التحريرية، 6.3 و8.4).
+   */
+  coi: {
+    financial: 'no' | 'yes';
+    financialDetails?: string | null;
+    relations: 'no' | 'yes';
+    relationsDetails?: string | null;
+    other: 'no' | 'yes';
+    otherDetails?: string | null;
+    attested?: boolean | null;
+  };
+  ratings: {
+    accuracy: {
+      rating: 'excellent' | 'good' | 'needsRevision' | 'unacceptable';
+      reason: string;
+    };
+    sourcing: {
+      rating: 'excellent' | 'good' | 'needsRevision' | 'unacceptable';
+      reason: string;
+    };
+    coverage: {
+      rating: 'excellent' | 'good' | 'needsRevision' | 'unacceptable';
+      reason: string;
+    };
+    terminology: {
+      rating: 'excellent' | 'good' | 'needsRevision' | 'unacceptable';
+      reason: string;
+    };
+  };
+  /**
+   * اكتب ملاحظاتك هنا أو أرفق التقرير ملفًا (PDF أو Word).
+   */
+  notes?: string | null;
+  recommendation: 'accept' | 'minor' | 'reReview' | 'reject';
+  recommendationReason: string;
+  reviewer?: (number | null) | User;
+  /**
+   * فارغ إن لم تكن المقالة قد نُشرت بعد.
+   */
+  version?: string | null;
+  conflict?: boolean | null;
+  submittedBy?: (number | null) | User;
+  submittedAt?: string | null;
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
  * تعديلات المراجعين المقدَّمة للاعتماد. يرى كل محرر الطلبات المحالة إليه، ويعتمد الطلب بنشر المقالة بعد الاطلاع عليها.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1354,7 +1443,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'schedulePublish';
+        taskSlug: 'inline' | 'purgeReviewReports' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -1387,10 +1476,19 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'purgeReviewReports' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
+  meta?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1420,6 +1518,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'article-checklists';
         value: number | ArticleChecklist;
+      } | null)
+    | ({
+        relationTo: 'review-reports';
+        value: number | ReviewReport;
       } | null)
     | ({
         relationTo: 'authors';
@@ -1586,6 +1688,7 @@ export interface ArticlesSelect<T extends boolean = true> {
         reviewer?: T;
         reviewerName?: T;
         note?: T;
+        report?: T;
         credited?: T;
         recordedBy?: T;
         id?: T;
@@ -1738,6 +1841,77 @@ export interface ArticleChecklistsSelect<T extends boolean = true> {
   signedAt?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-reports_select".
+ */
+export interface ReviewReportsSelect<T extends boolean = true> {
+  title?: T;
+  article?: T;
+  source?: T;
+  reviewerName?: T;
+  capacity?: T;
+  coi?:
+    | T
+    | {
+        financial?: T;
+        financialDetails?: T;
+        relations?: T;
+        relationsDetails?: T;
+        other?: T;
+        otherDetails?: T;
+        attested?: T;
+      };
+  ratings?:
+    | T
+    | {
+        accuracy?:
+          | T
+          | {
+              rating?: T;
+              reason?: T;
+            };
+        sourcing?:
+          | T
+          | {
+              rating?: T;
+              reason?: T;
+            };
+        coverage?:
+          | T
+          | {
+              rating?: T;
+              reason?: T;
+            };
+        terminology?:
+          | T
+          | {
+              rating?: T;
+              reason?: T;
+            };
+      };
+  notes?: T;
+  recommendation?: T;
+  recommendationReason?: T;
+  reviewer?: T;
+  version?: T;
+  conflict?: T;
+  submittedBy?: T;
+  submittedAt?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2212,6 +2386,7 @@ export interface PayloadJobsSelect<T extends boolean = true> {
   queue?: T;
   waitUntil?: T;
   processing?: T;
+  meta?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2473,6 +2648,28 @@ export interface EditorialStandard {
   };
   targetItems: number;
   targetDate: string;
+  /**
+   * تحددها القيادة (السياسة التحريرية، 6.3). تُحذف كل ليلة التقارير التي مضت على تقديمها هذه المدة، مع ملفاتها. اتركها فارغة للاحتفاظ بها دون حد.
+   */
+  reportRetentionYears?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats".
+ */
+export interface PayloadJobsStat {
+  id: number;
+  stats?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2613,6 +2810,17 @@ export interface EditorialStandardsSelect<T extends boolean = true> {
       };
   targetItems?: T;
   targetDate?: T;
+  reportRetentionYears?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-jobs-stats_select".
+ */
+export interface PayloadJobsStatsSelect<T extends boolean = true> {
+  stats?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
@@ -2686,6 +2894,14 @@ export interface CollectionsWidget {
     [k: string]: unknown;
   };
   width: 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskPurgeReviewReports".
+ */
+export interface TaskPurgeReviewReports {
+  input?: unknown;
+  output?: unknown;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

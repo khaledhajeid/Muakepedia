@@ -16,6 +16,8 @@ import { References } from './collections/References'
 import { RevisionRequests } from './collections/RevisionRequests'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
+import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
+import { purgeReportsTask } from './editorial/purgeReports'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { InfoboxTemplates } from './collections/InfoboxTemplates'
@@ -36,6 +38,7 @@ import { auditLog } from './audit/plugin'
 import { dashboard } from './dashboard/config'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
+import { lockJobStats } from './lib/lockJobStats'
 import {
   isPendingPrefix,
   mediaPlacement,
@@ -70,6 +73,7 @@ const mediaURL = ({ filename, prefix }: { filename: string; prefix?: string }) =
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
+// `lockJobStats`: Payload's own scheduling global, Super Admin only (src/lib/lockJobStats.ts).
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -104,6 +108,7 @@ export default buildConfig({
     RevisionRequests,
     Withdrawals,
     ArticleChecklists,
+    ReviewReports,
     Authors,
     Media,
     References,
@@ -123,7 +128,8 @@ export default buildConfig({
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
   jobs: {
     access: { run: runJobs },
-    tasks: [],
+    // Nightly purge of review reports past their retention period (P2-23).
+    tasks: [purgeReportsTask],
   },
   // Invites and password resets go out through Resend when it is configured. Without a key
   // (local development, tests) Payload only logs each email's recipient and subject.
@@ -165,6 +171,14 @@ export default buildConfig({
           generateFileURL: mediaURL,
           signedDownloads: { expiresIn: 300 },
         },
+        // Confidential review reports: always through Payload's file route, which checks
+        // read access, to a short-lived signed link; never on the public domain.
+        'review-reports': {
+          prefix: 'review-reports',
+          generateFileURL: ({ filename }) =>
+            `/api/review-reports/file/${encodeURIComponent(filename)}`,
+          signedDownloads: { expiresIn: 300 },
+        },
         documents: PUBLIC_R2
           ? { prefix: 'documents', disablePayloadAccessControl: true, generateFileURL: r2URL }
           : {
@@ -187,7 +201,11 @@ export default buildConfig({
     // Sign direct uploads only for the types each collection accepts (no HTML/JS on the files domain).
     guardClientUploads({
       path: '/storage-s3-generate-signed-url',
-      allowed: { media: MEDIA_MIME_TYPES, documents: DOCUMENT_MIME_TYPES },
+      allowed: {
+        media: MEDIA_MIME_TYPES,
+        documents: DOCUMENT_MIME_TYPES,
+        'review-reports': REPORT_MIME_TYPES,
+      },
       folders: { media: PENDING_PREFIX },
       required: Boolean(process.env.R2_BUCKET),
     }),
@@ -204,4 +222,4 @@ export default buildConfig({
       forceWhiteBackgroundOnQrCode: true,
     }),
   ],
-})
+}).then(lockJobStats)

@@ -1125,6 +1125,89 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('a review report takes the appendix B form and the conflict-of-interest declaration', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-reports-${Date.now()}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const ready = await publishable(payload)
+    const article = await payload.create({
+      collection: 'articles',
+      data: { titleAr: `مقالة التحكيم ${tag}`, primaryNode: node.id, ...ready } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    const choose = async (field: string, option: string) => {
+      await page.locator(`#field-${field}`).click()
+      await page.getByRole('option', { name: option, exact: true }).click()
+    }
+    try {
+      await page.goto('/admin/collections/review-reports/create')
+      await page.locator('#field-article').click()
+      await page.keyboard.type(tag)
+      await page.getByRole('option', { name: new RegExp(tag) }).click()
+      await page.getByText('محكّم خارجي', { exact: true }).click()
+      await page.locator('#field-reviewerName').fill('د. محكّمة خارجية')
+      for (const q of ['financial', 'relations', 'other']) {
+        await page.locator(`#field-coi__${q}`).getByText('لا', { exact: true }).click()
+      }
+      await expect(page.locator('#field-coi__relationsDetails')).toHaveCount(0)
+      await page.locator('#field-coi__relations').getByText('نعم', { exact: true }).click()
+      await page.locator('#field-coi__relationsDetails').fill('زمالة سابقة مع أحد المؤلفين.')
+      await page.locator('#field-coi__attested').check()
+      for (const c of ['accuracy', 'sourcing', 'coverage', 'terminology']) {
+        await choose(`ratings__${c}__rating`, 'جيد')
+        await page.locator(`#field-ratings__${c}__reason`).fill('سليم في مجمله.')
+      }
+      await page.locator('#field-notes').fill('ملاحظات تفصيلية.')
+      await choose('recommendation', 'قبول بتعديلات')
+      await page.locator('#field-recommendationReason').fill('تحتاج إلى توضيح المصطلحات.')
+      await page.screenshot({ path: testInfo.outputPath('review-report.png'), fullPage: true })
+      await page.getByRole('button', { name: /^حفظ/ }).click()
+
+      await expect
+        .poll(
+          async () =>
+            (
+              await payload.find({
+                collection: 'review-reports',
+                where: { article: { equals: article.id } },
+                overrideAccess: true,
+              })
+            ).docs[0]?.reviewerName,
+          { timeout: 15_000 },
+        )
+        .toBe('د. محكّمة خارجية')
+      const [saved] = (
+        await payload.find({
+          collection: 'review-reports',
+          where: { article: { equals: article.id } },
+          overrideAccess: true,
+        })
+      ).docs
+      expect(saved!.conflict).toBe(true)
+      expect(saved!.title).not.toContain('محكّمة')
+    } finally {
+      await payload.delete({
+        collection: 'review-reports',
+        where: { article: { equals: article.id } },
+        overrideAccess: true,
+      })
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('each published version stays readable at its own address, with later corrections', async ({
     browser,
   }, testInfo) => {
