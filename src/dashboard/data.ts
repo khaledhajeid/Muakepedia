@@ -323,9 +323,12 @@ async function tiersOf(req: PayloadRequest, rows: LiveRow[]) {
   return new Map(docs.map((d) => [d.id, (d.tier ?? null) as SourceTier | null]))
 }
 
-/** The live article versions whose quality checklist was signed (P2-21). */
+/**
+ * The live article versions whose quality checklist was signed (P2-21). The records are
+ * staff-only past 2FA: anyone else counts none rather than breaking the dashboard.
+ */
 async function signedOf(req: PayloadRequest, rows: LiveRow[]) {
-  if (!rows.length) return new Set<string>()
+  if (!rows.length || !(await verifiedStaff({ req }))) return new Set<string>()
   const { docs } = await req.payload.find({
     collection: 'article-checklists',
     where: { article: { in: rows.map((r) => r.id) } },

@@ -6,6 +6,7 @@ import { linkedArticleIds } from '@/lib/body/outline'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import type { Article } from '@/payload-types'
 
+import { authorUsers, independentReviews } from './authorship'
 import { autoChecks, type AutoResult, type MediaFacts, type MetadataField } from './checklist'
 import { loadStandards } from './load'
 import { meetsReviewGate } from './review'
@@ -53,7 +54,7 @@ export async function checkArticle(
     .map(Number)
     .filter((id) => id !== doc.id)
 
-  const [standards, refs, media, live] = await Promise.all([
+  const [standards, refs, media, live, authors] = await Promise.all([
     level ? loadStandards(payload, req) : null,
     referenceIds.length
       ? payload.find({
@@ -85,6 +86,7 @@ export async function checkArticle(
           req,
         })
       : null,
+    authorUsers(req, doc.authors),
   ])
 
   const tierOf = new Map((refs?.docs ?? []).map((r) => [r.id, r.tier ?? null]))
@@ -101,8 +103,10 @@ export async function checkArticle(
     standard: level && standards ? standards.levels[level] : null,
     // A reference that no longer exists counts, below tier 1.
     tiers: referenceIds.map((id) => tierOf.get(id) ?? null),
-    reviewMet: level != null && meetsReviewGate(level, doc.reviews ?? []),
+    reviewMet:
+      level != null && meetsReviewGate(level, independentReviews(doc.reviews ?? [], authors)),
     excepted: Boolean(doc.reviewException?.granted),
+    disclosures: doc.disclosures ?? null,
     media: mediaIds.map((id) => mediaOf.get(id) ?? null),
     unpublishedLinks: linked.length - (live?.totalDocs ?? 0),
     missingMetadata,

@@ -25,6 +25,10 @@ import type { Author } from '@/payload-types'
  * Editors and the Super Admin manage authors (editors credit them on the articles they
  * publish); reviewers only read. Deleting is the Super Admin's, and only for authors no
  * article credits.
+ *
+ * An author who is also on the team is linked to their account (`user`, P2-22): that account
+ * may not approve the articles they wrote (src/editorial/authorship.ts). Only the Super Admin
+ * sets or removes the link, so an editor can't unlink themselves to publish their own work.
  */
 
 const slug = 'authors' as const
@@ -35,6 +39,7 @@ const manage: Access = ({ req }) => hasRole(activeUser(req.user), 'superAdmin', 
 const superAdminOnly: Access = ({ req }) => isSuperAdmin(activeUser(req.user))
 const staffOnly: FieldAccess = ({ req }) => verifiedStaff({ req })
 const never: FieldAccess = () => false
+const superAdminField: FieldAccess = ({ req }) => isSuperAdmin(activeUser(req.user))
 
 const fail = (req: PayloadRequest, path: string, message: string): never => {
   throw new ValidationError({ collection: slug, errors: [{ path, message }], req })
@@ -154,6 +159,16 @@ export const Authors: CollectionConfig = {
       type: 'text',
       unique: true,
       admin: { position: 'sidebar', description: t.orcidHint },
+    },
+    {
+      name: 'user',
+      label: t.user,
+      type: 'relationship',
+      relationTo: 'users',
+      unique: true,
+      index: true,
+      access: { read: staffOnly, create: superAdminField, update: superAdminField },
+      admin: { position: 'sidebar', description: t.userHint },
     },
     {
       name: 'email',

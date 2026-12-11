@@ -8,7 +8,7 @@ import { REVIEWED_C } from './reviews'
 /*
  * What a level C article needs to pass the quality checklist (P2-21), for tests that publish
  * articles: the recorded reviews, tier 1 references, an author, a summary, every
- * attestation and the editor's signature. Ten tier 1 references meet any level's minimum. The references and the author are shared by all
+ * attestation, the disclosures (P2-22) and the editor's signature. Ten tier 1 references meet any level's minimum. The references and the author are shared by all
  * tests, found or created once, and never removed (a published test article may still cite
  * them when another test's clean-up runs).
  */
@@ -26,6 +26,7 @@ export type Publishable = {
   authors: number[]
   references: number[]
   checklist: NonNullable<Article['checklist']>
+  disclosures: NonNullable<Article['disclosures']>
 }
 
 const MARK = 'مرجع ثابت لاختبارات قائمة الجودة'
@@ -83,5 +84,6 @@ export async function publishable(payload: Payload): Promise<Publishable> {
     authors: [await findOrCreateAuthor(payload)],
     references,
     checklist: SIGNED_CHECKLIST,
+    disclosures: { coi: 'none', aiUse: 'none' },
   }
 }

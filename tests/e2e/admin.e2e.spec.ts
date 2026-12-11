@@ -1056,6 +1056,75 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('the credits tab takes the disclosures, showing each statement only when it is needed', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-credits-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const ready = await publishable(payload)
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة الإفصاح ${tag}`,
+        primaryNode: node.id,
+        ...ready,
+        disclosures: {},
+      } as never,
+      draft: true,
+      overrideAccess: true,
+    })
+    try {
+      await page.goto(`/admin/collections/articles/${article.id}`)
+      await page.getByText('قائمة الجودة', { exact: true }).click()
+      const disclosures = page.locator('.mk-checklist__items > li').nth(10)
+      await expect(disclosures).toContainText('جواب سؤال تضارب المصالح')
+
+      await page.getByText('الإسهام والإفصاح', { exact: true }).click()
+      await expect(page.locator('#field-disclosures__coiStatement')).toHaveCount(0)
+      await page.getByText('يوجد تضارب مصالح مُفصَح عنه').click()
+      await page.locator('#field-disclosures__coiStatement').fill('تلقى المؤلف منحة بحثية.')
+      await page.getByText('استعمال جوهري في المحتوى (يُعلن في الصفحة)').click()
+      await page.locator('#field-disclosures__aiTools').fill('نموذج لغوي')
+      await page.locator('#field-disclosures__aiPurpose').fill('صياغة أولى')
+      await page
+        .locator('#field-disclosures__aiStatement')
+        .fill('استُعمل نموذج لغوي في صياغة أولى راجعها المؤلفون.')
+      await page.screenshot({ path: testInfo.outputPath('credits-tab.png'), fullPage: true })
+
+      // Autosaved as a draft; the checklist then finds item 11 met.
+      await expect
+        .poll(
+          async () =>
+            (
+              await payload.findByID({
+                collection: 'articles',
+                id: article.id,
+                draft: true,
+                overrideAccess: true,
+              })
+            ).disclosures?.aiStatement,
+          { timeout: 15_000 },
+        )
+        .toBe('استُعمل نموذج لغوي في صياغة أولى راجعها المؤلفون.')
+      await page.getByText('قائمة الجودة', { exact: true }).click()
+      await expect(disclosures).toHaveAttribute('data-state', 'met', { timeout: 15_000 })
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('each published version stays readable at its own address, with later corrections', async ({
     browser,
   }, testInfo) => {

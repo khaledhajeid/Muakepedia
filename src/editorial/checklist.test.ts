@@ -21,6 +21,7 @@ const facts = (over: Partial<ChecklistFacts> = {}): ChecklistFacts => ({
   tiers: ['1', '2', '3'],
   reviewMet: true,
   excepted: false,
+  disclosures: { coi: 'none', aiUse: 'none' },
   media: [image],
   unpublishedLinks: 0,
   missingMetadata: [],
@@ -43,6 +44,26 @@ describe('the quality checklist (Doc 2 Appendix A)', () => {
     expect(methodOf('minReferences')).toBe('auto')
     expect(methodOf('originality')).toBe('attested')
     expect(methodOf('signature')).toBe('signed')
+    expect(methodOf('disclosures')).toBe('auto')
+  })
+
+  it('needs both disclosure questions answered, with what each answer requires', () => {
+    const gaps = (disclosures: ChecklistFacts['disclosures']) =>
+      autoChecks(facts({ disclosures })).find((r) => r.item === 'disclosures')
+    expect(gaps(null)).toMatchObject({ ok: false, missing: ['coi', 'aiUse'] })
+    expect(gaps({ coi: 'declared', aiUse: 'substantial' })).toMatchObject({
+      ok: false,
+      missing: ['coiStatement', 'aiDetails', 'aiStatement'],
+    })
+    expect(
+      gaps({ coi: 'declared', coiStatement: 'منحة', aiUse: 'assisted', aiTools: 'x' }),
+    ).toMatchObject({
+      ok: false,
+      missing: ['aiDetails'],
+    })
+    expect(
+      gaps({ coi: 'none', aiUse: 'assisted', aiTools: 'مترجم آلي', aiPurpose: 'مسودة أولى' }),
+    ).toMatchObject({ ok: true, missing: [] })
   })
 
   it('passes a complete article', () => {

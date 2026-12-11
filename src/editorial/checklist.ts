@@ -1,3 +1,4 @@
+import { type DisclosureGap, type Disclosures, disclosureGaps } from './credits'
 import { checkReferences, type LevelStandard } from './standards'
 
 /*
@@ -7,10 +8,10 @@ import { checkReferences, type LevelStandard } from './standards'
  * (`article-checklists`).
  *
  * Items are checked by the server where the data exists (level, code, references, review,
- * images, internal links, metadata) and attested by the editor where only a person can
- * judge (a definition, a reference read first hand, originality). Some attested items
- * become automatic as their data arrives: dossiers (P2-27), terms (P2-26), disclosures
- * (P2-22) and article relations (P2-24).
+ * disclosures, images, internal links, metadata) and attested by the editor where only a
+ * person can judge (a definition, a reference read first hand, originality). Some attested
+ * items become automatic as their data arrives: dossiers (P2-27), terms (P2-26) and article
+ * relations (P2-24).
  */
 
 /** Table 13's items, in its order. */
@@ -40,6 +41,7 @@ export const AUTO_ITEMS = [
   'code',
   'minReferences',
   'review',
+  'disclosures',
   'media',
   'links',
   'metadata',
@@ -58,7 +60,6 @@ export const ATTESTED_ITEMS = [
   'originality',
   'terms',
   'novelty',
-  'disclosures',
   'links',
   'language',
 ] as const satisfies readonly ChecklistItem[]
@@ -79,6 +80,7 @@ export type AutoResult =
       tiersOk: boolean
     }
   | { item: 'review'; ok: boolean; excepted: boolean }
+  | { item: 'disclosures'; ok: boolean; missing: DisclosureGap[] }
   | { item: 'media'; ok: boolean; incomplete: number }
   | { item: 'links'; ok: boolean; unpublished: number }
   | { item: 'metadata'; ok: boolean; missing: MetadataField[] }
@@ -102,8 +104,10 @@ export type ChecklistFacts = {
   standard: Pick<LevelStandard, 'minReferences' | 'tierRule'> | null
   /** Source tier of each listed reference. */
   tiers: (string | null)[]
+  /** Counting only reviews independent of the authors (src/editorial/authorship.ts). */
   reviewMet: boolean
   excepted: boolean
+  disclosures: Disclosures | null
   /** The lead image and every image the body shows; missing ones as null. */
   media: (MediaFacts | null)[]
   /** Articles the body links to that readers can't see now. */
@@ -121,6 +125,7 @@ export function autoChecks(facts: ChecklistFacts): AutoResult[] {
     ? checkReferences(facts.standard, facts.tiers as Parameters<typeof checkReferences>[1])
     : { count: false, tiers: false }
   const incomplete = facts.media.filter((m) => !mediaComplete(m)).length
+  const gaps = disclosureGaps(facts.disclosures)
   return [
     { item: 'level', ok: facts.level },
     { item: 'code', ok: facts.code },
@@ -137,6 +142,7 @@ export function autoChecks(facts: ChecklistFacts): AutoResult[] {
       ok: facts.reviewMet || facts.excepted,
       excepted: !facts.reviewMet && facts.excepted,
     },
+    { item: 'disclosures', ok: gaps.length === 0, missing: gaps },
     { item: 'media', ok: incomplete === 0, incomplete },
     { item: 'links', ok: facts.unpublishedLinks === 0, unpublished: facts.unpublishedLinks },
     { item: 'metadata', ok: facts.missingMetadata.length === 0, missing: facts.missingMetadata },
