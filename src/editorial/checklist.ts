@@ -1,4 +1,5 @@
 import { type DisclosureGap, type Disclosures, disclosureGaps } from './credits'
+import { hasHierarchy, meetsRelations, type RelationCounts } from './relations'
 import { checkReferences, type LevelStandard } from './standards'
 
 /*
@@ -10,8 +11,8 @@ import { checkReferences, type LevelStandard } from './standards'
  * Items are checked by the server where the data exists (level, code, references, review,
  * disclosures, images, internal links, metadata) and attested by the editor where only a
  * person can judge (a definition, a reference read first hand, originality). Some attested
- * items become automatic as their data arrives: dossiers (P2-27), terms (P2-26) and article
- * relations (P2-24).
+ * items become automatic as their data arrives: article relations (P2-24) are; dossiers
+ * (P2-27) and terms (P2-26) will be.
  */
 
 /** Table 13's items, in its order. */
@@ -50,8 +51,8 @@ export type AutoItem = (typeof AUTO_ITEMS)[number]
 
 /**
  * Items the editor attests, each a checkbox in the article's `checklist` group. `links` is
- * both: the server checks internal links, the editor external ones and the articles above
- * and below.
+ * both: the server checks internal links and the articles above and below (P2-24), the
+ * editor external links.
  */
 export const ATTESTED_ITEMS = [
   'definition',
@@ -82,7 +83,16 @@ export type AutoResult =
   | { item: 'review'; ok: boolean; excepted: boolean }
   | { item: 'disclosures'; ok: boolean; missing: DisclosureGap[] }
   | { item: 'media'; ok: boolean; incomplete: number }
-  | { item: 'links'; ok: boolean; unpublished: number }
+  | {
+      item: 'links'
+      ok: boolean
+      unpublished: number
+      /** An upper or lower article is set. */
+      hierarchy: boolean
+      /** Links to other articles, and the standards' minimum (null: none). */
+      relations: number
+      minRelations: number | null
+    }
   | { item: 'metadata'; ok: boolean; missing: MetadataField[] }
 
 export const METADATA_FIELDS = ['titleAr', 'summary', 'primaryNode', 'authors'] as const
@@ -112,6 +122,9 @@ export type ChecklistFacts = {
   media: (MediaFacts | null)[]
   /** Articles the body links to that readers can't see now. */
   unpublishedLinks: number
+  /** Links to other articles not archived or withdrawn, as this article sees them. */
+  relations: RelationCounts
+  minRelations: number | null
   missingMetadata: MetadataField[]
 }
 
@@ -144,7 +157,14 @@ export function autoChecks(facts: ChecklistFacts): AutoResult[] {
     },
     { item: 'disclosures', ok: gaps.length === 0, missing: gaps },
     { item: 'media', ok: incomplete === 0, incomplete },
-    { item: 'links', ok: facts.unpublishedLinks === 0, unpublished: facts.unpublishedLinks },
+    {
+      item: 'links',
+      ok: facts.unpublishedLinks === 0 && meetsRelations(facts.relations, facts.minRelations),
+      unpublished: facts.unpublishedLinks,
+      hierarchy: hasHierarchy(facts.relations),
+      relations: facts.relations.total,
+      minRelations: facts.minRelations,
+    },
     { item: 'metadata', ok: facts.missingMetadata.length === 0, missing: facts.missingMetadata },
   ]
 }

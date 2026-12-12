@@ -1435,3 +1435,42 @@ html[data-theme='dark'] .mk-callout--definition {
   background: color-mix(in oklch, var(--theme-warning-500) 12%, var(--theme-bg));
   color: var(--theme-warning-750, var(--theme-text));
 }
+
+/* Links published articles make to this one (P2-24): read-only, under the article's own. */
+.mk-incoming {
+  display: grid;
+  gap: calc(var(--base) / 3);
+  margin-block-end: var(--base);
+}
+
+.mk-incoming__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.mk-incoming__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border-block-start: 1px solid var(--theme-elevation-100);
+  list-style: none;
+}
+
+.mk-incoming__item {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) 1fr;
+  column-gap: var(--base);
+  align-items: baseline;
+  padding-block: calc(var(--base) / 3);
+  border-block-end: 1px solid var(--theme-elevation-100);
+}
+
+.mk-incoming__type {
+  color: var(--theme-elevation-700);
+  font-size: 0.875rem;
+}
+
+.mk-incoming__code {
+  color: var(--theme-elevation-500);
+  font-variant-numeric: tabular-nums;
+}

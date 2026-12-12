@@ -24,6 +24,8 @@ const facts = (over: Partial<ChecklistFacts> = {}): ChecklistFacts => ({
   disclosures: { coi: 'none', aiUse: 'none' },
   media: [image],
   unpublishedLinks: 0,
+  relations: { broader: 1, narrower: 0, related: 0, total: 1 },
+  minRelations: null,
   missingMetadata: [],
   ...over,
 })
@@ -121,5 +123,22 @@ describe('the quality checklist (Doc 2 Appendix A)', () => {
     ).toEqual(['minReferences', 'originality', 'links', 'signature'])
     expect(unattested({ definition: true })).toHaveLength(ATTESTED_ITEMS.length - 1)
     expect(unattested(null)).toEqual([...ATTESTED_ITEMS])
+  })
+
+  it('needs an upper or lower article, and the minimum links when set (item 13, P2-24)', () => {
+    const counts = (broader: number, narrower: number, related: number) => ({
+      broader,
+      narrower,
+      related,
+      total: broader + narrower + related,
+    })
+    expect(failing(facts({ relations: counts(0, 0, 3) }))).toEqual(['links'])
+    expect(failing(facts({ relations: counts(0, 1, 0) }))).toEqual([])
+    expect(failing(facts({ relations: counts(1, 0, 0), minRelations: 3 }))).toEqual(['links'])
+    expect(failing(facts({ relations: counts(1, 0, 2), minRelations: 3 }))).toEqual([])
+    const links = autoChecks(facts({ relations: counts(0, 0, 1), minRelations: 2 })).find(
+      (r) => r.item === 'links',
+    )
+    expect(links).toMatchObject({ ok: false, hierarchy: false, relations: 1, minRelations: 2 })
   })
 })

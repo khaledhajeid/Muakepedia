@@ -5,6 +5,7 @@ import {
   isArticleLevel,
   type Standards,
 } from '@/editorial/standards'
+import { countRelations, meetsRelations, ownRows, type RelationRow } from '@/editorial/relations'
 import type { SourceTier } from '@/lib/csl'
 import type { Article } from '@/payload-types'
 
@@ -14,7 +15,10 @@ import type { Article } from '@/payload-types'
  * force (EditorialStandards).
  */
 
-export type LiveRow = Pick<Article, 'id' | 'level' | 'references' | 'publishedAt' | 'versionNumber'>
+export type LiveRow = Pick<
+  Article,
+  'id' | 'level' | 'references' | 'publishedAt' | 'versionNumber' | 'relations'
+>
 
 type LevelCount = { level: ArticleLevel; weight: number; items: number; units: number }
 
@@ -37,6 +41,27 @@ export type Quality = {
   references: { met: number; of: number; unlevelled: number; fewer: number; tiers: number }
   /** Published articles whose current version has a signed quality checklist (P2-21). */
   checklist: { met: number; of: number }
+  /**
+   * Published articles with an upper or lower published article and at least the
+   * standards' minimum links to published articles (P2-24).
+   */
+  links: { met: number; of: number }
+}
+
+/** Links between published articles, counted for each from both ends. */
+export function linksOf(rows: LiveRow[], min: number | null): { met: number; of: number } {
+  const live = new Set(rows.map((r) => r.id))
+  const all: RelationRow[] = rows
+    .flatMap((r) => ownRows(r.id, r.relations))
+    .filter((r) => live.has(r.to))
+  const by = new Map<number, RelationRow[]>()
+  for (const r of all) {
+    for (const end of [r.from, r.to]) by.set(end, [...(by.get(end) ?? []), r])
+  }
+  return {
+    met: rows.filter((r) => meetsRelations(countRelations(by.get(r.id) ?? [], r.id), min)).length,
+    of: rows.length,
+  }
 }
 
 /** How a signed checklist is looked up: the article and the version it was signed for. */
@@ -96,5 +121,6 @@ export function qualityOf(
       met: rows.filter((r) => signed.has(signedKey(r.id, r.versionNumber))).length,
       of: rows.length,
     },
+    links: linksOf(rows, standards.minRelations),
   }
 }
