@@ -47,6 +47,8 @@ import { execute } from '@/lib/sql'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { isWithdrawn } from '@/collections/Withdrawals'
 import { CHECKLISTS_SLUG } from '@/collections/ArticleChecklists'
+import { DECISIONS_SLUG, logDecision } from '@/collections/EditorialDecisions'
+import { exceptionEntry, exceptionState } from '@/editorial/decisions'
 import {
   ATTESTED_ITEMS,
   CHECKLIST_ITEMS,
@@ -241,6 +243,7 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
     req.context[LIVE_WRITE] =
       (operation === 'update' || operation === 'restoreVersion') &&
       !(args as { draft?: boolean }).draft
+    req.context[AUTOSAVING] = Boolean((args as { autosave?: boolean }).autosave)
   }
   if (overrideAccess || (operation !== 'update' && operation !== 'restoreVersion')) return
   const user = activeUser(req.user)
@@ -252,6 +255,7 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
 const BLIND_PUBLISH = 'mk:articles:blindPublish'
 const PUBLISHED_REVIEWERS = 'mk:articles:publishedReviewers'
 const LIVE_WRITE = 'mk:articles:liveWrite'
+const AUTOSAVING = 'mk:articles:autosaving'
 const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
 const saved = (data: Partial<Article>) => data?.id != null
 
@@ -1010,6 +1014,70 @@ const recordChecklist: CollectionAfterChangeHook<Article> = async ({ doc, req })
   return doc
 }
 
+/**
+ * The decision log (P2-25): a review exception granted, given a new reason or withdrawn is
+ * entered once the editor saves (autosaves pass over the half-typed reason), compared with
+ * the last entry for the article rather than the previous save, which an autosave may have
+ * changed already.
+ */
+const logReviewException: CollectionAfterChangeHook<Article> = async ({ doc, req }) => {
+  if (req.context[AUTOSAVING] || req.context[RESTORING]) return doc
+  const now = exceptionState(doc.reviewException)
+  const {
+    docs: [last],
+  } = await req.payload.find({
+    collection: DECISIONS_SLUG,
+    where: {
+      and: [
+        { article: { equals: doc.id } },
+        { kind: { in: ['reviewException', 'reviewExceptionRevoked'] } },
+      ],
+    },
+    sort: '-recordedAt',
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+    req,
+    select: { kind: true, rationale: true },
+  })
+  const entry = exceptionEntry(
+    last
+      ? {
+          granted: last.kind === 'reviewException',
+          reason: last.kind === 'reviewException' ? last.rationale.trim() : null,
+        }
+      : null,
+    now,
+  )
+  if (!entry) return doc
+  const by = activeUser(req.user)?.id ?? null
+  const label = doc.code ?? doc.titleAr
+  const d = ar.decisions.auto
+  await logDecision(
+    req,
+    entry === 'reviewException'
+      ? {
+          kind: entry,
+          summary: d.exception(label),
+          article: doc.id,
+          decision: d.exceptionDecision,
+          rationale: now.reason!,
+          decidedBy: relationId(doc.reviewException?.grantedBy ?? null) ?? by!,
+          decidedAt: doc.reviewException?.grantedAt ?? new Date().toISOString(),
+        }
+      : {
+          kind: entry,
+          summary: d.revoked(label),
+          article: doc.id,
+          decision: d.revokedDecision,
+          rationale: d.revokedRationale,
+          decidedBy: by!,
+          decidedAt: new Date().toISOString(),
+        },
+  )
+  return doc
+}
+
 const rememberPublicSlug: CollectionBeforeChangeHook<Article> = async ({
   operation,
   originalDoc,
@@ -1196,7 +1264,13 @@ export const Articles: CollectionConfig = {
       checkInfobox,
       rememberPublicSlug,
     ],
-    afterChange: [mirrorToLiveRow, syncRedirects, recordChecklist, approveRequests],
+    afterChange: [
+      mirrorToLiveRow,
+      syncRedirects,
+      recordChecklist,
+      logReviewException,
+      approveRequests,
+    ],
     beforeDelete: [dropRequests],
   },
   fields: [

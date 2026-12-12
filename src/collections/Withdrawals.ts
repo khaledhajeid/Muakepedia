@@ -11,6 +11,7 @@ import { ValidationError } from 'payload'
 
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
+import { logDecision } from '@/collections/EditorialDecisions'
 import { ar } from '@/i18n/ar'
 import { execute } from '@/lib/sql'
 import type { ArticleWithdrawal as Withdrawal } from '@/payload-types'
@@ -24,7 +25,7 @@ import type { ArticleWithdrawal as Withdrawal } from '@/payload-types'
  * - Decided by the scientific editor with the Super Admin: the Super Admin records it,
  *   naming the editor; the server sets who recorded it and when.
  * - One record per article, never changed or removed: the record is the notice. Audited
- *   like every collection (src/audit).
+ *   like every collection (src/audit), and entered in the editorial decision log (P2-25).
  * - Readers see the article, reason and date; the names and the internal note are staff's.
  */
 
@@ -111,6 +112,26 @@ const markArticle: CollectionAfterChangeHook<Withdrawal> = async ({ doc, operati
     sql`UPDATE "_articles_v" SET "version_stage" = 'withdrawn'
         WHERE "parent_id" = ${id} AND "latest" = true`,
   )
+  // The decision log (P2-25): the scientific editor's decision, taken with the Super Admin.
+  const article = await req.payload.findByID({
+    collection: 'articles',
+    id: id!,
+    depth: 0,
+    overrideAccess: true,
+    req,
+    select: { code: true, titleAr: true },
+  })
+  await logDecision(req, {
+    kind: 'withdrawal',
+    summary: ar.decisions.auto.withdrawal(article.code ?? article.titleAr),
+    article: id,
+    decision: ar.decisions.auto.withdrawalDecision,
+    rationale: doc.reason,
+    note: doc.internalNote ?? null,
+    decidedBy: relationId(doc.scientificEditor)!,
+    decidedAt: doc.withdrawnAt ?? new Date().toISOString(),
+    withdrawal: doc.id,
+  })
   return doc
 }
 

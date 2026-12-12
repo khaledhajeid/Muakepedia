@@ -14,6 +14,7 @@ import { Users } from './collections/Users'
 import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { RevisionRequests } from './collections/RevisionRequests'
+import { EditorialDecisions } from './collections/EditorialDecisions'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
 import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
@@ -107,6 +108,7 @@ export default buildConfig({
     Articles,
     RevisionRequests,
     Withdrawals,
+    EditorialDecisions,
     ArticleChecklists,
     ReviewReports,
     Authors,
