@@ -46,7 +46,17 @@ function detail(result: AutoResult): string | null {
     case 'media':
       return result.ok ? null : t.details.media(result.incomplete)
     case 'links':
-      return result.ok ? null : t.details.links(result.unpublished)
+      return (
+        [
+          result.unpublished ? t.details.links(result.unpublished) : null,
+          result.hierarchy ? null : t.details.noHierarchy,
+          result.minRelations != null && result.relations < result.minRelations
+            ? t.details.fewRelations(result.relations, result.minRelations)
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' ') || null
+      )
     case 'metadata':
       return result.ok
         ? null

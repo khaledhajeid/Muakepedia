@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_STANDARDS as S } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
 
-import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
+import { linksOf, type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
 
 /** An article of `level` citing references 1…`refs`. */
 const row = (level: LiveRow['level'], refs: number, publishedAt = '2026-11-02T10:00:00Z') =>
@@ -103,5 +103,22 @@ describe('quality: checklist passed (P2-21)', () => {
     const signed = new Set([signedKey(1, '1.0'), signedKey(2, '2.0')])
     expect(qualityOf(rows, S, tiers(), signed).checklist).toEqual({ met: 1, of: 3 })
     expect(qualityOf([], S, tiers()).checklist).toEqual({ met: 0, of: 0 })
+  })
+
+  describe('minimum semantic links (P2-24)', () => {
+    const art = (id: number, relations: { article: number; type: string }[] = []) =>
+      ({ id, relations }) as unknown as LiveRow
+
+    it('counts links from both ends, between published articles only', () => {
+      // 2 is below 1; 3 is related to 1 only; 4 links to an unpublished article (99).
+      const rows = [
+        art(1),
+        art(2, [{ article: 1, type: 'broader' }]),
+        art(3, [{ article: 1, type: 'related' }]),
+        art(4, [{ article: 99, type: 'broader' }]),
+      ]
+      expect(linksOf(rows, null)).toEqual({ met: 2, of: 4 })
+      expect(linksOf(rows, 2)).toEqual({ met: 1, of: 4 })
+    })
   })
 })

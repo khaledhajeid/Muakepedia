@@ -135,6 +135,19 @@ export const EditorialStandards: GlobalConfig = {
           ],
         },
         {
+          label: t.relations,
+          fields: [
+            {
+              name: 'minRelations',
+              label: t.minRelations,
+              type: 'number',
+              min: 1,
+              max: 100,
+              admin: { description: t.minRelationsHint },
+            },
+          ],
+        },
+        {
           label: t.records,
           fields: [
             {

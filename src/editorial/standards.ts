@@ -39,6 +39,11 @@ export type Standards = {
   levels: Record<ArticleLevel, LevelStandard>
   /** The production goal (Doc 1 §13.2, table 17). */
   target: { items: number; by: string }
+  /**
+   * Fewest links an article has to others (P2-24; Doc 1 table 17, set after the pilot);
+   * null: no minimum beyond an upper or lower article.
+   */
+  minRelations: number | null
 }
 
 /*
@@ -103,6 +108,7 @@ export const DEFAULT_STANDARDS: Standards = {
     },
   },
   target: { items: 1000, by: '2027-06-30' },
+  minRelations: null,
 }
 
 /** How far ahead the review list looks for articles coming due. */
@@ -126,6 +132,7 @@ type StoredLevel = {
 export type StoredStandards = Partial<Record<Lowercase<ArticleLevel>, StoredLevel | null>> & {
   targetItems?: number | null
   targetDate?: string | null
+  minRelations?: number | null
   updatedAt?: string | null
 }
 
@@ -154,6 +161,7 @@ export function standardsFrom(stored: StoredStandards | null | undefined): Stand
       items: stored.targetItems ?? DEFAULT_STANDARDS.target.items,
       by: stored.targetDate?.slice(0, 10) ?? DEFAULT_STANDARDS.target.by,
     },
+    minRelations: stored.minRelations ?? null,
   }
 }
 

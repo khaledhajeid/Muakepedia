@@ -56,6 +56,8 @@ import {
   unattested,
 } from '@/editorial/checklist'
 import { checkArticle } from '@/editorial/loadChecklist'
+import { articleStates, publishedRows } from '@/editorial/loadRelations'
+import { closesCircle, conflicts, duplicates, ownRows, RELATION_TYPES } from '@/editorial/relations'
 import { authoredArticles, authorUsers, independentReviews } from '@/editorial/authorship'
 import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
@@ -828,6 +830,50 @@ const liveSlug = async (req: PayloadRequest, id: number) => {
  *   deleted (`keepCited` on Media), and an article can't be published while one of them still
  *   waits for an editor's approval: readers could not see it.
  */
+/**
+ * Links to other articles (P2-24; src/editorial/relations.ts), checked when they change and
+ * when the article is published: no link to itself, each article listed once, no new link
+ * to an archived or withdrawn article, nothing contradicting what a published article
+ * records about this one (when B lists A as broader, A lists B only as narrower), and no
+ * circle of upward links. The links of other articles are taken as published. A restore
+ * puts back a version published under the rules of its day.
+ */
+const checkRelations: CollectionBeforeChangeHook<Article> = async ({
+  data,
+  operation,
+  originalDoc,
+  req,
+}) => {
+  if (req.context[RESTORING] || data.relations === undefined) return data
+  const prev = operation === 'update' ? (originalDoc as Article | undefined) : undefined
+  const id = prev?.id ?? 0 // a new article: nothing links to it yet
+  const own = ownRows(id, data.relations)
+  const before = ownRows(id, prev?.relations)
+  const changed = JSON.stringify(own) !== JSON.stringify(before)
+  if (!own.length || (!changed && !publishes(data, req))) return data
+
+  const at = (to: number) =>
+    `relations.${(data.relations ?? []).findIndex((e) => relationId(e.article ?? null) === to)}.article`
+  for (const r of own) if (r.to === id) fail(req, at(r.to), ar.relations.errors.self)
+  for (const to of duplicates(own)) fail(req, at(to), ar.relations.errors.duplicate)
+
+  const known = new Set(before.map((r) => r.to))
+  const [states, published] = await Promise.all([
+    articleStates(
+      req,
+      own.map((r) => r.to),
+    ),
+    publishedRows(req),
+  ])
+  for (const r of own) {
+    if (!known.has(r.to) && !states.open.has(r.to)) fail(req, at(r.to), ar.relations.errors.closed)
+  }
+  const theirs = published.filter((r) => r.from !== id)
+  for (const r of conflicts(own, theirs)) fail(req, at(r.to), ar.relations.errors.conflict)
+  if (closesCircle([...theirs, ...own], id)) fail(req, 'relations', ar.relations.errors.cycle)
+  return data
+}
+
 const deriveBodyUses: CollectionBeforeChangeHook<Article> = async ({ data, originalDoc, req }) => {
   if (data.body === undefined) return data
   const out: Partial<Article> = { ...data }
@@ -1142,7 +1188,14 @@ export const Articles: CollectionConfig = {
   hooks: {
     beforeOperation: [draftsOnly],
     afterOperation: [hideAuthorsReviews],
-    beforeChange: [enforceArticle, deriveBodyUses, signChecklist, checkInfobox, rememberPublicSlug],
+    beforeChange: [
+      enforceArticle,
+      checkRelations,
+      deriveBodyUses,
+      signChecklist,
+      checkInfobox,
+      rememberPublicSlug,
+    ],
     afterChange: [mirrorToLiveRow, syncRedirects, recordChecklist, approveRequests],
     beforeDelete: [dropRequests],
   },
@@ -1262,6 +1315,61 @@ export const Articles: CollectionConfig = {
                 },
                 { name: 'note', label: t.linkNote, type: 'text' },
               ],
+            },
+            {
+              name: 'relations',
+              label: t.relations,
+              labels: { singular: t.relation, plural: t.relations },
+              type: 'array',
+              admin: { description: t.relationsHint },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'article',
+                      label: ar.relations.article,
+                      type: 'relationship',
+                      relationTo: 'articles',
+                      required: true,
+                      index: true,
+                      filterOptions: ({ id }) => {
+                        const and: Where[] = [{ archived: { not_equals: true } }]
+                        if (id != null) and.push({ id: { not_equals: id } })
+                        return { and }
+                      },
+                      admin: { allowCreate: false },
+                      // Payload's own check reads the linked article with the caller's
+                      // access, which misses a draft when the scheduled-publish job acts
+                      // for an editor; `checkRelations` checks the article itself.
+                      validate: (value: unknown, { req }: { req: PayloadRequest }) =>
+                        value != null || req.t('validation:required'),
+                    },
+                    {
+                      name: 'type',
+                      label: ar.relations.type,
+                      type: 'select',
+                      required: true,
+                      defaultValue: 'related',
+                      options: RELATION_TYPES.map((value) => ({
+                        value,
+                        label: ar.relations.types[value],
+                      })),
+                      admin: { description: ar.relations.typeHint },
+                    },
+                  ],
+                },
+                { name: 'note', label: ar.relations.note, type: 'text' },
+              ],
+            },
+            {
+              name: 'incomingRelations',
+              type: 'ui',
+              admin: {
+                components: {
+                  Field: '@/components/admin/articles/IncomingRelations#IncomingRelations',
+                },
+              },
             },
             { name: 'keywords', label: t.keywords, type: 'text', hasMany: true },
           ],

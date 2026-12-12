@@ -288,7 +288,13 @@ async function liveArticles(req: PayloadRequest): Promise<LiveRow[]> {
     where: LIVE,
     pagination: false,
     depth: 0,
-    select: { level: true, references: true, publishedAt: true, versionNumber: true },
+    select: {
+      level: true,
+      references: true,
+      publishedAt: true,
+      versionNumber: true,
+      relations: true,
+    },
     overrideAccess: false,
     req,
   })

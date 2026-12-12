@@ -623,6 +623,20 @@ export interface Article {
         id?: string | null;
       }[]
     | null;
+  /**
+   * المقالات الأعلى والأدنى وذات الصلة. تُنشر مع إصدار المقالة، وتظهر في المقالة الأخرى معكوسة حين تُنشر (الأعلى من هذه تراها أدنى منها). يُشترط للنشر مقالة أعلى أو أدنى على الأقل، مسجلة هنا أو في مقالة منشورة.
+   */
+  relations?:
+    | {
+        article: number | Article;
+        /**
+         * ما تمثّله تلك المقالة بالنسبة إلى هذه.
+         */
+        type: 'broader' | 'narrower' | 'related';
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   keywords?: string[] | null;
   /**
    * بترتيب ظهورهم في سطر المؤلفين.
@@ -1676,6 +1690,14 @@ export interface ArticlesSelect<T extends boolean = true> {
         note?: T;
         id?: T;
       };
+  relations?:
+    | T
+    | {
+        article?: T;
+        type?: T;
+        note?: T;
+        id?: T;
+      };
   keywords?: T;
   authors?: T;
   references?: T;
@@ -2649,6 +2671,10 @@ export interface EditorialStandard {
   targetItems: number;
   targetDate: string;
   /**
+   * يُحدَّد بعد التجربة (الإطار النظري، الجدول 17). يُشترط للنشر دائمًا تحديد مقالة أعلى أو أدنى، ويُشترط هذا العدد من العلاقات بأنواعها إن حُدِّد. اتركه فارغًا للاكتفاء بالشرط الأول.
+   */
+  minRelations?: number | null;
+  /**
    * تحددها القيادة (السياسة التحريرية، 6.3). تُحذف كل ليلة التقارير التي مضت على تقديمها هذه المدة، مع ملفاتها. اتركها فارغة للاحتفاظ بها دون حد.
    */
   reportRetentionYears?: number | null;
@@ -2810,6 +2836,7 @@ export interface EditorialStandardsSelect<T extends boolean = true> {
       };
   targetItems?: T;
   targetDate?: T;
+  minRelations?: T;
   reportRetentionYears?: T;
   updatedAt?: T;
   createdAt?: T;

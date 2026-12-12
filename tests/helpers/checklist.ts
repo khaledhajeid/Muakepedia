@@ -8,9 +8,11 @@ import { REVIEWED_C } from './reviews'
 /*
  * What a level C article needs to pass the quality checklist (P2-21), for tests that publish
  * articles: the recorded reviews, tier 1 references, an author, a summary, every
- * attestation, the disclosures (P2-22) and the editor's signature. Ten tier 1 references meet any level's minimum. The references and the author are shared by all
- * tests, found or created once, and never removed (a published test article may still cite
- * them when another test's clean-up runs).
+ * attestation, the disclosures (P2-22), an upper article (P2-24) and the editor's signature.
+ * Ten tier 1 references meet any level's minimum. The references, the author and the upper
+ * article (a draft no test publishes) are shared by all tests, found or created once, and
+ * never removed (a published test article may still cite them when another test's clean-up
+ * runs).
  */
 
 /** Every attestation ticked, and signed. */
@@ -27,10 +29,12 @@ export type Publishable = {
   references: number[]
   checklist: NonNullable<Article['checklist']>
   disclosures: NonNullable<Article['disclosures']>
+  relations: { article: number; type: 'broader' }[]
 }
 
 const MARK = 'مرجع ثابت لاختبارات قائمة الجودة'
 const AUTHOR = 'مؤلف ثابت لاختبارات قائمة الجودة'
+const UPPER = 'مقالة أعلى ثابتة لاختبارات قائمة الجودة'
 
 async function findOrCreateReference(payload: Payload, n: number): Promise<number> {
   const title = `${MARK} ${n}`
@@ -73,6 +77,26 @@ async function findOrCreateAuthor(payload: Payload): Promise<number> {
   return created.id
 }
 
+/** The shared upper article: a draft, which sets the link up without being published. */
+export async function upperArticle(payload: Payload): Promise<number> {
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: { titleAr: { equals: UPPER } },
+    draft: true,
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (docs[0]) return docs[0].id
+  const created = await payload.create({
+    collection: 'articles',
+    data: { titleAr: UPPER, _status: 'draft' } as RequiredDataFromCollectionSlug<'articles'>,
+    draft: true,
+    overrideAccess: true,
+  })
+  return created.id
+}
+
 /** Fields that let a level C article pass the checklist; spread them before a test's own. */
 export async function publishable(payload: Payload): Promise<Publishable> {
   const references: number[] = []
@@ -85,5 +109,6 @@ export async function publishable(payload: Payload): Promise<Publishable> {
     references,
     checklist: SIGNED_CHECKLIST,
     disclosures: { coi: 'none', aiUse: 'none' },
+    relations: [{ article: await upperArticle(payload), type: 'broader' }],
   }
 }

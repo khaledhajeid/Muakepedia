@@ -10,7 +10,7 @@ const percent = new Intl.NumberFormat('ar', { style: 'percent', maximumFractionD
 
 /**
  * Doc 1 table 17's quality indicators over published items. Those whose data does not exist
- * yet (the checklist, the term base, article relations) say so instead of showing a number.
+ * yet (the term base) say so instead of showing a number.
  */
 export async function QualityWidget({ req }: WidgetServerProps) {
   const q = await quality(req)
@@ -21,7 +21,7 @@ export async function QualityWidget({ req }: WidgetServerProps) {
     of && tiers ? t.referencesTiers(tiers) : null,
     of && unlevelled ? t.referencesNote(unlevelled) : null,
   ].filter(Boolean)
-  const checklist = q.checklist
+  const { checklist, links } = q
   const rows = [
     {
       name: t.checklist,
@@ -38,7 +38,12 @@ export async function QualityWidget({ req }: WidgetServerProps) {
       note: of ? notes.join(' ') || null : t.noData,
     },
     { name: t.terms, target: t.afterPilot, pending: t.notYetTerms },
-    { name: t.links, target: t.afterPilot, pending: t.notYetLinks },
+    {
+      name: t.links,
+      target: t.afterPilot,
+      value: links.of ? `${percent.format(links.met / links.of)} (${links.met}/${links.of})` : null,
+      note: links.of ? t.linksNote : t.noLive,
+    },
   ]
   return (
     <Widget id="quality" title={t.label}>

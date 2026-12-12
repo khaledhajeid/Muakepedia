@@ -1056,6 +1056,67 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('relations: an article lists its upper article, which shows the link from its end', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-relations-${stamp}`
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const ready = await publishable(payload)
+    const make = (title: string, extra: object = {}) =>
+      payload.create({
+        collection: 'articles',
+        data: { titleAr: `${title} ${tag}`, primaryNode: node.id, ...ready, ...extra } as never,
+        draft: true,
+        overrideAccess: true,
+      })
+    const upper = await make('المقالة الأعم')
+    // Published under the shared upper article, and naming `upper` as broader too.
+    const lower = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `المقالة الأخص ${tag}`,
+        primaryNode: node.id,
+        ...ready,
+        relations: [...ready.relations, { article: upper.id, type: 'broader' }],
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    try {
+      await page.goto(`/admin/collections/articles/${lower.id}`)
+      await page.getByText('التصنيف', { exact: true }).click()
+      const own = page.locator('#field-relations')
+      await expect(own).toContainText('المقالة الأعم')
+      await expect(own).toContainText('أعلى (أعمّ)')
+
+      // From the upper article's end, the link reads downward and is changed from the other.
+      await page.goto(`/admin/collections/articles/${upper.id}`)
+      await page.getByText('التصنيف', { exact: true }).click()
+      const incoming = page.locator('.mk-incoming')
+      await expect(incoming).toContainText('أدنى (أخصّ)')
+      await expect(incoming.getByRole('link', { name: /المقالة الأخص/ })).toBeVisible()
+      await incoming.screenshot({ path: testInfo.outputPath('incoming-relations.png') })
+    } finally {
+      await payload.delete({
+        collection: 'articles',
+        where: { titleAr: { like: tag } },
+        overrideAccess: true,
+      })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('the credits tab takes the disclosures, showing each statement only when it is needed', async ({}, testInfo) => {
     const payload = await getPayload({ config })
     const stamp = Date.now()
