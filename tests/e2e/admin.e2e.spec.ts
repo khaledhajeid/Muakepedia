@@ -1451,6 +1451,7 @@ test.describe('Admin Panel', () => {
         decidedBy: docs[0].id,
         policy: { clause: '6.2', approval: 'محضر القيادة' },
       },
+      user: docs[0],
       overrideAccess: true,
     })
     try {

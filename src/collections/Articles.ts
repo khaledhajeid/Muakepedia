@@ -1062,7 +1062,7 @@ const logReviewException: CollectionAfterChangeHook<Article> = async ({ doc, req
           article: doc.id,
           decision: d.exceptionDecision,
           rationale: now.reason!,
-          decidedBy: relationId(doc.reviewException?.grantedBy ?? null) ?? by!,
+          decidedBy: relationId(doc.reviewException?.grantedBy ?? null) ?? by,
           decidedAt: doc.reviewException?.grantedAt ?? new Date().toISOString(),
         }
       : {
@@ -1071,7 +1071,7 @@ const logReviewException: CollectionAfterChangeHook<Article> = async ({ doc, req
           article: doc.id,
           decision: d.revokedDecision,
           rationale: d.revokedRationale,
-          decidedBy: by!,
+          decidedBy: by,
           decidedAt: new Date().toISOString(),
         },
   )

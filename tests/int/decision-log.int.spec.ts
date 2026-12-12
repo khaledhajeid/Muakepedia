@@ -281,6 +281,20 @@ describe('Editorial decision log', () => {
     ])
   })
 
+  it('enters an exception changed by server code without an account, not failing the save', async () => {
+    const a = await draft()
+    await payload.update({
+      collection: 'articles',
+      id: a.id,
+      data: { reviewException: { granted: true, reason: 'نص برمجي' } } as Partial<Article>,
+      draft: true,
+      overrideAccess: true,
+    })
+    const [entry] = await entriesFor(a.id)
+    expect(entry).toMatchObject({ kind: 'reviewException', decidedByName: null })
+    expect(entry.decidedBy ?? null).toBeNull()
+  })
+
   it('enters a withdrawal with the scientific editor as decider', async () => {
     const a = await payload.create({
       collection: 'articles',

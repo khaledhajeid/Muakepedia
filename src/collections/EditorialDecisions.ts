@@ -89,9 +89,10 @@ const checkDecision: CollectionBeforeChangeHook<EditorialDecision> = async ({
       : await req.payload
           .findByID({ collection: 'users', id: deciderId, depth: 0, overrideAccess: true, req })
           .catch(() => null)
+  // The server enters decisions as taken, even one made without a signed-in account.
   if (
-    !decider ||
-    (!server && (decider.active === false || !['editor', 'superAdmin'].includes(decider.role)))
+    !server &&
+    (!decider || decider.active === false || !['editor', 'superAdmin'].includes(decider.role))
   ) {
     fail(req, 'decidedBy', t.errors.decider)
   }
@@ -157,7 +158,7 @@ const checkDecision: CollectionBeforeChangeHook<EditorialDecision> = async ({
     note: trimmed(data.note),
     decidedAt,
     // Kept with the entry should the account later be deleted.
-    decidedByName: decider!.name?.trim() || decider!.email,
+    decidedByName: decider ? decider.name?.trim() || decider.email : null,
     policy,
     complaint,
     // Only the server links a withdrawal record.

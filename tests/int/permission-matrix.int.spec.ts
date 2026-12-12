@@ -71,6 +71,7 @@ const STAFF_COLLECTIONS = [
   'node-proposals',
   'article-checklists',
   'review-reports', // confidential: editors in scope, never the article's authors
+  'editorial-decisions', // editors and the Super Admin; append-only (no update or delete)
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
