@@ -22,6 +22,7 @@ import {
 } from '@/dossiers/rules'
 import { ar } from '@/i18n/ar'
 import { nextCode } from '@/lib/articleCode'
+import { newLinksMeet } from '@/lib/newLinks'
 import type { Dossier } from '@/payload-types'
 
 /*
@@ -353,6 +354,7 @@ export const Dossiers: CollectionConfig = {
       // Needed by the production gate (sectionGaps), not before.
       index: true,
       filterOptions: { status: { equals: 'approved' } },
+      validate: newLinksMeet('classification-nodes', { status: { equals: 'approved' } }),
       admin: { position: 'sidebar', description: t.fieldHint, allowCreate: false },
     },
     { name: 'titleEn', label: t.titleEn, type: 'text', admin: { position: 'sidebar' } },

@@ -8,7 +8,7 @@ import { cache, type ReactNode } from 'react'
 import { type DossierLink, loadDossierPage } from '@/dossiers/page'
 import type { DossierStatus } from '@/dossiers/rules'
 import { ar } from '@/i18n/ar'
-import { publicPaths } from '@/lib/publicPaths'
+import { decodeSegment, publicPaths } from '@/lib/publicPaths'
 import { siteUrl } from '@/lib/siteUrl'
 
 import '../../article.css'
@@ -21,9 +21,11 @@ export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ code: string }> }
 
-const load = cache(async (code: string) =>
-  loadDossierPage(await getPayload({ config }), decodeURIComponent(code).toUpperCase()),
-)
+// A malformed percent-encoding is no such page, not a server error.
+const load = cache(async (code: string) => {
+  const decoded = decodeSegment(code)
+  return decoded ? loadDossierPage(await getPayload({ config }), decoded.toUpperCase()) : null
+})
 
 const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
   dateStyle: 'long',

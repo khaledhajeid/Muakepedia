@@ -7,6 +7,7 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
+import { relationId } from '@/access/roles'
 import { quality } from '@/dashboard/data'
 import { checkArticle } from '@/editorial/loadChecklist'
 import { STANDARDS_SLUG } from '@/editorial/standards'
@@ -220,6 +221,14 @@ describe('Article relations', () => {
       save(a.id, { relations: [{ article: gone.id, type: 'related' }] }),
       errors.closed,
     )
+  })
+
+  it('drops other articles’ links to a deleted article, so they still publish', async () => {
+    const target = await live()
+    const a = await live([{ article: target.id, type: 'related' }])
+    await payload.delete({ collection: 'articles', id: target.id, overrideAccess: true })
+    const again = await publish(a.id, { checklist: SIGNED_CHECKLIST })
+    expect(again.relations?.map((r) => relationId(r.article))).not.toContain(target.id)
   })
 
   it('refuses a type that contradicts the other article', async () => {

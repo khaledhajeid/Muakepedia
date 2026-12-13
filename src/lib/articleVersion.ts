@@ -1,4 +1,4 @@
-import { createLocalReq, type Payload } from 'payload'
+import { createLocalReq, type Field, type Payload, type PayloadRequest } from 'payload'
 
 import { parseVersion, isNotice } from '@/editorial/versions'
 import { ARTICLE_CODE } from '@/lib/articleCode'
@@ -30,6 +30,62 @@ const STAFF_ONLY = [
   'createdBy',
   'latestNode',
 ] as const
+
+type Row = Record<string, unknown>
+
+/**
+ * Drops what a visitor's read access withholds, as Payload's own read would: the version is
+ * read with access overridden (version documents are staff-only), so each field's `read`
+ * access is applied here, the conditional ones included (a COI statement is public only when
+ * a conflict is declared). Unnamed rows, collapsibles and tabs pass through; named groups,
+ * tabs and array rows are walked.
+ */
+async function withholdFromVisitor(
+  fields: Field[],
+  row: Row,
+  doc: Row,
+  req: PayloadRequest,
+): Promise<void> {
+  for (const field of fields) {
+    if (field.type === 'tabs') {
+      for (const tab of field.tabs) {
+        if ('name' in tab && tab.name) {
+          const value = row[tab.name]
+          if (value && typeof value === 'object') {
+            await withholdFromVisitor(tab.fields, value as Row, doc, req)
+          }
+        } else {
+          await withholdFromVisitor(tab.fields, row, doc, req)
+        }
+      }
+      continue
+    }
+    if (!('name' in field) || !field.name) {
+      if ('fields' in field) await withholdFromVisitor(field.fields, row, doc, req)
+      continue
+    }
+    const name = field.name
+    if (!(name in row)) continue
+    const read = 'access' in field ? field.access?.read : undefined
+    if (
+      ('hidden' in field && field.hidden) ||
+      (read && !(await read({ req, id: doc.id as number, doc, siblingData: row, data: doc })))
+    ) {
+      delete row[name]
+      continue
+    }
+    const value = row[name]
+    if (field.type === 'group' && value && typeof value === 'object') {
+      await withholdFromVisitor(field.fields, value as Row, doc, req)
+    } else if (field.type === 'array' && Array.isArray(value)) {
+      for (const item of value) {
+        if (item && typeof item === 'object') {
+          await withholdFromVisitor(field.fields, item as Row, doc, req)
+        }
+      }
+    }
+  }
+}
 
 /**
  * A published version of a live article, fixed and citable (P2-19; SEP-style archived
@@ -78,6 +134,12 @@ export async function loadArticleVersion(
   if (!doc) return null
   const article = { ...doc, id: live.id } as Article
   for (const key of STAFF_ONLY) delete (article as Partial<Article>)[key]
+  await withholdFromVisitor(
+    payload.collections.articles.config.fields,
+    article as unknown as Row,
+    article as unknown as Row,
+    req,
+  )
 
   const changelog = live.changelog ?? []
   const index = changelog.findIndex((e) => e.version === version)

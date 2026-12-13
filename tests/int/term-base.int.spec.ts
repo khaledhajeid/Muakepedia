@@ -365,6 +365,24 @@ describe('Term base', () => {
     expect(page).toEqual({ kind: 'redirect', to: `/t/${b.code}` })
   })
 
+  it('keeps a merged concept’s terms and the concepts linking to it editable', async () => {
+    const { concept: a, preferred } = await published('مدمج')
+    const b = (await published('بديل')).concept
+    const d = (await published('رابط')).concept
+    await updateConcept(editor, d.id, { broader: [a.id], related: [a.id] })
+    await updateConcept(editor, a.id, {
+      status: 'merged',
+      mergedInto: b.id,
+      retirementNote: 'ترادف',
+    })
+
+    // Stored links stay valid; only a new link to a merged concept is refused.
+    await updateTerm(editor, preferred.id, { text: preferred.text })
+    await updateConcept(editor, d.id, { broader: [a.id], related: [a.id] })
+    const e = (await published('جديد')).concept
+    await rejectsOn(updateConcept(editor, e.id, { broader: [a.id] }), 'broader')
+  })
+
   it('shows a published concept with its terms and sources, and leads a term code to it', async () => {
     const { concept: c, preferred } = await published('صفحة')
     const page = await loadConceptPage(payload, c.code!)

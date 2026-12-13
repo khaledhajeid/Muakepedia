@@ -4,6 +4,7 @@ import {
   DEFAULT_SELECTION,
   type SelectionSettings,
 } from '@/dossiers/rules'
+import { ar } from '@/i18n/ar'
 import type { SourceTier } from '@/lib/csl'
 
 /*
@@ -65,15 +66,7 @@ export const DEFAULT_STANDARDS: Standards = {
       tierRule: 'majority',
       reviewMonths: 12,
       annualSample: false,
-      sections: [
-        'تعريف',
-        'النشأة والتطور',
-        'المبادئ والنظريات',
-        'الفروع',
-        'التطبيقات',
-        'القضايا والخلافات',
-        'المصطلحات الأساسية',
-      ],
+      sections: [...ar.standards.defaultSections.A],
       weight: 5,
     },
     B: {
@@ -81,13 +74,7 @@ export const DEFAULT_STANDARDS: Standards = {
       tierRule: 'half',
       reviewMonths: 12,
       annualSample: false,
-      sections: [
-        'تعريف',
-        'السياق في الحقل',
-        'تفصيل الاتجاه أو التقنية',
-        'التطبيقات والقيود',
-        'المصطلحات',
-      ],
+      sections: [...ar.standards.defaultSections.B],
       weight: 3,
     },
     C: {
@@ -95,7 +82,7 @@ export const DEFAULT_STANDARDS: Standards = {
       tierRule: 'one',
       reviewMonths: 18,
       annualSample: false,
-      sections: ['تعريف', 'وصف الظاهرة أو الأداة أو المشكلة', 'العلاقة بالمفاهيم الأخرى'],
+      sections: [...ar.standards.defaultSections.C],
       weight: 2,
     },
     D: {
@@ -103,15 +90,7 @@ export const DEFAULT_STANDARDS: Standards = {
       tierRule: 'topTwo',
       reviewMonths: null,
       annualSample: true,
-      sections: [
-        'المصطلح العربي والأصلي',
-        'التعريف',
-        'السياق',
-        'المرادفات',
-        'المصطلحات المرتبطة',
-        'الحالة التحريرية',
-        'المصدر',
-      ],
+      sections: [...ar.standards.defaultSections.D],
       weight: 1,
     },
   },
