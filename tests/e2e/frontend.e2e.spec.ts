@@ -20,6 +20,28 @@ test.describe('Public site', () => {
     await expect(page.locator('bdi')).toHaveText('خلية')
   })
 
+  test('inner pages carry a masthead search field on wide screens', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto('/d/MAD-NOPE')
+    const field = page.locator('header').getByRole('searchbox')
+    await field.fill('خلية')
+    await field.press('Enter')
+    await expect(page).toHaveURL(/\/%D8%A8%D8%AD%D8%AB\?q=/)
+    // The search page has its own field: the masthead keeps the icon only.
+    await expect(page.locator('header').getByRole('searchbox')).toHaveCount(0)
+    await expect(
+      page.locator('header').getByRole('link', { name: 'البحث في الموسوعة' }),
+    ).toBeVisible()
+  })
+
+  test('footer states the licence', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(
+      'href',
+      'https://creativecommons.org/licenses/by-sa/4.0/deed.ar',
+    )
+  })
+
   test('theme toggle switches to dark and persists', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
