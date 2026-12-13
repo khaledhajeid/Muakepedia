@@ -25,7 +25,7 @@ function subscribe(onChange: () => void) {
 }
 
 /** Light/dark reading theme switch; the choice persists in localStorage. */
-export function ThemeToggle() {
+export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false)
 
   // Metas rendered after the init script ran (streamed or hoisted) still need the explicit choice.
@@ -49,8 +49,12 @@ export function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-pressed={dark}
-      aria-label={ar.theme.darkMode}
-      className="grid size-11 cursor-pointer place-items-center text-ink-muted transition-colors duration-150 hover:text-rubric"
+      aria-label={labelled ? undefined : ar.theme.darkMode}
+      className={
+        labelled
+          ? 'flex min-h-11 w-full cursor-pointer items-center gap-3 py-3 font-label text-base text-ink transition-colors duration-150 hover:text-rubric'
+          : 'grid size-11 cursor-pointer place-items-center text-ink-muted transition-colors duration-150 hover:text-rubric'
+      }
     >
       <svg
         aria-hidden="true"
@@ -76,6 +80,7 @@ export function ThemeToggle() {
         <circle cx="12" cy="12" r="4" />
         <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
       </svg>
+      {labelled && ar.theme.darkMode}
     </button>
   )
 }

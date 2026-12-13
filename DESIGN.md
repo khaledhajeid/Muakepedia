@@ -180,7 +180,7 @@ A single centered column system. The page container is 72rem (`page`) with a 1.2
 
 Title blocks are centered with large vertical air (4rem top on phones, 6rem from 640px; 3.5–5rem below). Within a title block, elements stack at 1.5rem, the search field drops 3rem. Section headings and their notes sit on a shared baseline, start- and end-aligned, wrapping on narrow screens. The apparatus list is one column on phones and two columns from 640px, filled column-first (grid-flow column, 4 rows) with a 3rem column gap, so reading order runs down the first column before the second. The footer is separated by 6rem and a hairline.
 
-The masthead is a thin bar: mark and rubricated name at the start, icon actions pushed to the end with `margin-inline-start: auto`. No navigation links yet; links land only when their pages exist.
+The masthead is a thin bar: mark and rubricated name at the start, sections and icon actions pushed to the end with `margin-inline-start: auto`. Sections are listed only when their pages exist.
 
 **The Measure Rule.** No block of Arabic running text exceeds 40rem. Wider containers hold lists and structure, never prose.
 
@@ -227,8 +227,18 @@ A search box set as a ruled line rather than a boxed input.
 
 ### Navigation (masthead)
 
-- **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.25rem, 1.5rem from 640px); search and theme icon buttons at the end.
-- **Mobile:** same structure, no collapse menu; there are no nav links to collapse.
+- **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.125rem on phones, 1.5rem from 640px); at the end, the sections, search and theme.
+- **Notice line:** when Site settings enable a banner, a centered label-face line in `ink` above the bar, closed by a hairline. Plain text, no colour fill.
+- **Sections:** label face, 0.9375rem, `ink`, 44px tall; hover to `rubric`; the current section in `rubric` with a `rule-strong` underline at 0.6em offset (`aria-current="page"`). Listed only once their pages exist (`SITE_SECTIONS`).
+- **Search:** on inner pages from 64rem, a compact ruled field (15rem, body size, short placeholder, icon-only submit) with the search field's focus treatment; elsewhere the search icon button. The home and search pages keep the icon only: their own field is the search.
+- **Mobile (below 48rem):** a menu icon button (lines, a cross when open; `rubric` while open) folds the sections. Open, they lie in the page flow under the bar as apparatus rows (Amiri 1.25rem, hairlines between), followed by the theme switch as a labelled row; nothing overlays the page. Escape and navigation close it. Without sections there is no menu button, and the theme switch stays in the bar.
+
+### Footer (colophon)
+
+- **Structure:** a hairline above; from 48rem three columns (1.4 : 1 : 1): the encyclopedia (name in rubric Amiri bold 1.25rem, description and publisher in muted label), the sections, the contacts. Columns are titled in rubric Amiri bold 1.125rem. Below, a hairline the width of the content and a line with the licence (`CC BY-SA 4.0` link, `rel="license"`) at the start and the Latin wordmark at the end.
+- **Contacts:** a definition list in the label face, muted terms (البريد، الهاتف، العنوان) beside their values; email and phone are Latin runs and links (`mailto:`, `tel:`); accounts as text links named by platform after a hairline, no brand glyphs.
+- **Truth:** a column shows only when it has entries; contacts and accounts come from Site settings and show only when set.
+- **Targets:** links are 44px tall on touch widths, 36px from 48rem.
 
 ### Provenance strip
 
@@ -241,10 +251,6 @@ The entry list of the edition's apparatus.
 - **Row:** Arabic name in Amiri at lead size on the start side; the code in the tracked Latin code style, muted, on the end side; baseline-aligned; 16px vertical padding; 1px rose hairline below.
 - **Opening:** introduced by the short full-ink apparatus rule and a rubric title with a muted label note on the same baseline.
 - **State:** rows are inert text until node pages exist; when they become links they take the link treatment on the name only.
-
-### Footer
-
-Hairline-topped bar in the label face, `ink-muted`: publisher line at the start, Latin wordmark (`lang="en"`) at the end.
 
 ## Do's and Don'ts
 
