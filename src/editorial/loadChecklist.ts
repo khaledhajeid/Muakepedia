@@ -6,6 +6,7 @@ import { linkedArticleIds } from '@/lib/body/outline'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { linkedConceptIds } from '@/lexical/glossary'
 import type { Article } from '@/payload-types'
+import { inProduction } from '@/dossiers/rules'
 import { arabicEquivalents } from '@/terminology/load'
 import { withEquivalents } from '@/terminology/rules'
 
@@ -95,7 +96,8 @@ export async function checkArticle(
     relationCountsFor(req, doc),
   ])
   // Terms the body links to must be active concepts of the term base (P2-26).
-  const [activeConcepts, equivalents] = await Promise.all([
+  const dossierId = relationId(doc.primaryDossier ?? null)
+  const [activeConcepts, equivalents, dossier] = await Promise.all([
     concepts.length
       ? payload.count({
           collection: 'concepts',
@@ -107,6 +109,19 @@ export async function checkArticle(
     level === 'D' && doc.id != null
       ? arabicEquivalents(req, [doc.id]).then((m) => m.get(doc.id!) ?? 0)
       : 0,
+    // Articles are produced in a dossier approved for production (P2-27; Doc 1 §6.1).
+    dossierId != null
+      ? payload
+          .findByID({
+            collection: 'dossiers',
+            id: dossierId,
+            depth: 0,
+            overrideAccess: true,
+            req,
+            select: { status: true },
+          })
+          .catch(() => null)
+      : null,
   ])
 
   const tierOf = new Map((refs?.docs ?? []).map((r) => [r.id, r.tier ?? null]))
@@ -119,6 +134,7 @@ export async function checkArticle(
 
   return autoChecks({
     level: level != null,
+    dossier: inProduction(dossier?.status),
     code,
     standard: level ? withEquivalents(level, standards.levels[level], equivalents) : null,
     equivalents,

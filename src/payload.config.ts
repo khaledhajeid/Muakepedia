@@ -15,6 +15,9 @@ import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { RevisionRequests } from './collections/RevisionRequests'
 import { ConceptHistory } from './collections/ConceptHistory'
+import { DossierAssessments } from './collections/DossierAssessments'
+import { DossierDecisions } from './collections/DossierDecisions'
+import { Dossiers } from './collections/Dossiers'
 import { Concepts } from './collections/Concepts'
 import { EditorialDecisions } from './collections/EditorialDecisions'
 import { Terms } from './collections/Terms'
@@ -115,6 +118,9 @@ export default buildConfig({
     Concepts,
     Terms,
     ConceptHistory,
+    Dossiers,
+    DossierAssessments,
+    DossierDecisions,
     ArticleChecklists,
     ReviewReports,
     Authors,

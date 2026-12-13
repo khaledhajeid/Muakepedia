@@ -1,3 +1,9 @@
+import {
+  CRITERIA,
+  type Criterion,
+  DEFAULT_SELECTION,
+  type SelectionSettings,
+} from '@/dossiers/rules'
 import type { SourceTier } from '@/lib/csl'
 
 /*
@@ -44,6 +50,8 @@ export type Standards = {
    * null: no minimum beyond an upper or lower article.
    */
   minRelations: number | null
+  /** The dossier selection model (P2-27; Doc 1 table 6, §7.2). */
+  selection: SelectionSettings
 }
 
 /*
@@ -109,6 +117,7 @@ export const DEFAULT_STANDARDS: Standards = {
   },
   target: { items: 1000, by: '2027-06-30' },
   minRelations: null,
+  selection: DEFAULT_SELECTION,
 }
 
 /** How far ahead the review list looks for articles coming due. */
@@ -133,7 +142,28 @@ export type StoredStandards = Partial<Record<Lowercase<ArticleLevel>, StoredLeve
   targetItems?: number | null
   targetDate?: string | null
   minRelations?: number | null
+  selectionWeights?: Partial<Record<Criterion, number | null>> | null
+  selectionThreshold?: number | null
+  selectionMinCriterion?: number | null
+  selectionMinAssessors?: number | null
   updatedAt?: string | null
+}
+
+/** The selection model as saved, each value falling back to the documents' own. */
+export function selectionFrom(stored: StoredStandards | null | undefined): SelectionSettings {
+  const d = DEFAULT_SELECTION
+  if (!stored?.updatedAt) return d
+  const weights = { ...d.weights }
+  for (const c of CRITERIA) {
+    const w = stored.selectionWeights?.[c]
+    if (typeof w === 'number') weights[c] = w
+  }
+  return {
+    weights,
+    threshold: stored.selectionThreshold ?? d.threshold,
+    minCriterion: stored.selectionMinCriterion ?? d.minCriterion,
+    minAssessors: stored.selectionMinAssessors ?? d.minAssessors,
+  }
 }
 
 /**
@@ -162,6 +192,7 @@ export function standardsFrom(stored: StoredStandards | null | undefined): Stand
       by: stored.targetDate?.slice(0, 10) ?? DEFAULT_STANDARDS.target.by,
     },
     minRelations: stored.minRelations ?? null,
+    selection: selectionFrom(stored),
   }
 }
 

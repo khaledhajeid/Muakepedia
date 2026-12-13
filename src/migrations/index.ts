@@ -28,6 +28,7 @@ import * as migration_20261211_225502_p2_23_review_reports from './20261211_2255
 import * as migration_20261212_012827_p2_24_article_relations from './20261212_012827_p2_24_article_relations';
 import * as migration_20261212_234430_p2_25_decision_log from './20261212_234430_p2_25_decision_log';
 import * as migration_20261213_052005_p2_26_term_base from './20261213_052005_p2_26_term_base';
+import * as migration_20261213_184512_p2_27_dossiers from './20261213_184512_p2_27_dossiers';
 
 export const migrations = [
   {
@@ -178,6 +179,11 @@ export const migrations = [
   {
     up: migration_20261213_052005_p2_26_term_base.up,
     down: migration_20261213_052005_p2_26_term_base.down,
-    name: '20261213_052005_p2_26_term_base'
+    name: '20261213_052005_p2_26_term_base',
+  },
+  {
+    up: migration_20261213_184512_p2_27_dossiers.up,
+    down: migration_20261213_184512_p2_27_dossiers.down,
+    name: '20261213_184512_p2_27_dossiers'
   },
 ];

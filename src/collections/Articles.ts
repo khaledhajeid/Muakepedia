@@ -22,6 +22,7 @@ import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedOrServer, verifiedStaff } from '@/access/tree'
 import { checkInfobox } from '@/hooks/articleInfobox'
+import { PRODUCTION_STATUSES, PUBLIC_DOSSIER_STATUSES } from '@/dossiers/rules'
 import { ar } from '@/i18n/ar'
 import { previewPath } from '@/lib/previewPath'
 import { citedReferenceIds } from '@/lexical/citations'
@@ -1354,6 +1355,25 @@ export const Articles: CollectionConfig = {
               index: true,
               filterOptions: approvedNodes,
               admin: { description: t.primaryNodeHint },
+            },
+            {
+              name: 'primaryDossier',
+              label: ar.dossiers.article.primary,
+              type: 'relationship',
+              relationTo: 'dossiers',
+              index: true,
+              filterOptions: { status: { in: [...PRODUCTION_STATUSES] } },
+              admin: { description: ar.dossiers.article.primaryHint, allowCreate: false },
+            },
+            {
+              name: 'relatedDossiers',
+              label: ar.dossiers.article.related,
+              type: 'relationship',
+              relationTo: 'dossiers',
+              hasMany: true,
+              index: true,
+              filterOptions: { status: { in: [...PUBLIC_DOSSIER_STATUSES] } },
+              admin: { description: ar.dossiers.article.relatedHint, allowCreate: false },
             },
             {
               name: 'crossLinks',

@@ -61,6 +61,7 @@ const PUBLIC_COLLECTIONS: Record<string, 'all' | 'filtered'> = {
   concepts: 'filtered', // published (not draft)
   terms: 'filtered', // of published concepts; who checked them is staff's (field access)
   'concept-history': 'filtered', // of published concepts; who made a change is staff's
+  dossiers: 'filtered', // past the production gate; working sections are staff's (field access)
 }
 
 /** Staff-only collections: nothing for visitors. */
@@ -75,6 +76,8 @@ const STAFF_COLLECTIONS = [
   'article-checklists',
   'review-reports', // confidential: editors in scope, never the article's authors
   'editorial-decisions', // editors and the Super Admin; append-only (no update or delete)
+  'dossier-assessments', // each assessor their own, the Super Admin all; never deleted
+  'dossier-decisions', // the Super Admin decides; editors read; append-only
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */

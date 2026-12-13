@@ -75,6 +75,9 @@ export interface Config {
     concepts: Concept;
     terms: Term;
     'concept-history': ConceptHistory;
+    dossiers: Dossier;
+    'dossier-assessments': DossierAssessment;
+    'dossier-decisions': DossierDecision;
     'article-checklists': ArticleChecklist;
     'review-reports': ReviewReport;
     authors: Author;
@@ -103,6 +106,11 @@ export interface Config {
       narrower: 'concepts';
       history: 'concept-history';
     };
+    dossiers: {
+      articles: 'articles';
+      assessments: 'dossier-assessments';
+      decisions: 'dossier-decisions';
+    };
     'classification-nodes': {
       linksOut: 'node-relations';
       linksIn: 'node-relations';
@@ -121,6 +129,9 @@ export interface Config {
     concepts: ConceptsSelect<false> | ConceptsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'concept-history': ConceptHistorySelect<false> | ConceptHistorySelect<true>;
+    dossiers: DossiersSelect<false> | DossiersSelect<true>;
+    'dossier-assessments': DossierAssessmentsSelect<false> | DossierAssessmentsSelect<true>;
+    'dossier-decisions': DossierDecisionsSelect<false> | DossierDecisionsSelect<true>;
     'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
     'review-reports': ReviewReportsSelect<false> | ReviewReportsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
@@ -626,6 +637,14 @@ export interface Article {
    */
   primaryNode: number | ClassificationNode;
   /**
+   * الملف الذي أُنتجت المقالة فيه. لا تُنشر قبل اعتماده للإنتاج (قائمة الجودة، البند 1).
+   */
+  primaryDossier?: (number | null) | Dossier;
+  /**
+   * ملفات تُحال إليها المقالة دون أن تكون منها.
+   */
+  relatedDossiers?: (number | Dossier)[] | null;
+  /**
    * مداخل أخرى في الشجرة تتصل بها المقالة، مع نوع الصلة.
    */
   crossLinks?:
@@ -931,42 +950,204 @@ export interface Media {
   };
 }
 /**
- * كتّاب المقالات كما يظهرون للقراء: الاسم والصفة والانتماء والنبذة والصورة. منفصلون عن حسابات فريق التحرير.
+ * الملف البحثي وحدة الإنتاج: لا تُنتَج مقالاته قبل اعتماده. يُقيَّم المقترح بنموذج الانتقاء، ويعبر بوابتَي «معتمد للانتقاء» و«معتمد للإنتاج» بقرار موثق من القيادة العلمية.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "authors".
+ * via the `definition` "dossiers".
  */
-export interface Author {
+export interface Dossier {
   id: number;
+  /**
+   * القضية العلمية أو الحقل أو التيار الذي يتناوله الملف.
+   */
+  titleAr: string;
+  /**
+   * لماذا اختير هذا الموضوع؟ يُعلَن للقراء.
+   */
+  rationale: string;
+  /**
+   * ما الذي يشمله الملف؟ يُعلَن للقراء.
+   */
+  scope: string;
+  /**
+   * ما الذي يستبعده الملف، ولماذا؟ يُعلَن للقراء.
+   */
+  exclusions?: string | null;
+  /**
+   * ما الفروع والتخصصات والمفاهيم الداخلة فيه؟
+   */
+  scientificMap?: string | null;
+  /**
+   * ما المسائل المراد فهمها والإجابة عنها؟
+   */
+  researchQuestions?: string | null;
+  /**
+   * ما المصطلحات والمفاهيم المراد رصدها؟
+   */
+  terminologyMap?: string | null;
+  /**
+   * مفاهيم قاعدة المصطلحات التي يرصدها الملف. يرى القراء المنشور منها.
+   */
+  concepts?: (number | Concept)[] | null;
+  /**
+   * ما المقالات الرئيسية والفرعية والتأصيلية؟
+   */
+  encyclopedicPlan?: string | null;
+  /**
+   * المقالات التي هذا الملف ملفها الرئيسي.
+   */
+  articles?: {
+    docs?: (number | Article)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * من يبحث ويؤلف ويراجع؟ وما المخرجات المطلوبة؟
+   */
+  productionPlan?: string | null;
+  /**
+   * يحسبه النظام من التقييمات المقدمة. يراه المشرف العام وحده، حتى لا يتأثر المقيّمون بتقييمات غيرهم.
+   */
+  standing?: {
+    count?: number | null;
+    score?: number | null;
+    lowest?: number | null;
+    means?: {
+      significance?: number | null;
+      arabicNeed?: number | null;
+      currency?: number | null;
+      terminology?: number | null;
+      feasibility?: number | null;
+      outreach?: number | null;
+    };
+  };
+  assessments?: {
+    docs?: (number | DossierAssessment)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  decisions?: {
+    docs?: (number | DossierDecision)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * يُمنح عند الحفظ الأول ولا يتغير.
+   */
+  code?: string | null;
+  /**
+   * تتقدم الحالة خطوة خطوة. «معتمد للانتقاء» و«معتمد للإنتاج» و«مرفوض» لا تُبلَغ إلا بقرار من المشرف العام في «قرارات الملفات».
+   */
+  status:
+    | 'proposed'
+    | 'approvedForSelection'
+    | 'building'
+    | 'approvedForProduction'
+    | 'inProduction'
+    | 'complete'
+    | 'updating'
+    | 'rejected';
+  /**
+   * عقدة الشجرة المعرفية التي يقع فيها الملف.
+   */
+  field?: (number | null) | ClassificationNode;
+  titleEn?: string | null;
+  lead?: (number | null) | User;
+  /**
+   * يصير 1.0 عند اكتمال الملف، ويتقدم بعد كل تحديث.
+   */
+  version?: string | null;
+  /**
+   * من قرار القيادة. يُنشر للقراء.
+   */
+  selectionSummary?: string | null;
+  selectedAt?: string | null;
+  productionApprovedAt?: string | null;
+  completedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * سجل مستقل لكل مفهوم (MAC-): تعريفه ومصدره، وحقله، وسياق استعماله، وعلاقاته بالمفاهيم الأخرى والمقالات. تُربط به مصطلحاته العربية والأصلية واختصاراته، ولكل دلالة مختلفة للمصطلح الواحد مفهوم مستقل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concepts".
+ */
+export interface Concept {
+  id: number;
+  /**
+   * المصطلح العربي المعتمد عادةً. يُحدَّث تلقائيًا من المصطلح العربي المعتمد متى سُجِّل.
+   */
   nameAr: string;
-  nameEn?: string | null;
   /**
-   * مثل: أستاذ مشارك في علوم التمريض.
+   * تعريف علمي محرَّر يميّز المفهوم من غيره (ISO 704).
    */
-  title?: string | null;
-  affiliation?: string | null;
+  definition?: string | null;
   /**
-   * فقرة قصيرة تظهر في صفحة المؤلف وفي بطاقته عند اسمه في المقالة.
+   * المرجع الذي أُخذ منه التعريف. لا يُسجَّل تعريف بلا مصدر إلا إن كان من صياغة الفريق.
    */
-  bio?: string | null;
-  photo?: (number | null) | Media;
+  definitionSource?: (number | null) | Reference;
   /**
-   * يُولَّد من الاسم العربي عند الإنشاء ولا يتغيّر بتغيّر الاسم. تعديله يغيّر رابط صفحة المؤلف.
+   * الصفحة أو الفقرة، مثل: ص 42.
    */
-  slug?: string | null;
+  definitionLocator?: string | null;
   /**
-   * مثل 0000-0002-1825-0097، أو رابطه على orcid.org.
+   * يظهر للقراء موسومًا بذلك. لا يُوثَّق مصطلح تعريفه من صياغة الفريق.
    */
-  orcid?: string | null;
+  teamAuthored?: boolean | null;
   /**
-   * إن كان المؤلف من فريق التحرير، فلا يعتمد هذا الحساب مقالاته ولا يوقّع قائمة جودتها ولا تُحتسب مراجعته لها. يربطه المشرف العام وحده.
+   * سياق ظهور المصطلح أو استعماله وحدود المفهوم.
    */
-  user?: (number | null) | User;
+  scopeNote?: string | null;
+  terms?: {
+    docs?: (number | Term)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  broader?: (number | Concept)[] | null;
+  narrower?: {
+    docs?: (number | Concept)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   /**
-   * للتواصل الداخلي فقط؛ لا يظهر للقراء.
+   * تظهر العلاقة في صفحتي المفهومين.
    */
-  email?: string | null;
-  nameKey?: string | null;
+  related?: (number | Concept)[] | null;
+  /**
+   * المقالات التي تعالج المفهوم. تُحتسب مقابلاته العربية في الحد الأدنى لمراجع مقالات المستوى D.
+   */
+  articles?: (number | Article)[] | null;
+  history?: {
+    docs?: (number | ConceptHistory)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
+   */
+  code?: string | null;
+  /**
+   * المسودة لا يراها القراء. يُنشر المفهوم بجعله «معتمدًا»، ولا يُحذف بعدها: يُنزع اعتماده أو يُدمج أو يُفرّع.
+   */
+  status: 'draft' | 'active' | 'deprecated' | 'merged' | 'split';
+  /**
+   * عقدة التصنيف التي ينتمي إليها المفهوم.
+   */
+  field?: (number | null) | ClassificationNode;
+  /**
+   * المفهوم المعتمد الذي حلّ محله. تُحوَّل صفحته إليه.
+   */
+  mergedInto?: (number | null) | Concept;
+  /**
+   * المفاهيم المعتمدة التي حلّت محله، اثنان على الأقل.
+   */
+  splitInto?: (number | Concept)[] | null;
+  retirementNote?: string | null;
+  /**
+   * تُحفظ في سجل التطور مع تغيير التعريف أو الحالة. لا تُخزَّن في المفهوم.
+   */
+  changeNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1089,6 +1270,247 @@ export interface Reference {
     | null;
   sortKey?: string | null;
   createdBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * كل مصطلح سجل مستقل (MAT-) مرتبط بمفهومه: صيغته ولغته، واستعماله (معتمد أو بديل أو مقترح)، وفئته وحالته التحريرية، ومصادره. لا تُعتمد حالة «موثّق» إلا من مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  concept: number | Concept;
+  text: string;
+  form: 'arabic' | 'original' | 'abbreviation';
+  /**
+   * رمز اللغة، مثل: en أو fr أو la. العربية لا تحتاج إليه.
+   */
+  lang?: string | null;
+  /**
+   * مصطلح معتمد واحد لكل لغة في المفهوم؛ اعتماد آخر يجعل السابق بديلًا. المقترح يظهر للقراء موسومًا بأنه مقترح لا معيار معتمد.
+   */
+  usage: 'preferred' | 'alternate' | 'proposed';
+  /**
+   * طبيعة المصطلح، مستقلة عن حالته التحريرية.
+   */
+  category: 'stable' | 'renewing' | 'unstable' | 'new';
+  /**
+   * قيد التحقق: له مصدر أولي. متنازع عليه: مصدران على الأقل وبيان الآراء. موثّق: يعتمده مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
+   */
+  status: 'documented' | 'verifying' | 'proposed' | 'disputed';
+  /**
+   * المراجع التي ورد فيها المصطلح بهذه الصيغة.
+   */
+  sources?: (number | Reference)[] | null;
+  /**
+   * تُعرض الترجمات أو التسميات المتنازعة بمصادرها، ولا يُرجَّح بينها دون مسوِّغ معلن.
+   */
+  disputeNote?: string | null;
+  /**
+   * لا يُنسب وضع مصطلح إلى باحث إلا بمصدر يثبت ذلك.
+   */
+  coiner?: string | null;
+  coinerSource?: (number | null) | Reference;
+  novelty?: {
+    /**
+     * لا يُقال «جديد» لمجرد عدم العثور عليه في بحث سريع: وثّق بروتوكول البحث.
+     */
+    claimed?: boolean | null;
+    sense?: ('original' | 'arabic' | 'usage' | 'revived') | null;
+    searchedAt?: string | null;
+    databases?: string | null;
+    queries?: string | null;
+  };
+  /**
+   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
+   */
+  code?: string | null;
+  verification?: {
+    /**
+     * يدقق شخص غير مسؤول التوثيق التعريف ومصدره والمقابلات والمصادر. يسقط التدقيق إن تغيّر المصطلح أو مصادره أو مفهومه.
+     */
+    secondCheck?: boolean | null;
+    checkedBy?: (number | null) | User;
+    checkedAt?: string | null;
+    documentedBy?: (number | null) | User;
+    documentedAt?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * التعريفات والمقابلات السابقة وتواريخ تغيّرها ومصادرها، ودمج المفاهيم وتفريعها ونزع اعتمادها. يكتبه النظام ولا يُعدَّل ولا يُحذف.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-history".
+ */
+export interface ConceptHistory {
+  id: number;
+  concept: number | Concept;
+  conceptCode?: string | null;
+  kind: 'definition' | 'equivalent' | 'merge' | 'split' | 'deprecation' | 'reinstatement';
+  term?: (number | null) | Term;
+  termCode?: string | null;
+  before?: string | null;
+  after?: string | null;
+  source?: (number | null) | Reference;
+  targets?: (number | Concept)[] | null;
+  note?: string | null;
+  by?: (number | null) | User;
+  at: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * يقيّم كل مقيّم المقترح وحده، بدرجة من 1 إلى 5 لكل معيار مع تعليلها، بعد الإفصاح عن تضارب المصالح. لا يرى المقيّم إلا تقييمه.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dossier-assessments".
+ */
+export interface DossierAssessment {
+  id: number;
+  title?: string | null;
+  dossier: number | Dossier;
+  /**
+   * يُفصح المقيّم قبل التقييم عن أي علاقة شخصية أو مالية أو مؤسسية بالموضوع.
+   */
+  coi?: {
+    hasInterest?: ('no' | 'yes') | null;
+    details?: string | null;
+    /**
+     * إن كانت مؤثرة استُبعدتَ من تقييم هذا الملف.
+     */
+    material?: boolean | null;
+  };
+  criteria?: {
+    /**
+     * ما مكانة الموضوع في تطور حقله؟ وما أثره في حقول أخرى؟
+     */
+    significance?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+    /**
+     * ما مدى ندرة المحتوى العربي الرصين فيه؟ ومن المستفيد منه؟
+     */
+    arabicNeed?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+    /**
+     * هل يشهد تطورات متسارعة تجعل التوثيق المبكر مفيدًا؟
+     */
+    currency?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+    /**
+     * كم مفهومًا ومصطلحًا يحتاج إلى توثيق أو تأصيل أو ضبط؟
+     */
+    terminology?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+    /**
+     * هل تتوافر الخبرة والمصادر والوقت والمحكّمون؟
+     */
+    feasibility?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+    /**
+     * هل يتيح الموضوع حلقات وورشات ومواد تفسيرية؟
+     */
+    outreach?: {
+      score?: number | null;
+      reason?: string | null;
+    };
+  };
+  weighted?: number | null;
+  assessor?: (number | null) | User;
+  submittedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * سجل قرارات القيادة العلمية في الملفات: الانتقاء والاعتماد للإنتاج، قبولًا أو رفضًا أو تأجيلًا، مع المسوغ والبدائل المدروسة. يُحفظ كل قرار ولا يُعدَّل، بما فيها القرارات السلبية.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dossier-decisions".
+ */
+export interface DossierDecision {
+  id: number;
+  title?: string | null;
+  dossier: number | Dossier;
+  gate: 'selection' | 'production';
+  outcome: 'approve' | 'reject' | 'defer';
+  rationale: string;
+  alternatives?:
+    | {
+        topic: string;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * يُعرض للقراء في صفحة الملف بما يحقق الشفافية دون الإخلال بسرية المداولات.
+   */
+  publicSummary?: string | null;
+  score?: number | null;
+  assessorCount?: number | null;
+  snapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  decidedBy?: (number | null) | User;
+  decidedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * كتّاب المقالات كما يظهرون للقراء: الاسم والصفة والانتماء والنبذة والصورة. منفصلون عن حسابات فريق التحرير.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "authors".
+ */
+export interface Author {
+  id: number;
+  nameAr: string;
+  nameEn?: string | null;
+  /**
+   * مثل: أستاذ مشارك في علوم التمريض.
+   */
+  title?: string | null;
+  affiliation?: string | null;
+  /**
+   * فقرة قصيرة تظهر في صفحة المؤلف وفي بطاقته عند اسمه في المقالة.
+   */
+  bio?: string | null;
+  photo?: (number | null) | Media;
+  /**
+   * يُولَّد من الاسم العربي عند الإنشاء ولا يتغيّر بتغيّر الاسم. تعديله يغيّر رابط صفحة المؤلف.
+   */
+  slug?: string | null;
+  /**
+   * مثل 0000-0002-1825-0097، أو رابطه على orcid.org.
+   */
+  orcid?: string | null;
+  /**
+   * إن كان المؤلف من فريق التحرير، فلا يعتمد هذا الحساب مقالاته ولا يوقّع قائمة جودتها ولا تُحتسب مراجعته لها. يربطه المشرف العام وحده.
+   */
+  user?: (number | null) | User;
+  /**
+   * للتواصل الداخلي فقط؛ لا يظهر للقراء.
+   */
+  email?: string | null;
+  nameKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1299,180 +1721,6 @@ export interface EditorialDecision {
   withdrawal?: (number | null) | ArticleWithdrawal;
   recordedBy?: (number | null) | User;
   recordedAt?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * سجل مستقل لكل مفهوم (MAC-): تعريفه ومصدره، وحقله، وسياق استعماله، وعلاقاته بالمفاهيم الأخرى والمقالات. تُربط به مصطلحاته العربية والأصلية واختصاراته، ولكل دلالة مختلفة للمصطلح الواحد مفهوم مستقل.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "concepts".
- */
-export interface Concept {
-  id: number;
-  /**
-   * المصطلح العربي المعتمد عادةً. يُحدَّث تلقائيًا من المصطلح العربي المعتمد متى سُجِّل.
-   */
-  nameAr: string;
-  /**
-   * تعريف علمي محرَّر يميّز المفهوم من غيره (ISO 704).
-   */
-  definition?: string | null;
-  /**
-   * المرجع الذي أُخذ منه التعريف. لا يُسجَّل تعريف بلا مصدر إلا إن كان من صياغة الفريق.
-   */
-  definitionSource?: (number | null) | Reference;
-  /**
-   * الصفحة أو الفقرة، مثل: ص 42.
-   */
-  definitionLocator?: string | null;
-  /**
-   * يظهر للقراء موسومًا بذلك. لا يُوثَّق مصطلح تعريفه من صياغة الفريق.
-   */
-  teamAuthored?: boolean | null;
-  /**
-   * سياق ظهور المصطلح أو استعماله وحدود المفهوم.
-   */
-  scopeNote?: string | null;
-  terms?: {
-    docs?: (number | Term)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  broader?: (number | Concept)[] | null;
-  narrower?: {
-    docs?: (number | Concept)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * تظهر العلاقة في صفحتي المفهومين.
-   */
-  related?: (number | Concept)[] | null;
-  /**
-   * المقالات التي تعالج المفهوم. تُحتسب مقابلاته العربية في الحد الأدنى لمراجع مقالات المستوى D.
-   */
-  articles?: (number | Article)[] | null;
-  history?: {
-    docs?: (number | ConceptHistory)[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  /**
-   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
-   */
-  code?: string | null;
-  /**
-   * المسودة لا يراها القراء. يُنشر المفهوم بجعله «معتمدًا»، ولا يُحذف بعدها: يُنزع اعتماده أو يُدمج أو يُفرّع.
-   */
-  status: 'draft' | 'active' | 'deprecated' | 'merged' | 'split';
-  /**
-   * عقدة التصنيف التي ينتمي إليها المفهوم.
-   */
-  field?: (number | null) | ClassificationNode;
-  /**
-   * المفهوم المعتمد الذي حلّ محله. تُحوَّل صفحته إليه.
-   */
-  mergedInto?: (number | null) | Concept;
-  /**
-   * المفاهيم المعتمدة التي حلّت محله، اثنان على الأقل.
-   */
-  splitInto?: (number | Concept)[] | null;
-  retirementNote?: string | null;
-  /**
-   * تُحفظ في سجل التطور مع تغيير التعريف أو الحالة. لا تُخزَّن في المفهوم.
-   */
-  changeNote?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * كل مصطلح سجل مستقل (MAT-) مرتبط بمفهومه: صيغته ولغته، واستعماله (معتمد أو بديل أو مقترح)، وفئته وحالته التحريرية، ومصادره. لا تُعتمد حالة «موثّق» إلا من مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "terms".
- */
-export interface Term {
-  id: number;
-  concept: number | Concept;
-  text: string;
-  form: 'arabic' | 'original' | 'abbreviation';
-  /**
-   * رمز اللغة، مثل: en أو fr أو la. العربية لا تحتاج إليه.
-   */
-  lang?: string | null;
-  /**
-   * مصطلح معتمد واحد لكل لغة في المفهوم؛ اعتماد آخر يجعل السابق بديلًا. المقترح يظهر للقراء موسومًا بأنه مقترح لا معيار معتمد.
-   */
-  usage: 'preferred' | 'alternate' | 'proposed';
-  /**
-   * طبيعة المصطلح، مستقلة عن حالته التحريرية.
-   */
-  category: 'stable' | 'renewing' | 'unstable' | 'new';
-  /**
-   * قيد التحقق: له مصدر أولي. متنازع عليه: مصدران على الأقل وبيان الآراء. موثّق: يعتمده مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
-   */
-  status: 'documented' | 'verifying' | 'proposed' | 'disputed';
-  /**
-   * المراجع التي ورد فيها المصطلح بهذه الصيغة.
-   */
-  sources?: (number | Reference)[] | null;
-  /**
-   * تُعرض الترجمات أو التسميات المتنازعة بمصادرها، ولا يُرجَّح بينها دون مسوِّغ معلن.
-   */
-  disputeNote?: string | null;
-  /**
-   * لا يُنسب وضع مصطلح إلى باحث إلا بمصدر يثبت ذلك.
-   */
-  coiner?: string | null;
-  coinerSource?: (number | null) | Reference;
-  novelty?: {
-    /**
-     * لا يُقال «جديد» لمجرد عدم العثور عليه في بحث سريع: وثّق بروتوكول البحث.
-     */
-    claimed?: boolean | null;
-    sense?: ('original' | 'arabic' | 'usage' | 'revived') | null;
-    searchedAt?: string | null;
-    databases?: string | null;
-    queries?: string | null;
-  };
-  /**
-   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
-   */
-  code?: string | null;
-  verification?: {
-    /**
-     * يدقق شخص غير مسؤول التوثيق التعريف ومصدره والمقابلات والمصادر. يسقط التدقيق إن تغيّر المصطلح أو مصادره أو مفهومه.
-     */
-    secondCheck?: boolean | null;
-    checkedBy?: (number | null) | User;
-    checkedAt?: string | null;
-    documentedBy?: (number | null) | User;
-    documentedAt?: string | null;
-  };
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * التعريفات والمقابلات السابقة وتواريخ تغيّرها ومصادرها، ودمج المفاهيم وتفريعها ونزع اعتمادها. يكتبه النظام ولا يُعدَّل ولا يُحذف.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "concept-history".
- */
-export interface ConceptHistory {
-  id: number;
-  concept: number | Concept;
-  conceptCode?: string | null;
-  kind: 'definition' | 'equivalent' | 'merge' | 'split' | 'deprecation' | 'reinstatement';
-  term?: (number | null) | Term;
-  termCode?: string | null;
-  before?: string | null;
-  after?: string | null;
-  source?: (number | null) | Reference;
-  targets?: (number | Concept)[] | null;
-  note?: string | null;
-  by?: (number | null) | User;
-  at: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -1802,6 +2050,18 @@ export interface PayloadLockedDocument {
         value: number | ConceptHistory;
       } | null)
     | ({
+        relationTo: 'dossiers';
+        value: number | Dossier;
+      } | null)
+    | ({
+        relationTo: 'dossier-assessments';
+        value: number | DossierAssessment;
+      } | null)
+    | ({
+        relationTo: 'dossier-decisions';
+        value: number | DossierDecision;
+      } | null)
+    | ({
         relationTo: 'article-checklists';
         value: number | ArticleChecklist;
       } | null)
@@ -1954,6 +2214,8 @@ export interface ArticlesSelect<T extends boolean = true> {
         id?: T;
       };
   primaryNode?: T;
+  primaryDossier?: T;
+  relatedDossiers?: T;
   crossLinks?:
     | T
     | {
@@ -2236,6 +2498,140 @@ export interface ConceptHistorySelect<T extends boolean = true> {
   note?: T;
   by?: T;
   at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dossiers_select".
+ */
+export interface DossiersSelect<T extends boolean = true> {
+  titleAr?: T;
+  rationale?: T;
+  scope?: T;
+  exclusions?: T;
+  scientificMap?: T;
+  researchQuestions?: T;
+  terminologyMap?: T;
+  concepts?: T;
+  encyclopedicPlan?: T;
+  articles?: T;
+  productionPlan?: T;
+  standing?:
+    | T
+    | {
+        count?: T;
+        score?: T;
+        lowest?: T;
+        means?:
+          | T
+          | {
+              significance?: T;
+              arabicNeed?: T;
+              currency?: T;
+              terminology?: T;
+              feasibility?: T;
+              outreach?: T;
+            };
+      };
+  assessments?: T;
+  decisions?: T;
+  code?: T;
+  status?: T;
+  field?: T;
+  titleEn?: T;
+  lead?: T;
+  version?: T;
+  selectionSummary?: T;
+  selectedAt?: T;
+  productionApprovedAt?: T;
+  completedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dossier-assessments_select".
+ */
+export interface DossierAssessmentsSelect<T extends boolean = true> {
+  title?: T;
+  dossier?: T;
+  coi?:
+    | T
+    | {
+        hasInterest?: T;
+        details?: T;
+        material?: T;
+      };
+  criteria?:
+    | T
+    | {
+        significance?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+        arabicNeed?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+        currency?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+        terminology?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+        feasibility?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+        outreach?:
+          | T
+          | {
+              score?: T;
+              reason?: T;
+            };
+      };
+  weighted?: T;
+  assessor?: T;
+  submittedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "dossier-decisions_select".
+ */
+export interface DossierDecisionsSelect<T extends boolean = true> {
+  title?: T;
+  dossier?: T;
+  gate?: T;
+  outcome?: T;
+  rationale?: T;
+  alternatives?:
+    | T
+    | {
+        topic?: T;
+        reason?: T;
+        id?: T;
+      };
+  publicSummary?: T;
+  score?: T;
+  assessorCount?: T;
+  snapshot?: T;
+  decidedBy?: T;
+  decidedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3069,6 +3465,20 @@ export interface EditorialStandard {
    */
   minRelations?: number | null;
   /**
+   * مجموعها 100.
+   */
+  selectionWeights: {
+    significance: number;
+    arabicNeed: number;
+    currency: number;
+    terminology: number;
+    feasibility: number;
+    outreach: number;
+  };
+  selectionThreshold: number;
+  selectionMinCriterion: number;
+  selectionMinAssessors: number;
+  /**
    * تحددها القيادة (السياسة التحريرية، 6.3). تُحذف كل ليلة التقارير التي مضت على تقديمها هذه المدة، مع ملفاتها. اتركها فارغة للاحتفاظ بها دون حد.
    */
   reportRetentionYears?: number | null;
@@ -3231,6 +3641,19 @@ export interface EditorialStandardsSelect<T extends boolean = true> {
   targetItems?: T;
   targetDate?: T;
   minRelations?: T;
+  selectionWeights?:
+    | T
+    | {
+        significance?: T;
+        arabicNeed?: T;
+        currency?: T;
+        terminology?: T;
+        feasibility?: T;
+        outreach?: T;
+      };
+  selectionThreshold?: T;
+  selectionMinCriterion?: T;
+  selectionMinAssessors?: T;
   reportRetentionYears?: T;
   updatedAt?: T;
   createdAt?: T;

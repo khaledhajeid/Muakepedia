@@ -13,6 +13,8 @@ export const publicPaths = {
   node: (code: string) => `/التصنيف/${code}`,
   /** A concept of the term base (P2-26); a term's code redirects to its concept. */
   concept: (code: string) => `/t/${code}`,
+  /** A research dossier (P2-27), once past the production gate. */
+  dossier: (code: string) => `/d/${code}`,
 }
 
 /** Prefixes that belong to the system, never to a redirect. */

@@ -11,8 +11,8 @@ import { checkReferences, type LevelStandard } from './standards'
  * Items are checked by the server where the data exists (level, code, references, review,
  * disclosures, images, internal links, metadata) and attested by the editor where only a
  * person can judge (a definition, a reference read first hand, originality). Some attested
- * items become automatic as their data arrives: article relations (P2-24) and terms (P2-26)
- * are; dossiers (P2-27) will be.
+ * items become automatic as their data arrives: article relations (P2-24), terms (P2-26) and
+ * dossiers (P2-27) are.
  */
 
 /** Table 13's items, in its order. */
@@ -73,7 +73,14 @@ export type Attestations = Partial<Record<AttestedItem, boolean | null>>
 
 /** What an automatic item found, for the editor to fix. */
 export type AutoResult =
-  | { item: 'level'; ok: boolean }
+  | {
+      item: 'level'
+      ok: boolean
+      /** A level is set. */
+      level: boolean
+      /** The primary dossier is approved for production (P2-27; Doc 1 §6.1). */
+      dossier: boolean
+    }
   | { item: 'code'; ok: boolean }
   | {
       item: 'minReferences'
@@ -115,6 +122,8 @@ export type MediaFacts = {
 /** Everything the automatic items need, gathered by the server (`src/editorial/loadChecklist.ts`). */
 export type ChecklistFacts = {
   level: boolean
+  /** The article's primary dossier is past the production gate (P2-27). */
+  dossier: boolean
   code: boolean
   /** The level's standard, or null when the article has no level. */
   standard: Pick<LevelStandard, 'minReferences' | 'tierRule'> | null
@@ -150,7 +159,7 @@ export function autoChecks(facts: ChecklistFacts): AutoResult[] {
   const incomplete = facts.media.filter((m) => !mediaComplete(m)).length
   const gaps = disclosureGaps(facts.disclosures)
   return [
-    { item: 'level', ok: facts.level },
+    { item: 'level', ok: facts.level && facts.dossier, level: facts.level, dossier: facts.dossier },
     { item: 'code', ok: facts.code },
     {
       item: 'minReferences',

@@ -58,6 +58,7 @@ const draft = (data: Partial<Article> = {}, user = editor) =>
       references: ready.references,
       disclosures: ready.disclosures,
       relations: ready.relations,
+      primaryDossier: ready.primaryDossier,
       ...data,
     } as Article,
     draft: true,
