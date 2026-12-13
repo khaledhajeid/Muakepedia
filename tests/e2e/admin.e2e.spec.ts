@@ -1470,6 +1470,117 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('a published concept has its page, terms and JSON-LD; a term code leads to it', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const tag = `e2e-term-${Date.now()}`
+    const { next: nextCode, issued } = codeMaker()
+    const { references } = await publishable(payload)
+    const { docs } = await payload.find({
+      collection: 'users',
+      where: { role: { equals: 'superAdmin' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const user = docs[0]
+    const field = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مجال ${tag}`,
+        nameEn: `Domain ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const concept = await payload.create({
+      collection: 'concepts',
+      data: {
+        nameAr: `خوارزمية ${tag}`,
+        definition: 'سلسلة منتهية من الخطوات المحددة لحل مسألة.',
+        definitionSource: references[0],
+        field: field.id,
+      } as RequiredDataFromCollectionSlug<'concepts'>,
+      user,
+      overrideAccess: true,
+    })
+    const term = (data: Record<string, unknown>) =>
+      payload.create({
+        collection: 'terms',
+        data: {
+          concept: concept.id,
+          category: 'stable',
+          status: 'verifying',
+          sources: [references[1]],
+          ...data,
+        } as RequiredDataFromCollectionSlug<'terms'>,
+        user,
+        overrideAccess: true,
+      })
+    try {
+      await term({ text: `خوارزمية ${tag}`, form: 'arabic', usage: 'preferred' })
+      const original = await term({
+        text: 'Algorithm',
+        form: 'original',
+        lang: 'en',
+        usage: 'preferred',
+      })
+      await term({ text: `خوارزم ${tag}`, form: 'arabic', usage: 'proposed', status: 'proposed' })
+      await payload.update({
+        collection: 'concepts',
+        id: concept.id,
+        data: { status: 'active' },
+        user,
+        overrideAccess: true,
+      })
+
+      await page.goto(`/admin/collections/concepts/${concept.id}`)
+      await expect(page.locator('#field-nameAr')).toHaveValue(`خوارزمية ${tag}`)
+      await page.getByRole('button', { name: 'المصطلحات', exact: true }).click()
+      await expect(page.getByText('Algorithm').first()).toBeVisible()
+      await page.screenshot({ path: testInfo.outputPath('concept-admin.png'), fullPage: true })
+
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await context.newPage()
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await visitor.emulateMedia({ colorScheme })
+        const response = await visitor.goto(`/t/${concept.code}`)
+        expect(response?.status()).toBe(200)
+        await expect(visitor.locator('h1')).toHaveText(`خوارزمية ${tag}`)
+        await expect(visitor.locator('.mk-article__title-en')).toHaveText('Algorithm')
+        await expect(visitor.locator('.mk-concept__definition')).toContainText('سلسلة منتهية')
+        await expect(visitor.locator('.mk-concept__terms > li')).toHaveCount(3)
+        await expect(visitor.getByText('مقابل مقترح، لا معيار معتمد.')).toBeVisible()
+        const ld = JSON.parse(
+          (await visitor.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
+        )
+        expect(ld).toMatchObject({ '@type': 'DefinedTerm', termCode: concept.code })
+        await expectNoA11yViolations(visitor)
+        await visitor.screenshot({
+          path: testInfo.outputPath(`concept-${colorScheme}.png`),
+          fullPage: true,
+        })
+      }
+      await visitor.goto(`/t/${original.code}`)
+      await expect(visitor).toHaveURL(new RegExp(`/t/${concept.code}#${original.code}$`))
+      await context.close()
+    } finally {
+      await payload.db.deleteMany({
+        collection: 'concept-history',
+        where: { concept: { equals: concept.id } },
+      })
+      await payload.db.deleteMany({
+        collection: 'terms',
+        where: { concept: { equals: concept.id } },
+      })
+      await payload.db.deleteMany({ collection: 'concepts', where: { id: { equals: concept.id } } })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
   test('Super Admin edits the site pages, and the editorial policy publishes by version', async ({}, testInfo) => {
     await page.goto('/admin')
     await expect(page.getByText('صفحات الموقع').first()).toBeVisible()

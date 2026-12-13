@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import type { BodyData, MediaView } from '@/components/body/render'
 import { citedReferenceIds } from '@/lexical/citations'
 import { bodyMediaIds } from '@/lexical/bodyMedia'
+import { linkedConceptIds } from '@/lexical/glossary'
 import type { CslItem } from '@/lib/csl'
 import { publicPaths } from '@/lib/publicPaths'
 import type { Article } from '@/payload-types'
@@ -23,10 +24,11 @@ const unique = (ids: (Id | null)[]): number[] => [
 /**
  * Loads what an article body points to, for `ArticleBody`, `Footnotes` and `Bibliography`
  * (P2-10): its references (those it lists and those it cites), the images its figures and
- * galleries show, and the articles it links to. Reads go through the collections' access
- * rules as the visitor of `req` (anonymous when omitted), so a public page only gets
- * approved images and published, unarchived articles; anything else is left out and the
- * renderer shows it unlinked or not at all.
+ * galleries show, the articles it links to and the concepts its terms link to (P2-26).
+ * Reads go through the collections' access rules as the visitor of `req` (anonymous when
+ * omitted), so a public page only gets approved images, published, unarchived articles and
+ * published concepts; anything else is left out and the renderer shows it unlinked or not
+ * at all.
  */
 export async function loadBodyData(
   payload: Payload,
@@ -37,9 +39,10 @@ export async function loadBodyData(
   const refIds = unique([...(article.references ?? []).map(idOf), ...citedReferenceIds(body)])
   const mediaIds = unique(bodyMediaIds(body))
   const articleIds = unique(linkedArticleIds(body))
+  const conceptIds = unique(linkedConceptIds(body))
   const common = { overrideAccess: false, depth: 0, pagination: false, req } as const
 
-  const [refs, media, articles] = await Promise.all([
+  const [refs, media, articles, concepts] = await Promise.all([
     refIds.length
       ? payload.find({
           ...common,
@@ -73,6 +76,15 @@ export async function loadBodyData(
           collection: 'articles',
           where: { id: { in: articleIds } },
           select: { slug: true, titleAr: true },
+        })
+      : null,
+    // Readers see concepts once published (draft ones are left out).
+    conceptIds.length
+      ? payload.find({
+          ...common,
+          collection: 'concepts',
+          where: { id: { in: conceptIds } },
+          select: { code: true, definition: true },
         })
       : null,
   ])
@@ -109,7 +121,16 @@ export async function loadBodyData(
       .map((a) => [String(a.id), { href: publicPaths.article(a.slug!), title: a.titleAr }]),
   )
 
-  return { references, media: mediaViews, articles: links }
+  const conceptLinks = new Map(
+    (concepts?.docs ?? [])
+      .filter((c) => c.code)
+      .map((c) => [
+        String(c.id),
+        { href: publicPaths.concept(c.code!), definition: c.definition ?? null },
+      ]),
+  )
+
+  return { references, media: mediaViews, articles: links, concepts: conceptLinks }
 }
 
 /** Arabic names of tree nodes by code, for the infobox's node entries (approved nodes only). */

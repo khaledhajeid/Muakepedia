@@ -9,6 +9,8 @@ import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
+import { arabicEquivalents } from '@/terminology/load'
+import { PUBLIC_CONCEPT_STATUSES, termSourcesOf } from '@/terminology/rules'
 
 import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
 
@@ -349,9 +351,29 @@ async function signedOf(req: PayloadRequest, rows: LiveRow[]) {
   )
 }
 
+/** The terms of published concepts and their sources (P2-26). */
+async function termsOf(req: PayloadRequest) {
+  const { docs } = await req.payload.find({
+    collection: 'terms',
+    where: { 'concept.status': { in: [...PUBLIC_CONCEPT_STATUSES] } },
+    pagination: false,
+    depth: 0,
+    select: { sources: true },
+    overrideAccess: false,
+    req,
+  })
+  return termSourcesOf(docs)
+}
+
 export async function quality(req: PayloadRequest) {
   if (!activeUser(req.user)) return null
   const [rows, standards] = await Promise.all([liveArticles(req), loadStandards(req.payload, req)])
-  const [tiers, signed] = await Promise.all([tiersOf(req, rows), signedOf(req, rows)])
-  return qualityOf(rows, standards, tiers, signed)
+  const levelD = rows.filter((r) => r.level === 'D').map((r) => r.id)
+  const [tiers, signed, equivalents, terms] = await Promise.all([
+    tiersOf(req, rows),
+    signedOf(req, rows),
+    arabicEquivalents(req, levelD),
+    termsOf(req),
+  ])
+  return qualityOf(rows, standards, tiers, signed, equivalents, terms)
 }

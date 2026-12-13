@@ -461,6 +461,21 @@ html[dir='rtl'] .template-default {
   text-decoration: underline wavy;
 }
 
+/* A term linked to the term base (P2-26): dotted, as on the public page. */
+.mk-term {
+  display: inline-block;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  unicode-bidi: isolate;
+}
+
+.mk-term--muted {
+  color: var(--theme-elevation-650);
+  font-style: italic;
+  text-decoration: none;
+}
+
 /*
  * Callout (P2-07): a whole-box tint and border by kind, its kind named first in the header.
  * Note is neutral, definition in the brand maroon, example in green, warning in amber.

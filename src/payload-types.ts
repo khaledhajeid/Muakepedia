@@ -72,6 +72,9 @@ export interface Config {
     'revision-requests': RevisionRequest;
     'article-withdrawals': ArticleWithdrawal;
     'editorial-decisions': EditorialDecision;
+    concepts: Concept;
+    terms: Term;
+    'concept-history': ConceptHistory;
     'article-checklists': ArticleChecklist;
     'review-reports': ReviewReport;
     authors: Author;
@@ -95,6 +98,11 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    concepts: {
+      terms: 'terms';
+      narrower: 'concepts';
+      history: 'concept-history';
+    };
     'classification-nodes': {
       linksOut: 'node-relations';
       linksIn: 'node-relations';
@@ -110,6 +118,9 @@ export interface Config {
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
     'editorial-decisions': EditorialDecisionsSelect<false> | EditorialDecisionsSelect<true>;
+    concepts: ConceptsSelect<false> | ConceptsSelect<true>;
+    terms: TermsSelect<false> | TermsSelect<true>;
+    'concept-history': ConceptHistorySelect<false> | ConceptHistorySelect<true>;
     'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
     'review-reports': ReviewReportsSelect<false> | ReviewReportsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
@@ -211,9 +222,9 @@ export interface User {
    */
   scopeNodes?: (number | ClassificationNode)[] | null;
   /**
-   * مهندس المعرفة: قرارات الشجرة الصغرى وطابور مقترحات العُقد.
+   * مهندس المعرفة: قرارات الشجرة الصغرى وطابور مقترحات العُقد. مسؤول التوثيق المصطلحي: اعتماد حالة «موثّق» للمصطلحات، وتحرير قاعدة المصطلحات.
    */
-  capabilities?: 'knowledgeEngineer'[] | null;
+  capabilities?: ('knowledgeEngineer' | 'terminologist')[] | null;
   /**
    * الحساب المعطّل لا يستطيع الدخول، ولا تُحذف أعماله.
    */
@@ -1292,6 +1303,180 @@ export interface EditorialDecision {
   createdAt: string;
 }
 /**
+ * سجل مستقل لكل مفهوم (MAC-): تعريفه ومصدره، وحقله، وسياق استعماله، وعلاقاته بالمفاهيم الأخرى والمقالات. تُربط به مصطلحاته العربية والأصلية واختصاراته، ولكل دلالة مختلفة للمصطلح الواحد مفهوم مستقل.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concepts".
+ */
+export interface Concept {
+  id: number;
+  /**
+   * المصطلح العربي المعتمد عادةً. يُحدَّث تلقائيًا من المصطلح العربي المعتمد متى سُجِّل.
+   */
+  nameAr: string;
+  /**
+   * تعريف علمي محرَّر يميّز المفهوم من غيره (ISO 704).
+   */
+  definition?: string | null;
+  /**
+   * المرجع الذي أُخذ منه التعريف. لا يُسجَّل تعريف بلا مصدر إلا إن كان من صياغة الفريق.
+   */
+  definitionSource?: (number | null) | Reference;
+  /**
+   * الصفحة أو الفقرة، مثل: ص 42.
+   */
+  definitionLocator?: string | null;
+  /**
+   * يظهر للقراء موسومًا بذلك. لا يُوثَّق مصطلح تعريفه من صياغة الفريق.
+   */
+  teamAuthored?: boolean | null;
+  /**
+   * سياق ظهور المصطلح أو استعماله وحدود المفهوم.
+   */
+  scopeNote?: string | null;
+  terms?: {
+    docs?: (number | Term)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  broader?: (number | Concept)[] | null;
+  narrower?: {
+    docs?: (number | Concept)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * تظهر العلاقة في صفحتي المفهومين.
+   */
+  related?: (number | Concept)[] | null;
+  /**
+   * المقالات التي تعالج المفهوم. تُحتسب مقابلاته العربية في الحد الأدنى لمراجع مقالات المستوى D.
+   */
+  articles?: (number | Article)[] | null;
+  history?: {
+    docs?: (number | ConceptHistory)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  /**
+   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
+   */
+  code?: string | null;
+  /**
+   * المسودة لا يراها القراء. يُنشر المفهوم بجعله «معتمدًا»، ولا يُحذف بعدها: يُنزع اعتماده أو يُدمج أو يُفرّع.
+   */
+  status: 'draft' | 'active' | 'deprecated' | 'merged' | 'split';
+  /**
+   * عقدة التصنيف التي ينتمي إليها المفهوم.
+   */
+  field?: (number | null) | ClassificationNode;
+  /**
+   * المفهوم المعتمد الذي حلّ محله. تُحوَّل صفحته إليه.
+   */
+  mergedInto?: (number | null) | Concept;
+  /**
+   * المفاهيم المعتمدة التي حلّت محله، اثنان على الأقل.
+   */
+  splitInto?: (number | Concept)[] | null;
+  retirementNote?: string | null;
+  /**
+   * تُحفظ في سجل التطور مع تغيير التعريف أو الحالة. لا تُخزَّن في المفهوم.
+   */
+  changeNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * كل مصطلح سجل مستقل (MAT-) مرتبط بمفهومه: صيغته ولغته، واستعماله (معتمد أو بديل أو مقترح)، وفئته وحالته التحريرية، ومصادره. لا تُعتمد حالة «موثّق» إلا من مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  concept: number | Concept;
+  text: string;
+  form: 'arabic' | 'original' | 'abbreviation';
+  /**
+   * رمز اللغة، مثل: en أو fr أو la. العربية لا تحتاج إليه.
+   */
+  lang?: string | null;
+  /**
+   * مصطلح معتمد واحد لكل لغة في المفهوم؛ اعتماد آخر يجعل السابق بديلًا. المقترح يظهر للقراء موسومًا بأنه مقترح لا معيار معتمد.
+   */
+  usage: 'preferred' | 'alternate' | 'proposed';
+  /**
+   * طبيعة المصطلح، مستقلة عن حالته التحريرية.
+   */
+  category: 'stable' | 'renewing' | 'unstable' | 'new';
+  /**
+   * قيد التحقق: له مصدر أولي. متنازع عليه: مصدران على الأقل وبيان الآراء. موثّق: يعتمده مسؤول التوثيق المصطلحي بعد تدقيق شخص ثانٍ.
+   */
+  status: 'documented' | 'verifying' | 'proposed' | 'disputed';
+  /**
+   * المراجع التي ورد فيها المصطلح بهذه الصيغة.
+   */
+  sources?: (number | Reference)[] | null;
+  /**
+   * تُعرض الترجمات أو التسميات المتنازعة بمصادرها، ولا يُرجَّح بينها دون مسوِّغ معلن.
+   */
+  disputeNote?: string | null;
+  /**
+   * لا يُنسب وضع مصطلح إلى باحث إلا بمصدر يثبت ذلك.
+   */
+  coiner?: string | null;
+  coinerSource?: (number | null) | Reference;
+  novelty?: {
+    /**
+     * لا يُقال «جديد» لمجرد عدم العثور عليه في بحث سريع: وثّق بروتوكول البحث.
+     */
+    claimed?: boolean | null;
+    sense?: ('original' | 'arabic' | 'usage' | 'revived') | null;
+    searchedAt?: string | null;
+    databases?: string | null;
+    queries?: string | null;
+  };
+  /**
+   * معرّف ثابت لا يتغير ولا يُعاد استعماله.
+   */
+  code?: string | null;
+  verification?: {
+    /**
+     * يدقق شخص غير مسؤول التوثيق التعريف ومصدره والمقابلات والمصادر. يسقط التدقيق إن تغيّر المصطلح أو مصادره أو مفهومه.
+     */
+    secondCheck?: boolean | null;
+    checkedBy?: (number | null) | User;
+    checkedAt?: string | null;
+    documentedBy?: (number | null) | User;
+    documentedAt?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * التعريفات والمقابلات السابقة وتواريخ تغيّرها ومصادرها، ودمج المفاهيم وتفريعها ونزع اعتمادها. يكتبه النظام ولا يُعدَّل ولا يُحذف.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-history".
+ */
+export interface ConceptHistory {
+  id: number;
+  concept: number | Concept;
+  conceptCode?: string | null;
+  kind: 'definition' | 'equivalent' | 'merge' | 'split' | 'deprecation' | 'reinstatement';
+  term?: (number | null) | Term;
+  termCode?: string | null;
+  before?: string | null;
+  after?: string | null;
+  source?: (number | null) | Reference;
+  targets?: (number | Concept)[] | null;
+  note?: string | null;
+  by?: (number | null) | User;
+  at: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * قائمة فحص الجودة كما وقّعها المحرر العلمي لكل إصدار منشور. تُحفظ عند النشر ولا تُعدَّل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1603,6 +1788,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'editorial-decisions';
         value: number | EditorialDecision;
+      } | null)
+    | ({
+        relationTo: 'concepts';
+        value: number | Concept;
+      } | null)
+    | ({
+        relationTo: 'terms';
+        value: number | Term;
+      } | null)
+    | ({
+        relationTo: 'concept-history';
+        value: number | ConceptHistory;
       } | null)
     | ({
         relationTo: 'article-checklists';
@@ -1954,6 +2151,91 @@ export interface EditorialDecisionsSelect<T extends boolean = true> {
   withdrawal?: T;
   recordedBy?: T;
   recordedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concepts_select".
+ */
+export interface ConceptsSelect<T extends boolean = true> {
+  nameAr?: T;
+  definition?: T;
+  definitionSource?: T;
+  definitionLocator?: T;
+  teamAuthored?: T;
+  scopeNote?: T;
+  terms?: T;
+  broader?: T;
+  narrower?: T;
+  related?: T;
+  articles?: T;
+  history?: T;
+  code?: T;
+  status?: T;
+  field?: T;
+  mergedInto?: T;
+  splitInto?: T;
+  retirementNote?: T;
+  changeNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms_select".
+ */
+export interface TermsSelect<T extends boolean = true> {
+  concept?: T;
+  text?: T;
+  form?: T;
+  lang?: T;
+  usage?: T;
+  category?: T;
+  status?: T;
+  sources?: T;
+  disputeNote?: T;
+  coiner?: T;
+  coinerSource?: T;
+  novelty?:
+    | T
+    | {
+        claimed?: T;
+        sense?: T;
+        searchedAt?: T;
+        databases?: T;
+        queries?: T;
+      };
+  code?: T;
+  verification?:
+    | T
+    | {
+        secondCheck?: T;
+        checkedBy?: T;
+        checkedAt?: T;
+        documentedBy?: T;
+        documentedAt?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "concept-history_select".
+ */
+export interface ConceptHistorySelect<T extends boolean = true> {
+  concept?: T;
+  conceptCode?: T;
+  kind?: T;
+  term?: T;
+  termCode?: T;
+  before?: T;
+  after?: T;
+  source?: T;
+  targets?: T;
+  note?: T;
+  by?: T;
+  at?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -3328,6 +3610,23 @@ export interface VideoBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'video';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "GlossaryTermBlock".
+ */
+export interface GlossaryTermBlock {
+  /**
+   * المصطلح كما يرد في الجملة.
+   */
+  text: string;
+  /**
+   * المفهوم في قاعدة المصطلحات. يرى القارئ تعريفه ويصل إلى صفحته.
+   */
+  concept: number | Concept;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'glossaryTerm';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

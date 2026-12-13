@@ -2,7 +2,7 @@
  * Article body → React for the public site (P2-10). Every node the editor can store has a
  * rendering here (src/lexical/editor.ts): paragraphs, headings with anchors, lists, quotations,
  * links, author–date citations, footnotes, figures, galleries, tables, formulas, callouts,
- * videos and authority identifiers. A node it doesn't know renders its children, or nothing:
+ * videos, authority identifiers and terms of the term base. A node it doesn't know renders its children, or nothing:
  * never its raw data.
  *
  * Rendering is a plain synchronous walk, so it works in Server Components and in tests. What
@@ -32,6 +32,7 @@ import {
 import { FIGURE_BLOCK, figureMediaId, type FigureFields } from '@/lexical/figures'
 import { FOOTNOTE_BLOCK } from '@/lexical/footnotes'
 import { GALLERY_BLOCK, mediaIds } from '@/lexical/galleries'
+import { GLOSSARY_BLOCK, glossaryConceptId } from '@/lexical/glossary'
 import { linkedArticleId } from '@/lexical/linkFeature'
 import { isSafeLinkUrl } from '@/lexical/linkUrl'
 import { CHEM_BLOCK, EQUATION_BLOCK, isNotation, MATH_BLOCK, renderFormula } from '@/lexical/math'
@@ -58,11 +59,16 @@ export type MediaView = {
 
 export type ArticleLink = { href: string; title: string }
 
+/** A concept of the term base a term links to: its page, and its definition for the tooltip. */
+export type ConceptLink = { href: string; definition: string | null }
+
 /** What the body points to, loaded by `loadBodyData`, keyed by id as a string. */
 export type BodyData = {
   references: Map<string, CslItem>
   media: Map<string, MediaView>
   articles: Map<string, ArticleLink>
+  /** Concepts readers can see (P2-26); a term whose concept is missing stays plain text. */
+  concepts?: Map<string, ConceptLink>
 }
 
 export type BodyContext = {
@@ -194,6 +200,18 @@ function authority(fields: Record<string, unknown>, ctx: BodyContext): ReactNode
   )
 }
 
+function glossaryTerm(fields: Record<string, unknown>, ctx: BodyContext): ReactNode {
+  const text = typeof fields.text === 'string' ? fields.text : ''
+  const id = glossaryConceptId(fields)
+  const target = id == null ? undefined : ctx.data.concepts?.get(String(id))
+  if (!text || !target || ctx.inLink) return text
+  return (
+    <a className="mk-term" href={target.href} title={target.definition ?? undefined}>
+      {text}
+    </a>
+  )
+}
+
 function inlineBlock(node: LexicalNode, ctx: BodyContext): ReactNode {
   const fields = node.fields ?? {}
   switch (fields.blockType) {
@@ -207,6 +225,8 @@ function inlineBlock(node: LexicalNode, ctx: BodyContext): ReactNode {
       return formula(fields.formula, 'chem', false)
     case AUTHORITY_BLOCK:
       return authority(fields, ctx)
+    case GLOSSARY_BLOCK:
+      return glossaryTerm(fields, ctx)
     default:
       return null
   }

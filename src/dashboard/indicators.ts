@@ -8,6 +8,7 @@ import {
 import { countRelations, meetsRelations, ownRows, type RelationRow } from '@/editorial/relations'
 import type { SourceTier } from '@/lib/csl'
 import type { Article } from '@/payload-types'
+import { withEquivalents } from '@/terminology/rules'
 
 /*
  * The production and quality figures (Doc 1 §13.2 and table 17), computed from the live
@@ -46,6 +47,8 @@ export type Quality = {
    * standards' minimum links to published articles (P2-24).
    */
   links: { met: number; of: number }
+  /** Terms of published concepts with a verifiable source (P2-26). */
+  terms: { met: number; of: number }
 }
 
 /** Links between published articles, counted for each from both ends. */
@@ -97,6 +100,9 @@ export function qualityOf(
   standards: Standards,
   tiers: Map<number, SourceTier | null>,
   signed: Set<string> = new Set(),
+  /** Arabic equivalents of the concepts each article documents (level D's minimum). */
+  equivalents: Map<number, number> = new Map(),
+  terms: { met: number; of: number } = { met: 0, of: 0 },
 ): Quality {
   const levelled = rows.filter((r) => isArticleLevel(r.level))
   let met = 0
@@ -104,7 +110,12 @@ export function qualityOf(
   let short = 0
   for (const row of levelled) {
     const cited = (row.references ?? []).map((r) => tiers.get(refId(r) as number) ?? null)
-    const check = checkReferences(standards.levels[row.level as ArticleLevel], cited)
+    const standard = withEquivalents(
+      row.level,
+      standards.levels[row.level as ArticleLevel],
+      equivalents.get(row.id) ?? 0,
+    )
+    const check = checkReferences(standard, cited)
     if (check.count && check.tiers) met++
     if (!check.count) fewer++
     if (!check.tiers) short++
@@ -122,5 +133,6 @@ export function qualityOf(
       of: rows.length,
     },
     links: linksOf(rows, standards.minRelations),
+    terms,
   }
 }

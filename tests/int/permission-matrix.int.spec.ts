@@ -58,6 +58,9 @@ const PUBLIC_COLLECTIONS: Record<string, 'all' | 'filtered'> = {
   'team-members': 'filtered', // listed (consent)
   documents: 'all',
   'article-withdrawals': 'all', // the notices; names and notes are staff's (field access)
+  concepts: 'filtered', // published (not draft)
+  terms: 'filtered', // of published concepts; who checked them is staff's (field access)
+  'concept-history': 'filtered', // of published concepts; who made a change is staff's
 }
 
 /** Staff-only collections: nothing for visitors. */
@@ -75,7 +78,7 @@ const STAFF_COLLECTIONS = [
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
-const APPEND_ONLY = ['node-changes', 'audit-log', 'article-checklists']
+const APPEND_ONLY = ['node-changes', 'audit-log', 'article-checklists', 'concept-history']
 
 /**
  * Payload's and plugins' own collections. Not ours to grant, but checked: visitors get

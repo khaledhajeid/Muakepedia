@@ -33,10 +33,17 @@ function detail(result: AutoResult): string | null {
         [
           result.countOk ? null : t.details.references(result.count, result.min),
           result.tiersOk ? null : t.details.tiers,
+          result.equivalents && !result.countOk ? t.details.equivalents(result.equivalents) : null,
         ]
           .filter(Boolean)
           .join(' ') || null
       )
+    case 'terms':
+      return result.unregistered
+        ? t.details.terms(result.unregistered)
+        : result.linked
+          ? t.details.termsLinked(result.linked)
+          : null
     case 'review':
       return result.excepted ? t.details.excepted : result.ok ? null : t.details.reviewMissing
     case 'disclosures':

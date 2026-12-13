@@ -11,6 +11,8 @@ export const publicPaths = {
   /** One published version, fixed and citable (P2-19). */
   articleVersion: (code: string, version: string) => `/a/${code}/v/${version}`,
   node: (code: string) => `/التصنيف/${code}`,
+  /** A concept of the term base (P2-26); a term's code redirects to its concept. */
+  concept: (code: string) => `/t/${code}`,
 }
 
 /** Prefixes that belong to the system, never to a redirect. */

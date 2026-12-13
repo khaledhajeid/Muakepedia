@@ -4,7 +4,10 @@ import { relationId } from '@/access/roles'
 import { ARTICLE_CODE } from '@/lib/articleCode'
 import { linkedArticleIds } from '@/lib/body/outline'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { linkedConceptIds } from '@/lexical/glossary'
 import type { Article } from '@/payload-types'
+import { arabicEquivalents } from '@/terminology/load'
+import { withEquivalents } from '@/terminology/rules'
 
 import { authorUsers, independentReviews } from './authorship'
 import { autoChecks, type AutoResult, type MediaFacts, type MetadataField } from './checklist'
@@ -54,6 +57,7 @@ export async function checkArticle(
   const linked = linkedArticleIds(doc.body)
     .map(Number)
     .filter((id) => id !== doc.id)
+  const concepts = linkedConceptIds(doc.body).map(Number)
 
   const [standards, refs, media, live, authors, relations] = await Promise.all([
     loadStandards(payload, req),
@@ -90,6 +94,20 @@ export async function checkArticle(
     authorUsers(req, doc.authors),
     relationCountsFor(req, doc),
   ])
+  // Terms the body links to must be active concepts of the term base (P2-26).
+  const [activeConcepts, equivalents] = await Promise.all([
+    concepts.length
+      ? payload.count({
+          collection: 'concepts',
+          where: { and: [{ id: { in: concepts } }, { status: { equals: 'active' } }] },
+          overrideAccess: true,
+          req,
+        })
+      : null,
+    level === 'D' && doc.id != null
+      ? arabicEquivalents(req, [doc.id]).then((m) => m.get(doc.id!) ?? 0)
+      : 0,
+  ])
 
   const tierOf = new Map((refs?.docs ?? []).map((r) => [r.id, r.tier ?? null]))
   const mediaOf = new Map((media?.docs ?? []).map((m) => [m.id, m as MediaFacts]))
@@ -102,7 +120,12 @@ export async function checkArticle(
   return autoChecks({
     level: level != null,
     code,
-    standard: level ? standards.levels[level] : null,
+    standard: level ? withEquivalents(level, standards.levels[level], equivalents) : null,
+    equivalents,
+    terms: {
+      linked: concepts.length,
+      unregistered: concepts.length - (activeConcepts?.totalDocs ?? 0),
+    },
     // A reference that no longer exists counts, below tier 1.
     tiers: referenceIds.map((id) => tierOf.get(id) ?? null),
     reviewMet:
