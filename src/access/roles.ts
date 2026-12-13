@@ -10,7 +10,7 @@ import type { User } from '@/payload-types'
 export const ROLES = ['superAdmin', 'editor', 'reviewer'] as const
 export type Role = (typeof ROLES)[number]
 
-export const CAPABILITIES = ['knowledgeEngineer'] as const
+export const CAPABILITIES = ['knowledgeEngineer', 'terminologist'] as const
 export type Capability = (typeof CAPABILITIES)[number]
 
 type MaybeUser = PayloadRequest['user'] | User | null | undefined

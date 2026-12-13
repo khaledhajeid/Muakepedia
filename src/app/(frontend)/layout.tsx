@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { THEME_COLORS, themeInitScript } from '@/components/site/theme'
 import { ar } from '@/i18n/ar'
+import { siteUrl } from '@/lib/siteUrl'
 
 import './styles.css'
 
@@ -22,13 +23,6 @@ const notoSansArabic = Noto_Sans_Arabic({
   display: 'swap',
   variable: '--font-noto-sans-arabic',
 })
-
-function siteUrl(): string {
-  if (process.env.NEXT_PUBLIC_SERVER_URL) return process.env.NEXT_PUBLIC_SERVER_URL
-  if (process.env.VERCEL_PROJECT_PRODUCTION_URL)
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  return 'http://localhost:3000'
-}
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

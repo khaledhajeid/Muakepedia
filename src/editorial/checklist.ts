@@ -11,8 +11,8 @@ import { checkReferences, type LevelStandard } from './standards'
  * Items are checked by the server where the data exists (level, code, references, review,
  * disclosures, images, internal links, metadata) and attested by the editor where only a
  * person can judge (a definition, a reference read first hand, originality). Some attested
- * items become automatic as their data arrives: article relations (P2-24) are; dossiers
- * (P2-27) and terms (P2-26) will be.
+ * items become automatic as their data arrives: article relations (P2-24) and terms (P2-26)
+ * are; dossiers (P2-27) will be.
  */
 
 /** Table 13's items, in its order. */
@@ -41,6 +41,7 @@ export const AUTO_ITEMS = [
   'level',
   'code',
   'minReferences',
+  'terms',
   'review',
   'disclosures',
   'media',
@@ -52,7 +53,9 @@ export type AutoItem = (typeof AUTO_ITEMS)[number]
 /**
  * Items the editor attests, each a checkbox in the article's `checklist` group. `links` is
  * both: the server checks internal links and the articles above and below (P2-24), the
- * editor external links.
+ * editor external links. So is `terms`: the server checks that every term the body links to
+ * is a published concept of the term base (P2-26), the editor that the wording is consistent
+ * with it.
  */
 export const ATTESTED_ITEMS = [
   'definition',
@@ -79,7 +82,10 @@ export type AutoResult =
       min: number | null
       countOk: boolean
       tiersOk: boolean
+      /** Level D: Arabic equivalents of the concepts it documents, one reference each. */
+      equivalents: number
     }
+  | { item: 'terms'; ok: boolean; linked: number; unregistered: number }
   | { item: 'review'; ok: boolean; excepted: boolean }
   | { item: 'disclosures'; ok: boolean; missing: DisclosureGap[] }
   | { item: 'media'; ok: boolean; incomplete: number }
@@ -114,6 +120,10 @@ export type ChecklistFacts = {
   standard: Pick<LevelStandard, 'minReferences' | 'tierRule'> | null
   /** Source tier of each listed reference. */
   tiers: (string | null)[]
+  /** Level D: Arabic equivalents of the concepts the article documents (already in `standard`). */
+  equivalents?: number
+  /** Concepts the body links to, and how many of them aren't active in the term base. */
+  terms?: { linked: number; unregistered: number }
   /** Counting only reviews independent of the authors (src/editorial/authorship.ts). */
   reviewMet: boolean
   excepted: boolean
@@ -149,6 +159,13 @@ export function autoChecks(facts: ChecklistFacts): AutoResult[] {
       min: facts.standard?.minReferences ?? null,
       countOk: refs.count,
       tiersOk: refs.tiers,
+      equivalents: facts.equivalents ?? 0,
+    },
+    {
+      item: 'terms',
+      ok: (facts.terms?.unregistered ?? 0) === 0,
+      linked: facts.terms?.linked ?? 0,
+      unregistered: facts.terms?.unregistered ?? 0,
     },
     {
       item: 'review',

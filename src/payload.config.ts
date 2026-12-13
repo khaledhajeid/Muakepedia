@@ -14,7 +14,10 @@ import { Users } from './collections/Users'
 import { Redirects } from './collections/Redirects'
 import { References } from './collections/References'
 import { RevisionRequests } from './collections/RevisionRequests'
+import { ConceptHistory } from './collections/ConceptHistory'
+import { Concepts } from './collections/Concepts'
 import { EditorialDecisions } from './collections/EditorialDecisions'
+import { Terms } from './collections/Terms'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
 import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
@@ -109,6 +112,9 @@ export default buildConfig({
     RevisionRequests,
     Withdrawals,
     EditorialDecisions,
+    Concepts,
+    Terms,
+    ConceptHistory,
     ArticleChecklists,
     ReviewReports,
     Authors,

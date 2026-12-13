@@ -391,6 +391,24 @@ describe('ArticleBody: blocks', () => {
     expect(html).not.toContain('script')
   })
 
+  it('links terms to their published concept, with the definition on hover', () => {
+    const html = render(
+      root(
+        p(
+          inline('glossaryTerm', { text: 'خوارزمية', concept: 5 }),
+          t(' و'),
+          inline('glossaryTerm', { text: 'مسودة', concept: 6 }),
+        ),
+      ),
+      data({ concepts: new Map([['5', { href: '/t/MAC-000005', definition: 'تعريف "دقيق"' }]]) }),
+    )
+    expect(html).toContain(
+      '<a class="mk-term" href="/t/MAC-000005" title="تعريف &quot;دقيق&quot;">خوارزمية</a>',
+    )
+    // A concept readers can't see leaves the words as plain text.
+    expect(html).toContain(' ومسودة')
+  })
+
   it('never nests links', () => {
     const html = render(
       root(

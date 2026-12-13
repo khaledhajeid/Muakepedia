@@ -20,6 +20,7 @@ import { CalloutBlock } from './callout/block'
 import { FigureBlock } from './figure/block'
 import { FootnoteBlock } from './footnote/block'
 import { GalleryBlock } from './gallery/block'
+import { GlossaryTermBlock } from './glossary/block'
 import { safeLinkFeature } from './linkFeature'
 import { EquationBlock } from './math/block'
 import { PasteCleanupFeature } from './pasteCleanupFeature/feature.server'
@@ -40,7 +41,8 @@ import { VideoBlock } from './video/block'
  * KaTeX, inline or as an equation on its own line (src/lexical/math.ts); galleries, callouts
  * and embedded videos are blocks (src/lexical/galleries.ts, callouts.ts, video.ts), and a
  * term's identifier in an authority file (MeSH, Wikidata, …) is an inline link
- * (src/lexical/authorities.ts). Pastes from Word/Google Docs are cleaned first
+ * (src/lexical/authorities.ts); a term of the term base is an inline link to its concept
+ * (src/lexical/glossary.ts). Pastes from Word/Google Docs are cleaned first
  * (`PasteCleanupFeature`).
  * Paragraph direction follows its text, so English passages inside Arabic stay left-to-right.
  */
@@ -62,7 +64,12 @@ export const richTextEditor = lexicalEditor({
     // Sources are cited author–date (citations); footnotes are content notes only.
     BlocksFeature({
       blocks: [FigureBlock, GalleryBlock, TableBlock, EquationBlock, CalloutBlock, VideoBlock],
-      inlineBlocks: [textInlineBlocks[0], FootnoteBlock, ...textInlineBlocks.slice(1)],
+      inlineBlocks: [
+        textInlineBlocks[0],
+        GlossaryTermBlock,
+        FootnoteBlock,
+        ...textInlineBlocks.slice(1),
+      ],
     }),
     PasteCleanupFeature(),
     FixedToolbarFeature(),

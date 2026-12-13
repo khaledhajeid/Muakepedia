@@ -255,6 +255,18 @@
     font-size: 0.875em;
   }
 
+  /* A term of the term base (P2-26): dotted, the definition on hover, its page on click. */
+  .mk-term {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-decoration-color: var(--rubric);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .mk-term:hover {
+    color: var(--rubric);
+  }
+
   /* Figures, galleries, videos: hairline-closed, captions in the apparatus voice */
   .mk-figure,
   .mk-gallery,
@@ -443,5 +455,143 @@
   .mk-archived {
     font-family: var(--font-label);
     font-size: 0.8125rem;
+  }
+
+  /* Concept page (P2-26): one reading column; sections opened by the apparatus rule; each
+     term ruled off from the next, its particulars in the apparatus voice. */
+  .mk-concept__text {
+    max-width: var(--container-measure);
+    margin-inline: auto;
+  }
+  .mk-concept__section {
+    margin-top: 2.5rem;
+  }
+  .mk-concept__section h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-concept__section h2::before {
+    content: '';
+    display: block;
+    width: 6rem;
+    margin-bottom: 0.75rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-concept__section > p {
+    margin-top: 0.75rem;
+    font-size: 1.125rem;
+    line-height: 2;
+  }
+  .mk-concept__definition {
+    font-size: 1.25rem;
+  }
+  /* Sources are references: the text face, as in the bibliography. */
+  .mk-concept__section > p.mk-concept__source,
+  .mk-concept__source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    line-height: 1.9;
+    color: var(--ink-muted);
+  }
+  .mk-concept__notice {
+    margin-top: 2rem;
+    padding-block: 0.75rem;
+    border-block: 1px solid var(--rule-strong);
+    font-size: 1.125rem;
+    line-height: 2;
+  }
+  .mk-concept__notice ul {
+    margin-top: 0.5rem;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+  .mk-concept__terms,
+  .mk-concept__history {
+    margin-top: 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .mk-concept__terms > li,
+  .mk-concept__history > li {
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--rule);
+    line-height: 1.9;
+  }
+  .mk-concept__terms > li:target {
+    border-bottom-color: var(--rubric);
+  }
+  .mk-concept__term {
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+  .mk-concept__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+  .mk-concept__status--documented {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .mk-concept__status--disputed,
+  .mk-concept__status--proposed {
+    color: var(--rubric);
+  }
+  .mk-concept__note {
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+  }
+  .mk-concept__note summary {
+    cursor: pointer;
+  }
+  .mk-concept__note dl,
+  .mk-concept__relations {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1.5rem;
+  }
+  .mk-concept__note dl {
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+  }
+  .mk-concept__sources {
+    margin-top: 0.5rem;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    color: var(--ink-muted);
+  }
+  .mk-concept__relations {
+    margin-top: 2.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-concept__relations dt,
+  .mk-concept__note dt {
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+  }
+  .mk-concept__relations ul {
+    padding: 0;
+    list-style: none;
+  }
+  .mk-concept__relations a,
+  .mk-concept__notice a {
+    color: var(--rubric);
+  }
+  .mk-concept__relations a:hover,
+  .mk-concept__notice a:hover {
+    color: var(--rubric-hover);
+  }
+  .mk-concept__history p {
+    margin-top: 0.25rem;
   }
 }

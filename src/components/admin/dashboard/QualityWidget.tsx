@@ -9,8 +9,8 @@ const t = ar.dashboard.quality
 const percent = new Intl.NumberFormat('ar', { style: 'percent', maximumFractionDigits: 0 })
 
 /**
- * Doc 1 table 17's quality indicators over published items. Those whose data does not exist
- * yet (the term base) say so instead of showing a number.
+ * Doc 1 table 17's quality indicators over published items: articles, and the terms of
+ * published concepts.
  */
 export async function QualityWidget({ req }: WidgetServerProps) {
   const q = await quality(req)
@@ -21,7 +21,7 @@ export async function QualityWidget({ req }: WidgetServerProps) {
     of && tiers ? t.referencesTiers(tiers) : null,
     of && unlevelled ? t.referencesNote(unlevelled) : null,
   ].filter(Boolean)
-  const { checklist, links } = q
+  const { checklist, links, terms } = q
   const rows = [
     {
       name: t.checklist,
@@ -37,7 +37,12 @@ export async function QualityWidget({ req }: WidgetServerProps) {
       value: of ? `${percent.format(met / of)} (${met}/${of})` : null,
       note: of ? notes.join(' ') || null : t.noData,
     },
-    { name: t.terms, target: t.afterPilot, pending: t.notYetTerms },
+    {
+      name: t.terms,
+      target: t.afterPilot,
+      value: terms.of ? `${percent.format(terms.met / terms.of)} (${terms.met}/${terms.of})` : null,
+      note: terms.of ? t.termsNote : t.noTerms,
+    },
     {
       name: t.links,
       target: t.afterPilot,
@@ -61,13 +66,9 @@ export async function QualityWidget({ req }: WidgetServerProps) {
             <tr key={r.name}>
               <th scope="row">
                 {r.name}
-                {r.note || r.pending ? (
-                  <span className="mk-widget__meta">{r.note ?? r.pending}</span>
-                ) : null}
+                {r.note ? <span className="mk-widget__meta">{r.note}</span> : null}
               </th>
-              <td className={r.value ? undefined : 'mk-widget__muted'}>
-                {r.value ?? (r.pending ? t.notYet : '—')}
-              </td>
+              <td className={r.value ? undefined : 'mk-widget__muted'}>{r.value ?? '—'}</td>
               <td>{r.target}</td>
             </tr>
           ))}

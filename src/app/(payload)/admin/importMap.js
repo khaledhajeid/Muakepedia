@@ -29,6 +29,7 @@ import { OrderedListFeatureClient as OrderedListFeatureClient_e70f5e05f09f93e00b
 import { UnorderedListFeatureClient as UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CalloutPreview as CalloutPreview_b74d7918067da533f75ab330a5886b43 } from '../../../lexical/callout/Preview'
 import { VideoPreview as VideoPreview_ab4f5198c71456b30ddece32d9c5ffed } from '../../../lexical/video/Preview'
+import { GlossaryTermChip as GlossaryTermChip_5d59f57aa6058a23a1084703858eba13 } from '../../../lexical/glossary/Chip'
 import { FootnoteChip as FootnoteChip_c81841e3b79ca6194ac86cd1942fc649 } from '../../../lexical/footnote/Chip'
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { IndentFeatureClient as IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
@@ -94,6 +95,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#UnorderedListFeatureClient": UnorderedListFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/lexical/callout/Preview#CalloutPreview": CalloutPreview_b74d7918067da533f75ab330a5886b43,
   "/lexical/video/Preview#VideoPreview": VideoPreview_ab4f5198c71456b30ddece32d9c5ffed,
+  "/lexical/glossary/Chip#GlossaryTermChip": GlossaryTermChip_5d59f57aa6058a23a1084703858eba13,
   "/lexical/footnote/Chip#FootnoteChip": FootnoteChip_c81841e3b79ca6194ac86cd1942fc649,
   "@payloadcms/richtext-lexical/client#BlockquoteFeatureClient": BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#IndentFeatureClient": IndentFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
