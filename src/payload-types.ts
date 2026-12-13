@@ -71,6 +71,7 @@ export interface Config {
     articles: Article;
     'revision-requests': RevisionRequest;
     'article-withdrawals': ArticleWithdrawal;
+    'editorial-decisions': EditorialDecision;
     'article-checklists': ArticleChecklist;
     'review-reports': ReviewReport;
     authors: Author;
@@ -108,6 +109,7 @@ export interface Config {
     articles: ArticlesSelect<false> | ArticlesSelect<true>;
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
+    'editorial-decisions': EditorialDecisionsSelect<false> | EditorialDecisionsSelect<true>;
     'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
     'review-reports': ReviewReportsSelect<false> | ReviewReportsSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
@@ -1221,6 +1223,75 @@ export interface ArticleWithdrawal {
   createdAt: string;
 }
 /**
+ * سجل لا يُعدَّل ولا يُحذف للاستثناءات من السياسة ونتائج الشكاوى والاعتراضات وقرارات السحب: ما الذي تقرر، ومن قرره، ومتى، ولماذا. تُكتب استثناءات المراجعة والسحب فيه تلقائيًا، ويُصحَّح القيد بقيد متابعة. يقرؤه المحررون والمشرف العام وحدهم.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-decisions".
+ */
+export interface EditorialDecision {
+  id: number;
+  /**
+   * يسجّل المشرف العام الاستثناءات من السياسة، ويسجّل المحررون نتائج الشكاوى والمتابعات. استثناءات المراجعة والسحب تُسجَّل تلقائيًا من المقالة ومن صفحة السحب.
+   */
+  kind: 'policyException' | 'complaint' | 'followUp' | 'reviewException' | 'reviewExceptionRevoked' | 'withdrawal';
+  /**
+   * جملة تعرّف القرار في القائمة.
+   */
+  summary: string;
+  /**
+   * إن كان القرار يخص مقالة.
+   */
+  article?: (number | null) | Article;
+  /**
+   * ما الذي تقرر، بعبارة واضحة.
+   */
+  decision: string;
+  /**
+   * لماذا تقرر ذلك.
+   */
+  rationale: string;
+  policy?: {
+    /**
+     * البند ورقمه في السياسة التحريرية، مثل «6.2 الحد الأدنى للمراجعة».
+     */
+    clause?: string | null;
+    /**
+     * من وافق ومتى وبأي صيغة (السياسة التحريرية، 15.5). يُعالج الاستثناء في الإصدار التالي من السياسة.
+     */
+    approval?: string | null;
+  };
+  complaint?: {
+    complainant?: ('reader' | 'author' | 'reviewer' | 'other') | null;
+    receivedAt?: string | null;
+    outcome?: ('upheld' | 'partlyUpheld' | 'rejected') | null;
+    /**
+     * يقيّم الاعتراض من لم يشارك في القرار المعترض عليه متى أمكن (السياسة التحريرية، 14.2).
+     */
+    independent?: boolean | null;
+    independenceNote?: string | null;
+    /**
+     * إن لم يُبلَّغ بعد فسجّل الإبلاغ لاحقًا في قيد متابعة.
+     */
+    notifiedAt?: string | null;
+  };
+  /**
+   * القيد السابق الذي يتابعه هذا القيد أو يصححه.
+   */
+  follows?: (number | null) | EditorialDecision;
+  note?: string | null;
+  /**
+   * من اتخذ القرار من فريق التحرير.
+   */
+  decidedBy?: (number | null) | User;
+  decidedByName?: string | null;
+  decidedAt?: string | null;
+  withdrawal?: (number | null) | ArticleWithdrawal;
+  recordedBy?: (number | null) | User;
+  recordedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * قائمة فحص الجودة كما وقّعها المحرر العلمي لكل إصدار منشور. تُحفظ عند النشر ولا تُعدَّل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1528,6 +1599,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'article-withdrawals';
         value: number | ArticleWithdrawal;
+      } | null)
+    | ({
+        relationTo: 'editorial-decisions';
+        value: number | EditorialDecision;
       } | null)
     | ({
         relationTo: 'article-checklists';
@@ -1842,6 +1917,43 @@ export interface ArticleWithdrawalsSelect<T extends boolean = true> {
   internalNote?: T;
   withdrawnAt?: T;
   decidedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "editorial-decisions_select".
+ */
+export interface EditorialDecisionsSelect<T extends boolean = true> {
+  kind?: T;
+  summary?: T;
+  article?: T;
+  decision?: T;
+  rationale?: T;
+  policy?:
+    | T
+    | {
+        clause?: T;
+        approval?: T;
+      };
+  complaint?:
+    | T
+    | {
+        complainant?: T;
+        receivedAt?: T;
+        outcome?: T;
+        independent?: T;
+        independenceNote?: T;
+        notifiedAt?: T;
+      };
+  follows?: T;
+  note?: T;
+  decidedBy?: T;
+  decidedByName?: T;
+  decidedAt?: T;
+  withdrawal?: T;
+  recordedBy?: T;
+  recordedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

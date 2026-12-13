@@ -1415,13 +1415,58 @@ test.describe('Admin Panel', () => {
       }
       await context.close()
     } finally {
-      await payload.db.deleteMany({
-        collection: 'article-withdrawals',
-        where: { article: { equals: article.id } },
-      })
+      for (const collection of ['editorial-decisions', 'article-withdrawals'] as const) {
+        await payload.db.deleteMany({ collection, where: { article: { equals: article.id } } })
+      }
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await payload.delete({ collection: 'users', id: editor.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('the decision log takes a policy exception and lists it, append-only', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const tag = `e2e-decision-${Date.now()}`
+    await page.goto('/admin/collections/editorial-decisions/create')
+    await page.locator('#field-kind').click()
+    await page.getByRole('option', { name: 'استثناء من السياسة', exact: true }).click()
+    await expect(page.locator('#field-policy__clause')).toBeVisible()
+    await expect(page.locator('#field-policy__approval')).toBeVisible()
+    await expect(page.locator('#field-complaint__outcome')).toHaveCount(0)
+    await page.screenshot({ path: testInfo.outputPath('decision-form.png'), fullPage: true })
+
+    const { docs } = await payload.find({
+      collection: 'users',
+      where: { role: { equals: 'superAdmin' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const entry = await payload.create({
+      collection: 'editorial-decisions',
+      data: {
+        kind: 'policyException',
+        summary: `نشر مادة الإطلاق ${tag}`,
+        decision: 'تُنشر المادة بمراجعة تحريرية داخلية.',
+        rationale: 'لا محكّم خارجي متاح قبل الإطلاق.',
+        decidedBy: docs[0].id,
+        policy: { clause: '6.2', approval: 'محضر القيادة' },
+      },
+      user: docs[0],
+      overrideAccess: true,
+    })
+    try {
+      await page.goto('/admin/collections/editorial-decisions')
+      await expect(page.getByText(`نشر مادة الإطلاق ${tag}`)).toBeVisible()
+      await page.goto(`/admin/collections/editorial-decisions/${entry.id}`)
+      await expect(page.getByText('لا محكّم خارجي متاح قبل الإطلاق.')).toBeVisible()
+      // Nothing to save or delete: the entry is final.
+      await expect(page.getByRole('button', { name: 'حفظ' })).toHaveCount(0)
+      await page.screenshot({ path: testInfo.outputPath('decision-entry.png'), fullPage: true })
+    } finally {
+      await payload.db.deleteMany({
+        collection: 'editorial-decisions',
+        where: { id: { equals: entry.id } },
+      })
     }
   })
 
