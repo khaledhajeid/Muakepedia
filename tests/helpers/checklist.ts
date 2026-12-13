@@ -1,6 +1,7 @@
 import type { Payload, RequiredDataFromCollectionSlug } from 'payload'
 
 import { ATTESTED_ITEMS } from '@/editorial/checklist'
+import { nextCode } from '@/lib/articleCode'
 import type { Article } from '@/payload-types'
 
 import { REVIEWED_C } from './reviews'
@@ -8,9 +9,10 @@ import { REVIEWED_C } from './reviews'
 /*
  * What a level C article needs to pass the quality checklist (P2-21), for tests that publish
  * articles: the recorded reviews, tier 1 references, an author, a summary, every
- * attestation, the disclosures (P2-22), an upper article (P2-24) and the editor's signature.
+ * attestation, the disclosures (P2-22), an upper article (P2-24), a primary dossier in
+ * production (P2-27) and the editor's signature.
  * Ten tier 1 references meet any level's minimum. The references, the author and the upper
- * article (a draft no test publishes) are shared by all tests, found or created once, and
+ * article (a draft no test publishes) and the dossier are shared by all tests, found or created once, and
  * never removed (a published test article may still cite them when another test's clean-up
  * runs).
  */
@@ -30,11 +32,13 @@ export type Publishable = {
   checklist: NonNullable<Article['checklist']>
   disclosures: NonNullable<Article['disclosures']>
   relations: { article: number; type: 'broader' }[]
+  primaryDossier: number
 }
 
 const MARK = 'مرجع ثابت لاختبارات قائمة الجودة'
 const AUTHOR = 'مؤلف ثابت لاختبارات قائمة الجودة'
 const UPPER = 'مقالة أعلى ثابتة لاختبارات قائمة الجودة'
+const DOSSIER = 'ملف ثابت لاختبارات قائمة الجودة'
 
 async function findOrCreateReference(payload: Payload, n: number): Promise<number> {
   const title = `${MARK} ${n}`
@@ -97,6 +101,32 @@ export async function upperArticle(payload: Payload): Promise<number> {
   return created.id
 }
 
+/**
+ * The shared dossier, in production. Written straight to the database: reaching that status
+ * takes assessments and two leadership decisions, which tests/int/dossiers.int.spec.ts covers.
+ */
+export async function productionDossier(payload: Payload): Promise<number> {
+  const { docs } = await payload.find({
+    collection: 'dossiers',
+    where: { titleAr: { equals: DOSSIER } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (docs[0]) return docs[0].id
+  const created = await payload.db.create({
+    collection: 'dossiers',
+    data: {
+      titleAr: DOSSIER,
+      rationale: 'مبررات',
+      scope: 'نطاق',
+      status: 'inProduction',
+      code: await nextCode(payload, 'dossier'),
+    },
+  })
+  return created.id as number
+}
+
 /** Fields that let a level C article pass the checklist; spread them before a test's own. */
 export async function publishable(payload: Payload): Promise<Publishable> {
   const references: number[] = []
@@ -110,5 +140,6 @@ export async function publishable(payload: Payload): Promise<Publishable> {
     checklist: SIGNED_CHECKLIST,
     disclosures: { coi: 'none', aiUse: 'none' },
     relations: [{ article: await upperArticle(payload), type: 'broader' }],
+    primaryDossier: await productionDossier(payload),
   }
 }

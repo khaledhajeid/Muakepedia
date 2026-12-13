@@ -24,7 +24,11 @@ const isAttested = (item: ChecklistItem): item is AttestedItem =>
 function detail(result: AutoResult): string | null {
   switch (result.item) {
     case 'level':
-      return result.ok ? null : t.details.level
+      return (
+        [result.level ? null : t.details.level, result.dossier ? null : t.details.dossier]
+          .filter(Boolean)
+          .join(' ') || null
+      )
     case 'code':
       return result.ok ? null : t.details.code
     case 'minReferences':

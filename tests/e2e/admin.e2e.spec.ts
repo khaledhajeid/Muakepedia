@@ -2,6 +2,7 @@ import { test, expect, type Locator, Page } from '@playwright/test'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import sharp from 'sharp'
 
+import { nextCode as nextDossierCode } from '../../src/lib/articleCode.js'
 import config from '../../src/payload.config.js'
 import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
@@ -1578,6 +1579,65 @@ test.describe('Admin Panel', () => {
       })
       await payload.db.deleteMany({ collection: 'concepts', where: { id: { equals: concept.id } } })
       await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('a dossier in production has its public page: rationale, scope and exclusions only', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const tag = `e2e-dossier-${Date.now()}`
+    // Reaching production takes assessments and two decisions (tests/int/dossiers.int.spec.ts).
+    const dossier = await payload.db.create({
+      collection: 'dossiers',
+      data: {
+        titleAr: `الحوسبة الكمية ${tag}`,
+        titleEn: 'Quantum computing',
+        rationale: 'موضوع يتسارع تطوره، والمحتوى العربي الرصين فيه نادر.',
+        scope: 'أسس الحوسبة الكمية وخوارزمياتها وعتادها.',
+        exclusions: 'التشفير ما بعد الكمي، وله ملف مستقل.',
+        scientificMap: `خريطة داخلية ${tag}`,
+        productionPlan: `خطة داخلية ${tag}`,
+        selectionSummary: 'اختير لأهميته العلمية وحاجة القارئ العربي إليه.',
+        selectedAt: '2026-12-01T09:00:00.000Z',
+        status: 'inProduction',
+        code: await nextDossierCode(payload, 'dossier'),
+      },
+    })
+    try {
+      await page.goto(`/admin/collections/dossiers/${dossier.id}`)
+      await expect(page.locator('#field-titleAr')).toHaveValue(`الحوسبة الكمية ${tag}`)
+      await page.getByRole('button', { name: 'خطة الإنتاج', exact: true }).click()
+      await expect(page.locator('#field-productionPlan')).toHaveValue(`خطة داخلية ${tag}`)
+      await page.screenshot({ path: testInfo.outputPath('dossier-admin.png'), fullPage: true })
+
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await context.newPage()
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await visitor.emulateMedia({ colorScheme })
+        const response = await visitor.goto(`/d/${dossier.code}`)
+        expect(response?.status()).toBe(200)
+        await expect(visitor.locator('h1')).toHaveText(`الحوسبة الكمية ${tag}`)
+        await expect(visitor.locator('#exclusions')).toHaveText('ما يستبعده')
+        await expect(visitor.getByText('التشفير ما بعد الكمي')).toBeVisible()
+        await expect(visitor.getByText('اختير لأهميته العلمية')).toBeVisible()
+        // The team's working sections stay internal.
+        await expect(visitor.getByText(`خطة داخلية ${tag}`)).toHaveCount(0)
+        await expect(visitor.getByText(`خريطة داخلية ${tag}`)).toHaveCount(0)
+        const ld = JSON.parse(
+          (await visitor.locator('script[type="application/ld+json"]').textContent()) ?? '{}',
+        )
+        expect(ld).toMatchObject({ '@type': 'Collection', identifier: dossier.code })
+        await expectNoA11yViolations(visitor)
+        await visitor.screenshot({
+          path: testInfo.outputPath(`dossier-${colorScheme}.png`),
+          fullPage: true,
+        })
+      }
+      await context.close()
+    } finally {
+      await payload.db.deleteMany({ collection: 'dossiers', where: { id: { equals: dossier.id } } })
     }
   })
 

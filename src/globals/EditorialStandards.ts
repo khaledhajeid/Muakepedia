@@ -1,4 +1,7 @@
-import type { Field, GlobalConfig, Tab } from 'payload'
+import type { Field, GlobalBeforeChangeHook, GlobalConfig, Tab } from 'payload'
+import { ValidationError } from 'payload'
+
+import { CRITERIA, DEFAULT_SELECTION, SCORE_MAX, SCORE_MIN } from '@/dossiers/rules'
 
 import {
   ARTICLE_LEVELS,
@@ -91,6 +94,78 @@ const levelFields = (level: ArticleLevel): Field[] => {
   ]
 }
 
+const sel = ar.dossiers.settings
+
+/** The criteria's weights add up to 100 (Doc 1 table 6). */
+const weightsAddUp: GlobalBeforeChangeHook = ({ data, req }) => {
+  const weights = (data as { selectionWeights?: Record<string, number | null> }).selectionWeights
+  if (weights) {
+    const total = CRITERIA.reduce((sum, c) => sum + (weights[c] ?? DEFAULT_SELECTION.weights[c]), 0)
+    if (total !== 100) {
+      throw new ValidationError({
+        global: STANDARDS_SLUG,
+        errors: [{ path: 'selectionWeights', message: sel.weightsTotal(total) }],
+        req,
+      })
+    }
+  }
+  return data
+}
+
+const selectionTab: Tab = {
+  label: sel.tab,
+  description: sel.description,
+  fields: [
+    {
+      name: 'selectionWeights',
+      label: sel.weights,
+      type: 'group',
+      admin: { description: sel.weightsHint },
+      fields: CRITERIA.map((c) => ({
+        name: c,
+        label: ar.dossiers.criteria[c],
+        type: 'number' as const,
+        required: true,
+        min: 0,
+        max: 100,
+        defaultValue: DEFAULT_SELECTION.weights[c],
+      })),
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'selectionThreshold',
+          label: sel.threshold,
+          type: 'number',
+          required: true,
+          min: 0,
+          max: 100,
+          defaultValue: DEFAULT_SELECTION.threshold,
+        },
+        {
+          name: 'selectionMinCriterion',
+          label: sel.minCriterion,
+          type: 'number',
+          required: true,
+          min: SCORE_MIN,
+          max: SCORE_MAX,
+          defaultValue: DEFAULT_SELECTION.minCriterion,
+        },
+        {
+          name: 'selectionMinAssessors',
+          label: sel.minAssessors,
+          type: 'number',
+          required: true,
+          min: 1,
+          max: 20,
+          defaultValue: DEFAULT_SELECTION.minAssessors,
+        },
+      ],
+    },
+  ],
+}
+
 const levelTabs: Tab[] = ARTICLE_LEVELS.map((level) => ({
   name: levelKey(level),
   label: ar.articleLevels[level],
@@ -103,6 +178,7 @@ export const EditorialStandards: GlobalConfig = {
   admin: { group: t.group, description: t.description, hidden: notSuperAdmin },
   access: { read: () => true, update: superAdminOnly },
   custom: publicRead,
+  hooks: { beforeChange: [weightsAddUp] },
   fields: [
     {
       type: 'tabs',
@@ -147,6 +223,7 @@ export const EditorialStandards: GlobalConfig = {
             },
           ],
         },
+        selectionTab,
         {
           label: t.records,
           fields: [

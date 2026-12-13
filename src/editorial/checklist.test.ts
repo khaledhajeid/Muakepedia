@@ -16,6 +16,7 @@ const image = { status: 'approved', alt: 'وصف', credit: 'المصور', licen
 
 const facts = (over: Partial<ChecklistFacts> = {}): ChecklistFacts => ({
   level: true,
+  dossier: true,
   code: true,
   standard: { minReferences: 3, tierRule: 'one' },
   tiers: ['1', '2', '3'],
@@ -82,6 +83,8 @@ describe('the quality checklist (Doc 2 Appendix A)', () => {
     expect(tiers).toMatchObject({ ok: false, countOk: true, tiersOk: false })
     // No level, no minimum to meet.
     expect(failing(facts({ level: false, standard: null }))).toEqual(['level', 'minReferences'])
+    // Item 1 also needs a primary dossier approved for production (P2-27).
+    expect(failing(facts({ dossier: false }))).toEqual(['level'])
   })
 
   it('needs every image approved, described, credited and licensed', () => {
