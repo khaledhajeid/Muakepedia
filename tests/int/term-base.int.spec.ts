@@ -196,6 +196,12 @@ describe('Term base', () => {
     ).rejects.toThrow()
     await expect(payload.delete({ collection: 'terms', id: t.id, ...as(editor) })).rejects.toThrow()
     await rejectsOn(updateConcept(editor, c.id, { status: 'draft' }), 'status')
+    // A draft is never retired before it was published.
+    const other = await concept(editor)
+    await rejectsOn(
+      updateConcept(editor, other.id, { status: 'deprecated', retirementNote: 'خطأ' }),
+      'status',
+    )
   })
 
   it('applies the rules of accuracy to terms', async () => {
@@ -255,6 +261,14 @@ describe('Term base', () => {
     const documented = await updateTerm(officer, preferred.id, { status: 'documented' })
     expect(documented.status).toBe('documented')
     expect(relationId(documented.verification?.documentedBy ?? null)).toBe(officer.id)
+
+    // Unticking the second check withdraws the documentation.
+    const unchecked = await updateTerm(editor, preferred.id, {
+      verification: { secondCheck: false },
+    })
+    expect(unchecked.status).toBe('verifying')
+    await updateTerm(editor, preferred.id, { verification: { secondCheck: true } })
+    await updateTerm(officer, preferred.id, { status: 'documented' })
 
     // Changing the wording withdraws the check and the documentation.
     const changed = await updateTerm(officer, preferred.id, { text: `موثق معدّل ${tag}` })

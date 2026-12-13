@@ -152,6 +152,9 @@ const checkTerm: CollectionBeforeChangeHook<Term> = async ({
   if (!secondCheck) {
     checkedBy = null
     checkedAt = null
+    // Withdrawing the second check withdraws the documentation it supported.
+    if (status === 'documented' && prev?.status === 'documented') status = 'verifying'
+    out.status = status
   }
 
   let documentedBy = relationId(before?.documentedBy ?? null)

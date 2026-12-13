@@ -33,7 +33,8 @@ export const PUBLIC_CONCEPT_STATUSES: readonly ConceptStatus[] = [
 
 /** Statuses a concept moves to from each, besides staying put. Merged and split are final. */
 const TRANSITIONS: Record<ConceptStatus, readonly ConceptStatus[]> = {
-  draft: ['active', 'deprecated'],
+  // A draft is published or deleted; it is never retired before readers saw it.
+  draft: ['active'],
   active: ['deprecated', 'merged', 'split'],
   deprecated: ['active'],
   merged: [],
