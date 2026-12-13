@@ -32,7 +32,8 @@ import type { DossierDecision } from '@/payload-types'
  * rationale, the alternatives considered and why they were set aside. The Super Admin
  * (scientific leadership) decides; the server stamps who and when, keeps the assessments and
  * their conflict-of-interest declarations as they stood, and moves the dossier through the
- * gate. Append-only: negative decisions are kept too. Editors and the Super Admin read them.
+ * gate. Append-only: negative decisions are kept too. Editors and the Super Admin read them;
+ * the scores and the snapshot are the Super Admin's alone.
  *
  * - Selection is decided on a proposal; approving it needs the selection model met (enough
  *   independent assessments, the threshold, no criterion below the lowest allowed).
@@ -47,6 +48,14 @@ const e = t.errors
 
 const never = () => false
 const serverOnly = { create: never, update: never }
+/**
+ * The scores and the assessments behind a decision: the Super Admin's. After a deferral the
+ * proposal is still open to assessment, and assessors must not see each other's scores.
+ */
+const scoresAccess = {
+  ...serverOnly,
+  read: ({ req }: { req: PayloadRequest }) => isSuperAdmin(req.user),
+}
 
 const fail = (req: PayloadRequest, path: string, message: string): never => {
   throw new ValidationError({
@@ -271,14 +280,14 @@ export const DossierDecisions: CollectionConfig = {
       name: 'score',
       label: d.score,
       type: 'number',
-      access: serverOnly,
+      access: scoresAccess,
       admin: { position: 'sidebar', readOnly: true, condition: (data) => data?.score != null },
     },
     {
       name: 'assessorCount',
       label: d.assessorCount,
       type: 'number',
-      access: serverOnly,
+      access: scoresAccess,
       admin: {
         position: 'sidebar',
         readOnly: true,
@@ -289,7 +298,7 @@ export const DossierDecisions: CollectionConfig = {
       name: 'snapshot',
       label: d.snapshot,
       type: 'json',
-      access: serverOnly,
+      access: scoresAccess,
       admin: { readOnly: true, condition: (data) => Array.isArray(data?.snapshot) },
     },
     {

@@ -306,6 +306,15 @@ describe('Research dossiers', () => {
     )
     await decide(superAdmin, d.id, { gate: 'selection', outcome: 'defer' })
     expect((await stored(d.id)).status).toBe('proposed')
+    // Still open to assessment: assessors don't see the scores behind the deferral.
+    const deferred = await payload.find({
+      collection: 'dossier-decisions',
+      where: { dossier: { equals: d.id } },
+      ...as(assessor2),
+    })
+    expect(deferred.docs[0]).toMatchObject({ outcome: 'defer' })
+    expect(deferred.docs[0].snapshot).toBeUndefined()
+    expect(deferred.docs[0].score).toBeUndefined()
     await decide(superAdmin, d.id, { gate: 'selection', outcome: 'reject' })
     expect((await stored(d.id)).status).toBe('rejected')
     await rejectsOn(updateDossier(editor, d.id, { status: 'proposed' }), 'status')
