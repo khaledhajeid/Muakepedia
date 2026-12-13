@@ -1,4 +1,4 @@
-import type { Block } from 'payload'
+import type { Block, PayloadRequest } from 'payload'
 
 import { ar } from '../../i18n/ar'
 import { GLOSSARY_BLOCK } from '../glossary'
@@ -28,8 +28,12 @@ export const GlossaryTermBlock: Block = {
       type: 'relationship',
       relationTo: 'concepts',
       required: true,
-      // Not a concept merged or split away: link the one that replaced it.
+      // The picker offers no concept merged or split away. Payload's own check would re-read
+      // every stored link on each save, so a concept merged after it was linked would block
+      // saving the body; checklist item 8 asks for active concepts at publication instead.
       filterOptions: { status: { in: ['draft', 'active', 'deprecated'] } },
+      validate: (value: unknown, { req }: { req: PayloadRequest }) =>
+        value != null || req.t('validation:required'),
       admin: { description: t.conceptHint, allowCreate: false },
     },
   ],

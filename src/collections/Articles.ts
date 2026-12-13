@@ -16,7 +16,7 @@ import { Forbidden, ValidationError } from 'payload'
 import { can, type MatrixUser } from '@/access/matrix'
 import { AUTO_REDIRECT } from '@/collections/Redirects'
 import { APPROVING, OPEN_STATUSES } from '@/collections/RevisionRequests'
-import { DRAFT_RESTORE, publishes, RESTORING } from '@/hooks/publishing'
+import { DRAFT_RESTORE, publishes, RESTORING, STATE_ONLY } from '@/hooks/publishing'
 import { DISCARDING, draftUnchanged, REVIEWED_VERSION } from '@/revisions/shared'
 import { activeUser, isSuperAdmin, relationId } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
@@ -29,6 +29,7 @@ import { citedReferenceIds } from '@/lexical/citations'
 import { bodyMediaIds } from '@/lexical/bodyMedia'
 import { normalizeArabic } from '@/lib/arabicNormalize'
 import { nextArticleCode } from '@/lib/articleCode'
+import { newLinksMeet } from '@/lib/newLinks'
 import { publicPaths } from '@/lib/publicPaths'
 import { loadStandards } from '@/editorial/load'
 import {
@@ -157,14 +158,6 @@ const editorsOnly: FieldAccess = async ({ req }) =>
   mayPublish(req.user) && (await verifiedOrServer({ req }))
 
 /**
- * The review records name the reviewers: editors and the Super Admin, past 2FA, but never
- * the article's authors (Doc 2 §6.3.2). Authorship is taken from the article itself, live
- * and latest draft (`authoredArticles`), not from the document being read: a narrowed
- * `select` leaves out its authors, and an older version may list others. A version names
- * its article only outside the document field access sees, so versions are left to
- * `hideAuthorsReviews`. Without an article (a `where` query) only the Super Admin sees them.
- */
-/**
  * Versions read through the API (history, diffs): field access sees only a version's
  * content, so the records are taken out here for the articles the caller wrote.
  */
@@ -190,6 +183,14 @@ const hideAuthorsReviews: CollectionAfterOperationHook = async ({
   return result
 }
 
+/**
+ * The review records name the reviewers: editors and the Super Admin, past 2FA, but never
+ * the article's authors (Doc 2 §6.3.2). Authorship is taken from the article itself, live
+ * and latest draft (`authoredArticles`), not from the document being read: a narrowed
+ * `select` leaves out its authors, and an older version may list others. A version names
+ * its article only outside the document field access sees, so versions are left to
+ * `hideAuthorsReviews`. Without an article (a `where` query) only the Super Admin sees them.
+ */
 const reviewRecords: FieldAccess = async ({ id, req, doc, data }) => {
   const user = activeUser(req.user)
   if (!user || !mayPublish(user) || !(await verifiedOrServer({ req }))) return false
@@ -235,6 +236,13 @@ const draftsOnly: CollectionBeforeOperationHook = ({ args, operation, overrideAc
       data._status === 'published' &&
       Object.keys(data).every((k) => BLIND_KEYS.has(k)) &&
       req.context[REVIEWED_VERSION] == null
+    // Only listing fields sent: no publication if nothing else is waiting (`listingOnly`).
+    req.context[LISTING_KEYS_ONLY] =
+      !(args as { draft?: boolean }).draft &&
+      Object.keys(data).some((k) => LISTING_KEYS.has(k)) &&
+      Object.keys(data).every((k) => BLIND_KEYS.has(k) || LISTING_KEYS.has(k))
+  } else if (operation === 'create' || operation === 'restoreVersion') {
+    req.context[LISTING_KEYS_ONLY] = false
   }
   // Writes only: the hooks of a write read articles too, which must not reset these.
   if (operation === 'create' || operation === 'update' || operation === 'restoreVersion') {
@@ -258,6 +266,27 @@ const PUBLISHED_REVIEWERS = 'mk:articles:publishedReviewers'
 const LIVE_WRITE = 'mk:articles:liveWrite'
 const AUTOSAVING = 'mk:articles:autosaving'
 const BLIND_KEYS = new Set(['_status', 'id', 'updatedAt', 'createdAt'])
+const LISTING_KEYS_ONLY = 'mk:articles:listingKeysOnly'
+/** Fields that change how a published article is listed, not what it says. */
+const LISTING_KEYS = new Set([
+  'archived',
+  'mergedInto',
+  'featured',
+  'featuredOrder',
+  'featuredUntil',
+])
+
+/**
+ * A save that archives, merges or features a published article, with no draft waiting
+ * (its latest version is the published one), puts nothing new live: it is not a
+ * publication, so it makes no version or changelog line and moves no review date. Payload
+ * hands the hooks the stored `published` status, which would otherwise count it as one.
+ */
+const listingOnly: CollectionBeforeChangeHook<Article> = ({ data, originalDoc, req }) => {
+  req.context[STATE_ONLY] =
+    Boolean(req.context[LISTING_KEYS_ONLY]) && originalDoc?._status === 'published'
+  return data
+}
 const saved = (data: Partial<Article>) => data?.id != null
 
 const fail = (req: PayloadRequest, path: string, message: string): never => {
@@ -1207,6 +1236,13 @@ const dropRequests: CollectionBeforeDeleteHook = async ({ id, req }) => {
     overrideAccess: true,
     req,
   })
+  // Other articles' links to it go with it, in their live rows and versions: the foreign key
+  // would only empty them, and an empty link fails the next save of an article that kept it.
+  await execute(req, sql`DELETE FROM "articles_relations" WHERE "article_id" = ${Number(id)}`)
+  await execute(
+    req,
+    sql`DELETE FROM "_articles_v_version_relations" WHERE "article_id" = ${Number(id)}`,
+  )
 }
 
 const approvedNodes: Where = { status: { equals: 'approved' } }
@@ -1258,6 +1294,7 @@ export const Articles: CollectionConfig = {
     beforeOperation: [draftsOnly],
     afterOperation: [hideAuthorsReviews],
     beforeChange: [
+      listingOnly,
       enforceArticle,
       checkRelations,
       deriveBodyUses,
@@ -1300,6 +1337,7 @@ export const Articles: CollectionConfig = {
               type: 'upload',
               relationTo: 'media',
               filterOptions: approvedImages,
+              validate: newLinksMeet('media', approvedImages),
             },
             { name: 'body', label: t.body, type: 'richText' },
             {
@@ -1354,6 +1392,7 @@ export const Articles: CollectionConfig = {
               required: true,
               index: true,
               filterOptions: approvedNodes,
+              validate: newLinksMeet('classification-nodes', approvedNodes),
               admin: { description: t.primaryNodeHint },
             },
             {
@@ -1363,6 +1402,7 @@ export const Articles: CollectionConfig = {
               relationTo: 'dossiers',
               index: true,
               filterOptions: { status: { in: [...PRODUCTION_STATUSES] } },
+              validate: newLinksMeet('dossiers', { status: { in: [...PRODUCTION_STATUSES] } }),
               admin: { description: ar.dossiers.article.primaryHint, allowCreate: false },
             },
             {
@@ -1373,6 +1413,7 @@ export const Articles: CollectionConfig = {
               hasMany: true,
               index: true,
               filterOptions: { status: { in: [...PUBLIC_DOSSIER_STATUSES] } },
+              validate: newLinksMeet('dossiers', { status: { in: [...PUBLIC_DOSSIER_STATUSES] } }),
               admin: { description: ar.dossiers.article.relatedHint, allowCreate: false },
             },
             {
@@ -1393,6 +1434,7 @@ export const Articles: CollectionConfig = {
                       required: true,
                       index: true,
                       filterOptions: approvedNodes,
+                      validate: newLinksMeet('classification-nodes', approvedNodes),
                     },
                     {
                       name: 'type',
@@ -1543,6 +1585,7 @@ export const Articles: CollectionConfig = {
                       type: 'relationship',
                       relationTo: 'users',
                       filterOptions: { active: { not_equals: false } },
+                      validate: newLinksMeet('users', { active: { not_equals: false } }),
                     },
                     {
                       name: 'reviewerName',
@@ -1832,6 +1875,7 @@ export const Articles: CollectionConfig = {
                   type: 'upload',
                   relationTo: 'media',
                   filterOptions: approvedImages,
+                  validate: newLinksMeet('media', approvedImages),
                   admin: { description: t.seoImageHint },
                 },
               ],

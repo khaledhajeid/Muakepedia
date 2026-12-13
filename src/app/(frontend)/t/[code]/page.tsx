@@ -7,7 +7,7 @@ import { cache, type ReactNode } from 'react'
 
 import { relationId } from '@/access/roles'
 import { ar } from '@/i18n/ar'
-import { publicPaths } from '@/lib/publicPaths'
+import { decodeSegment, publicPaths } from '@/lib/publicPaths'
 import { siteUrl } from '@/lib/siteUrl'
 import type { Term } from '@/payload-types'
 import { type ConceptRef, type FormattedSource, loadConceptPage } from '@/terminology/page'
@@ -30,9 +30,11 @@ export const dynamic = 'force-dynamic'
 
 type Params = { params: Promise<{ code: string }> }
 
-const load = cache(async (code: string) =>
-  loadConceptPage(await getPayload({ config }), decodeURIComponent(code).toUpperCase()),
-)
+// A malformed percent-encoding is no such page, not a server error.
+const load = cache(async (code: string) => {
+  const decoded = decodeSegment(code)
+  return decoded ? loadConceptPage(await getPayload({ config }), decoded.toUpperCase()) : null
+})
 
 const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
   dateStyle: 'long',

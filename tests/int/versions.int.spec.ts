@@ -225,9 +225,64 @@ describe('Versions and corrections', () => {
     expect(restored.reviews).toHaveLength(2)
   })
 
+  it('archives and features a published article without making a version', async () => {
+    const a = await publishNew()
+    const update = (data: Partial<Article>) =>
+      payload.update({ collection: 'articles', id: a.id, data, ...as(editor) })
+
+    const featured = await update({ featured: true, featuredOrder: 1 })
+    expect(featured).toMatchObject({ versionNumber: '1.0', reviewDueAt: a.reviewDueAt })
+    expect(featured.changelog).toHaveLength(1)
+    const archived = await update({ archived: true })
+    expect(archived).toMatchObject({ archived: true, versionNumber: '1.0' })
+    expect(archived.changelog).toHaveLength(1)
+  })
+
+  it('republishes when a named reviewer was deactivated or another editor can’t read them', async () => {
+    const colleague = await payload.create({
+      collection: 'users',
+      data: {
+        email: `${tag}-colleague@example.test`,
+        password: PASSWORD,
+        role: 'editor',
+        scopeNodes: [field.id],
+      },
+      overrideAccess: true,
+    })
+    const named = await payload.create({
+      collection: 'users',
+      data: {
+        email: `${tag}-named@example.test`,
+        password: PASSWORD,
+        role: 'reviewer',
+        supervisor: editor.id,
+      },
+      overrideAccess: true,
+    })
+    const a = await publishNew({
+      reviews: [{ ...ready.reviews[0], reviewer: named.id }, ...ready.reviews.slice(1)],
+    })
+    await payload.update({
+      collection: 'users',
+      id: named.id,
+      data: { active: false },
+      overrideAccess: true,
+    })
+    const again = await republish(a.id, { summary: 'تصحيح' }, colleague)
+    expect(again.versionNumber).toBe('1.1')
+  })
+
   describe('fixed versions', () => {
     it('serves each published version, with the notices published since', async () => {
-      const a = await publishNew({ summary: 'نص الإصدار الأول' })
+      const a = await publishNew({
+        summary: 'نص الإصدار الأول',
+        disclosures: {
+          ...ready.disclosures,
+          aiUse: 'assisted',
+          aiTools: 'أداة',
+          aiPurpose: 'صياغة',
+        },
+      })
       await republish(a.id, {
         summary: 'نص الإصدار الثاني',
         correction: { kind: 'substantial', reason: 'تصحيح نتيجة.' },
@@ -240,6 +295,10 @@ describe('Versions and corrections', () => {
       // Nothing only staff may read.
       expect(first!.article.reviews).toBeUndefined()
       expect(first!.article.reviewException).toBeUndefined()
+      expect(first!.article.scientificEditor).toBeUndefined()
+      expect(first!.article.checklist).toBeUndefined()
+      expect(first!.article.disclosures?.aiTools).toBeUndefined()
+      expect(first!.article.disclosures?.aiUse).toBe('assisted')
 
       const second = await loadArticleVersion(payload, a.code!.toLowerCase(), '2.0')
       expect(second).toMatchObject({ version: '2.0', current: '2.0', laterNotices: [] })

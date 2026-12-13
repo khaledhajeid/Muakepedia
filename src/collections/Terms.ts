@@ -15,6 +15,7 @@ import { recordHistory } from '@/collections/ConceptHistory'
 import { CONCEPTS_SLUG, SYNC_NAME } from '@/collections/Concepts'
 import { ar } from '@/i18n/ar'
 import { nextCode } from '@/lib/articleCode'
+import { newLinksMeet } from '@/lib/newLinks'
 import type { Concept, Term } from '@/payload-types'
 import { documentsTerms, editsTerms } from '@/terminology/access'
 import {
@@ -339,6 +340,7 @@ export const Terms: CollectionConfig = {
       required: true,
       index: true,
       filterOptions: { status: { in: ['draft', 'active', 'deprecated'] } },
+      validate: newLinksMeet(CONCEPTS_SLUG, { status: { in: ['draft', 'active', 'deprecated'] } }),
       admin: { allowCreate: false },
     },
     {

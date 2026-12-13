@@ -15,6 +15,7 @@ import { verifiedStaff } from '@/access/tree'
 import { HISTORY_SLUG, recordHistory } from '@/collections/ConceptHistory'
 import { ar } from '@/i18n/ar'
 import { nextCode } from '@/lib/articleCode'
+import { newLinksMeet } from '@/lib/newLinks'
 import type { Concept } from '@/payload-types'
 import { editsTerms } from '@/terminology/access'
 import {
@@ -395,6 +396,7 @@ export const Concepts: CollectionConfig = {
               relationTo: CONCEPTS_SLUG,
               hasMany: true,
               filterOptions: linkable,
+              validate: newLinksMeet(CONCEPTS_SLUG, linkable),
               admin: { allowCreate: false },
             },
             {
@@ -412,6 +414,7 @@ export const Concepts: CollectionConfig = {
               relationTo: CONCEPTS_SLUG,
               hasMany: true,
               filterOptions: linkable,
+              validate: newLinksMeet(CONCEPTS_SLUG, linkable),
               admin: { description: t.relatedHint, allowCreate: false },
             },
             {
@@ -468,6 +471,7 @@ export const Concepts: CollectionConfig = {
       relationTo: 'classification-nodes',
       index: true,
       filterOptions: approvedNodes,
+      validate: newLinksMeet('classification-nodes', approvedNodes),
       admin: { position: 'sidebar', description: t.fieldHint, allowCreate: false },
     },
     {
@@ -476,6 +480,7 @@ export const Concepts: CollectionConfig = {
       type: 'relationship',
       relationTo: CONCEPTS_SLUG,
       filterOptions: { status: { equals: 'active' } },
+      validate: newLinksMeet(CONCEPTS_SLUG, { status: { equals: 'active' } }),
       admin: {
         position: 'sidebar',
         description: t.mergedIntoHint,
@@ -490,6 +495,7 @@ export const Concepts: CollectionConfig = {
       relationTo: CONCEPTS_SLUG,
       hasMany: true,
       filterOptions: { status: { equals: 'active' } },
+      validate: newLinksMeet(CONCEPTS_SLUG, { status: { equals: 'active' } }),
       admin: {
         position: 'sidebar',
         description: t.splitIntoHint,
