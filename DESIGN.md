@@ -225,6 +225,15 @@ A search box set as a ruled line rather than a boxed input.
 - **Hover:** icon to `rubric`, 150ms colour transition.
 - **Theme toggle:** moon in light theme, sun in dark; exposes state with `aria-pressed`.
 
+### Article entries (home)
+
+Articles listed on the home page, as entries of the edition, never cards.
+
+- **Section:** opened like the apparatus list: the 6rem full-ink rule, a rubric title and a muted label note on one baseline. All home sections share the 56rem column. A section with no entries is not shown.
+- **Featured entry:** title in rubric Amiri bold 1.5rem (a link without underline; hover to `rubric-hover` with the underline), summary in `ink` at 1.125rem clamped to three lines, then the apparatus line; 24px vertical padding and a hairline below; two columns from 48rem.
+- **Latest entry:** the title alone in `ink` Amiri 1.25rem (hover to `rubric`), then the apparatus line; 16px vertical padding, hairline below, one column.
+- **Apparatus line:** label face, `ink-muted`, 0.875rem: the domain, the publication date (Arabic-Indic digits, long form) and the article code in the tracked code style (`lang="en"`), spaced by 12px with no separators.
+
 ### Navigation (masthead)
 
 - **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.125rem on phones, 1.5rem from 640px); at the end, the sections, search and theme.

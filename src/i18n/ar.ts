@@ -44,7 +44,13 @@ export const ar = {
   },
   home: {
     domainsHeading: 'مجالات المعرفة',
-    domainsNote: 'شجرة التصنيف المعرفي، الإصدار ٠٫١',
+    /** `version` already in Arabic-Indic digits. */
+    domainsNote: (version: string) => `شجرة التصنيف المعرفي، الإصدار ${version}`,
+    featuredHeading: 'مقالات مختارة',
+    featuredNote: 'يختارها المحررون',
+    latestHeading: 'أحدث المقالات',
+    latestNote: 'بحسب تاريخ النشر',
+    publishedOn: 'نُشرت في',
   },
   /** Article levels (Doc 1 §9.2, table 11). */
   articleLevels: {
