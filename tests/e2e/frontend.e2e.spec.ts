@@ -3,13 +3,17 @@ import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations } from '../helpers/a11y'
 
 test.describe('Public site', () => {
-  test('home page is Arabic, RTL and lists the seven domains', async ({ page }) => {
+  test('home page is Arabic, RTL and lists the domains', async ({ page }) => {
     const response = await page.goto('/')
     expect(response?.status()).toBe(200)
     await expect(page.locator('html')).toHaveAttribute('lang', 'ar')
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(page.locator('h1').first()).toBeVisible()
-    await expect(page.locator('section[aria-labelledby="domains-heading"] li')).toHaveCount(7)
+    // The tree's approved domains, or the seven documented ones before the v0.1 release is
+    // approved; other suites add approved test domains, so the count varies.
+    const domains = page.locator('section[aria-labelledby="domains-heading"] li')
+    expect(await domains.count()).toBeGreaterThan(0)
+    await expect(domains.first().locator('[lang="en"]')).toHaveText(/^MAK-[A-Z]{3}$/)
   })
 
   test('search form submits to the Arabic search route', async ({ page }) => {

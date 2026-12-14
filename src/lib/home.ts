@@ -1,0 +1,195 @@
+import type { Payload, Where } from 'payload'
+
+import { domains as DOCUMENTED_DOMAINS } from '@/content/domains'
+import { ar } from '@/i18n/ar'
+import type { Article, ClassificationNode, Home } from '@/payload-types'
+
+import { PUBLIC_ARTICLES } from './publicArticles'
+import { publicPaths } from './publicPaths'
+
+/*
+ * The home page's data (P3-02), read as a visitor: the Home global's words and limits, the
+ * tree's domains, and the featured and latest public articles.
+ */
+
+export type HomeDomain = { code: string; name: string }
+
+export type ArticleTeaser = {
+  id: number
+  code: string
+  title: string
+  summary: string | null
+  level: Article['level']
+  domain: string | null
+  publishedAt: string | null
+  href: string
+}
+
+export type HomeData = {
+  title: string
+  text: string
+  domains: HomeDomain[]
+  /** The tree release the domains belong to (e.g. `0.1`). */
+  treeVersion: string
+  featured: ArticleTeaser[]
+  latest: ArticleTeaser[]
+}
+
+const visitor = { overrideAccess: false as const }
+
+/** Limits as saved, within the global's own bounds; the global's defaults when never saved. */
+export function homeSettings(stored: Partial<Home> | null | undefined) {
+  const saved = Boolean(stored?.updatedAt)
+  const limit = (value: number | null | undefined, fallback: number, max: number) =>
+    Math.min(max, Math.max(0, Math.trunc(saved && typeof value === 'number' ? value : fallback)))
+  return {
+    title: (saved && stored?.heroTitle?.trim()) || ar.site.name,
+    text: (saved ? stored?.heroText?.trim() : null) || ar.site.description,
+    featuredLimit: limit(stored?.featuredLimit, 6, 12),
+    latestLimit: limit(stored?.latestLimit, 6, 24),
+  }
+}
+
+/** A domain's id from a node's materialized path (`/3/17/42/` → 3). */
+export const domainIdOf = (path: string | null | undefined): number | null => {
+  const first = /^\/(\d+)\//.exec(path ?? '')?.[1]
+  return first ? Number(first) : null
+}
+
+/**
+ * The tree's live domains, in code order. Until leadership approves the v0.1 release the
+ * seeded domains are only proposed and readers see none; the home then lists the domains as
+ * the classification methodology documents them (src/content/domains.ts), as it always has.
+ */
+async function loadDomains(payload: Payload) {
+  const { docs } = await payload.find({
+    collection: 'classification-nodes',
+    where: { and: [{ level: { equals: 'L1' } }, { status: { equals: 'approved' } }] },
+    sort: 'code',
+    limit: 50,
+    depth: 0,
+    select: { code: true, nameAr: true, treeVersion: true },
+    ...visitor,
+  })
+  const nodes = docs as Pick<ClassificationNode, 'id' | 'code' | 'nameAr' | 'treeVersion'>[]
+  if (!nodes.length)
+    return { domains: [...DOCUMENTED_DOMAINS] as HomeDomain[], byId: new Map(), version: '0.1' }
+  const versions = nodes.map((n) => n.treeVersion).filter(Boolean)
+  return {
+    domains: nodes.map((n) => ({ code: n.code, name: n.nameAr })),
+    byId: new Map(nodes.map((n) => [n.id, n.nameAr])),
+    version: versions.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] ?? '0.1',
+  }
+}
+
+const TEASER_SELECT = {
+  titleAr: true,
+  summary: true,
+  code: true,
+  level: true,
+  versionNumber: true,
+  publishedAt: true,
+  primaryNode: true,
+} as const
+
+type Row = Pick<
+  Article,
+  'id' | 'titleAr' | 'summary' | 'code' | 'level' | 'versionNumber' | 'publishedAt' | 'primaryNode'
+>
+
+const nodeId = (v: Row['primaryNode']) => (typeof v === 'object' && v ? v.id : v)
+
+/**
+ * Teasers for public articles, each with its domain. Until the article page lands (P3-05)
+ * an article is linked at its current fixed version, the one public address it has.
+ */
+async function teasers(payload: Payload, rows: Row[], domains: Map<number, string>) {
+  const ids = [...new Set(rows.map((r) => nodeId(r.primaryNode)).filter((v) => v != null))]
+  const paths = new Map<number, number | null>()
+  if (ids.length) {
+    const { docs } = await payload.find({
+      collection: 'classification-nodes',
+      where: { id: { in: ids } },
+      limit: ids.length,
+      depth: 0,
+      select: { path: true },
+      ...visitor,
+    })
+    for (const n of docs) paths.set(n.id, domainIdOf(n.path))
+  }
+  return rows.flatMap((r): ArticleTeaser[] => {
+    if (!r.code || !r.versionNumber) return []
+    const domainId = paths.get(nodeId(r.primaryNode) as number)
+    return [
+      {
+        id: r.id,
+        code: r.code,
+        title: r.titleAr,
+        summary: r.summary?.trim() || null,
+        level: r.level,
+        domain: domainId != null ? (domains.get(domainId) ?? null) : null,
+        publishedAt: r.publishedAt ?? null,
+        href: publicPaths.articleVersion(r.code, r.versionNumber),
+      },
+    ]
+  })
+}
+
+export async function loadHome(payload: Payload, now = new Date()): Promise<HomeData> {
+  const stored = await payload.findGlobal({ slug: 'home', depth: 0, ...visitor })
+  const settings = homeSettings(stored)
+  const tree = await loadDomains(payload)
+
+  const featuredWhere: Where = {
+    and: [
+      PUBLIC_ARTICLES,
+      { featured: { equals: true } },
+      {
+        or: [
+          { featuredUntil: { exists: false } },
+          { featuredUntil: { greater_than: now.toISOString() } },
+        ],
+      },
+    ],
+  }
+  const featuredRows = settings.featuredLimit
+    ? ((
+        await payload.find({
+          collection: 'articles',
+          where: featuredWhere,
+          sort: ['featuredOrder', '-publishedAt'],
+          limit: settings.featuredLimit,
+          depth: 0,
+          select: TEASER_SELECT,
+          ...visitor,
+        })
+      ).docs as Row[])
+    : []
+
+  // The latest leave out what the featured list already shows.
+  const shown = featuredRows.map((r) => r.id)
+  const latestRows = settings.latestLimit
+    ? ((
+        await payload.find({
+          collection: 'articles',
+          where: {
+            and: [PUBLIC_ARTICLES, ...(shown.length ? [{ id: { not_in: shown } }] : [])],
+          },
+          sort: '-publishedAt',
+          limit: settings.latestLimit,
+          depth: 0,
+          select: TEASER_SELECT,
+          ...visitor,
+        })
+      ).docs as Row[])
+    : []
+
+  return {
+    title: settings.title,
+    text: settings.text,
+    domains: tree.domains,
+    treeVersion: tree.version,
+    featured: await teasers(payload, featuredRows, tree.byId),
+    latest: await teasers(payload, latestRows, tree.byId),
+  }
+}
