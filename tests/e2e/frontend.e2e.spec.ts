@@ -38,6 +38,53 @@ test.describe('Public site', () => {
     ).toBeVisible()
   })
 
+  test('classification tree page opens branches by keyboard and filters', async ({ page }) => {
+    const response = await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText('شجرة التصنيف المعرفي')
+    // Reached from the masthead's sections on wide screens, marked as the current page.
+    if ((page.viewportSize()?.width ?? 0) >= 768)
+      await expect(
+        page.locator('header').getByRole('link', { name: 'شجرة التصنيف' }),
+      ).toHaveAttribute('aria-current', 'page')
+
+    // Built at deploy time (ISR): before the tree's release is approved it says so.
+    const tree = page.locator('ul[aria-label="عقد شجرة التصنيف"]')
+    if (!(await tree.count())) {
+      await expect(page.getByText('شجرة التصنيف قيد الاعتماد')).toBeVisible()
+      return
+    }
+
+    // A branch with children is a disclosure: Enter closes and reopens it.
+    const branch = tree.locator('details > summary').first()
+    if (await branch.count()) {
+      const wasOpen = await branch.evaluate((s) => (s.parentElement as HTMLDetailsElement).open)
+      await branch.focus()
+      await page.keyboard.press('Enter')
+      await expect
+        .poll(() => branch.evaluate((s) => (s.parentElement as HTMLDetailsElement).open))
+        .toBe(!wasOpen)
+      await page.keyboard.press('Enter')
+      await expect
+        .poll(() => branch.evaluate((s) => (s.parentElement as HTMLDetailsElement).open))
+        .toBe(wasOpen)
+    }
+
+    const code = (await tree.locator('[lang="en"]').first().innerText()).trim()
+    await page.getByLabel('تصفية الشجرة').fill(code)
+    await expect(page.getByRole('region', { name: 'نتائج التصفية' })).toContainText(code)
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`classification tree page has no WCAG 2.2 AA violations (${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(
@@ -49,6 +96,9 @@ test.describe('Public site', () => {
   test('theme toggle switches to dark and persists', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/')
+    // With sections in the masthead, phones switch the theme from the menu.
+    const menu = page.getByRole('button', { name: 'القائمة' })
+    if (await menu.isVisible()) await menu.click()
     const toggle = page.getByRole('button', { name: 'الوضع الداكن' })
     await expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await toggle.click()

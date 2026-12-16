@@ -5,7 +5,10 @@
  * Arabic paths onto them. Browsers send the percent-encoded form, so both
  * spellings are registered.
  */
-export const arabicRoutes = [{ arabic: '/بحث', internal: '/search' }] as const
+export const arabicRoutes = [
+  { arabic: '/بحث', internal: '/search' },
+  { arabic: '/التصنيف', internal: '/tree' },
+] as const
 
 export function arabicRewrites() {
   return arabicRoutes.flatMap(({ arabic, internal }) => {
