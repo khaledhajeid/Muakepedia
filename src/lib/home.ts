@@ -57,7 +57,7 @@ export const domainIdOf = (path: string | null | undefined): number | null => {
 }
 
 /**
- * The tree's live domains, in code order. Until leadership approves the v0.1 release the
+ * The tree's live domains, in entry order. Until leadership approves the v0.1 release the
  * seeded domains are only proposed and readers see none; the home then lists the domains as
  * the classification methodology documents them (src/content/domains.ts), as it always has.
  */
@@ -65,7 +65,8 @@ async function loadDomains(payload: Payload) {
   const { docs } = await payload.find({
     collection: 'classification-nodes',
     where: { and: [{ level: { equals: 'L1' } }, { status: { equals: 'approved' } }] },
-    sort: 'code',
+    // Entry order: the seeded domains' is the methodology's own (Table 9).
+    sort: 'id',
     limit: 50,
     depth: 0,
     select: { code: true, nameAr: true, treeVersion: true },

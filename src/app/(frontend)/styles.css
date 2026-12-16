@@ -99,6 +99,11 @@
     min-height: 100dvh;
   }
 
+  /* The browser's clear button is unthemed; Escape clears a search field. */
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
   ::selection {
     background: var(--selection);
     color: var(--selection-ink);
@@ -148,6 +153,12 @@
 }
 
 @layer components {
+  /* Tree disclosures (P3-03): the chevron points along the reading line, down when open.
+     Child combinators so a closed branch inside an open one keeps its own state. */
+  details[open] > summary > .mk-chevron {
+    rotate: -90deg;
+  }
+
   /* Show the brand mark variant that matches the active theme */
   .theme-light-only {
     display: block;

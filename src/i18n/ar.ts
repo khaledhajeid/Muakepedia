@@ -52,6 +52,55 @@ export const ar = {
     latestNote: 'بحسب تاريخ النشر',
     publishedOn: 'نُشرت في',
   },
+  /** The public classification tree page (P3-03). */
+  treePage: {
+    nav: 'شجرة التصنيف',
+    title: 'شجرة التصنيف المعرفي',
+    intro:
+      'تنتظم مقالات الموسوعة في شجرة من خمسة مستويات، من المجال المعرفي إلى الموضوع الدقيق. لكل عقدة رمز ثابت لا يتغير، وإلى جانبها عدد المقالات المنشورة فيها وفيما تحتها.',
+    /** `version` and `count` already in Arabic-Indic digits. */
+    summary: (version: string, domains: string, nodes: string) =>
+      `الإصدار ${version}، ${domains}، ${nodes}`,
+    pending: 'شجرة التصنيف قيد الاعتماد، وتظهر هنا حين تعتمد القيادة العلمية إصدارها الأول.',
+    filterLabel: 'تصفية الشجرة',
+    filterPlaceholder: 'اسم عقدة، أو مرادف، أو رمز',
+    expandAll: 'توسيع الكل',
+    collapseAll: 'طي الكل',
+    treeLabel: 'عقد شجرة التصنيف',
+    results: 'نتائج التصفية',
+    noMatch: (q: string) => `لا عقدة تطابق «${q}».`,
+    matches: (n: string) => `النتائج: ${n}`,
+    within: 'ضمن',
+  },
+  /** Counts in Arabic text: Arabic-Indic digits and number agreement. */
+  counts: {
+    /** Arabic-Indic numerals for counts in Arabic text. */
+    number: (n: number) => new Intl.NumberFormat('ar-u-nu-arab').format(n),
+    /** «مقالة واحدة · مقالتان · ٣ مقالات · ١١ مقالة» (Arabic number agreement). */
+    articles: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 1) return 'مقالة واحدة'
+      if (n === 2) return 'مقالتان'
+      const mod = n % 100
+      return mod >= 3 && mod <= 10 ? `${d} مقالات` : `${d} مقالة`
+    },
+    /** «مجال واحد · مجالان · ٧ مجالات · ١١ مجالًا». */
+    domains: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 1) return 'مجال واحد'
+      if (n === 2) return 'مجالان'
+      const mod = n % 100
+      return mod >= 3 && mod <= 10 ? `${d} مجالات` : `${d} مجالًا`
+    },
+    /** «عقدة واحدة · عقدتان · ٥ عقد · ١٢ عقدة». */
+    nodes: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 1) return 'عقدة واحدة'
+      if (n === 2) return 'عقدتان'
+      const mod = n % 100
+      return mod >= 3 && mod <= 10 ? `${d} عقد` : `${d} عقدة`
+    },
+  },
   /** Article levels (Doc 1 §9.2, table 11). */
   articleLevels: {
     A: 'A تأصيلي رئيسي',

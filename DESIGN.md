@@ -234,6 +234,17 @@ Articles listed on the home page, as entries of the edition, never cards.
 - **Latest entry:** the title alone in `ink` Amiri 1.25rem (hover to `rubric`), then the apparatus line; 16px vertical padding, hairline below, one column.
 - **Apparatus line:** label face, `ink-muted`, 0.875rem: the domain, the publication date (Arabic-Indic digits, long form) and the article code in the tracked code style (`lang="en"`), spaced by 12px with no separators.
 
+### Classification tree (signature)
+
+The tree page sets the classification as an apparatus of nested entries.
+
+- **Title block:** headline title, lead intro capped at the measure, and a hairline-bounded label line with the release and counts in words.
+- **Row:** the Arabic name at 1.25rem in `ink` (domains 1.5rem bold `rubric`) on the start side; the article count (only when above zero) and the code in the tracked code style, muted, on the end side; 12px vertical padding, hairline below. A domain's row closes with the full-ink rule. Below 640px the count and code sit on a second line.
+- **Disclosure:** native `<details>`; a 16px line chevron (1.5px stroke) before the name points along the reading line when closed and down when open (200ms rotation). Leaves keep the chevron's space so names align.
+- **Levels:** each level's list is inset and drawn with a 1px `rule` hairline down its start edge, never boxed.
+- **Controls:** the filter is a ruled field (label above in the label face, 1.125rem Amiri input, full-ink baseline that turns rubric and thickens on focus); expand and collapse are rubric text buttons in the label face. While filtering, the tree gives way to a results list: a muted count over the full-ink rule, then rows with the node's place («ضمن …») in muted label text beneath the name.
+- **Empty:** before any node is public, a centered lead-size notice under the full-ink rule.
+
 ### Navigation (masthead)
 
 - **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.125rem on phones, 1.5rem from 640px); at the end, the sections, search and theme.
