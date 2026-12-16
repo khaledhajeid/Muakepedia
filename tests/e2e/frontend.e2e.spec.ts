@@ -75,6 +75,33 @@ test.describe('Public site', () => {
     await expect(page.getByRole('region', { name: 'نتائج التصفية' })).toContainText(code)
   })
 
+  test('a tree row leads to its node page, within the tree section', async ({ page }) => {
+    await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
+    const first = page.locator('ul[aria-label="عقد شجرة التصنيف"] a').first()
+    test.skip(!(await first.count()), 'no approved node yet')
+    const name = (await first.innerText()).trim()
+    await first.click()
+    await expect(page).toHaveURL(/\/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81\/MAK-[A-Z]{3}$/)
+    await expect(page.locator('h1')).toHaveText(name)
+    await expect(
+      page.getByRole('navigation', { name: 'مسار التصنيف' }).getByRole('link', {
+        name: 'شجرة التصنيف',
+      }),
+    ).toBeVisible()
+    if ((page.viewportSize()?.width ?? 0) >= 768)
+      await expect(
+        page
+          .getByRole('navigation', { name: 'أقسام الموسوعة' })
+          .getByRole('link', { name: 'شجرة التصنيف' }),
+      ).toHaveAttribute('aria-current', 'true')
+    await expectNoA11yViolations(page)
+  })
+
+  test('an unknown node code is not found', async ({ page }) => {
+    const response = await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81/MAK-NOPE')
+    expect(response?.status()).toBe(404)
+  })
+
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`classification tree page has no WCAG 2.2 AA violations (${colorScheme})`, async ({
       page,

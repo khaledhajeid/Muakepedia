@@ -1,6 +1,6 @@
 import { normalizeArabic } from '@/lib/arabicNormalize'
 
-import { type Level, levelNumber } from './rules'
+import { type Level, levelNumber, LINK_TYPES, type LinkType } from './rules'
 
 /*
  * The public classification tree (P3-03): the approved nodes as readers see them, nested,
@@ -102,3 +102,44 @@ export function matchNodes(nodes: PublicNode[], query: string): PublicNode[] {
 }
 
 export const depthOf = (node: Pick<PublicNode, 'level'>) => levelNumber(node.level) - 1
+
+/** A knowledge link as read from one node's page. */
+export type NodeLinkRow = {
+  from: number
+  to: number
+  type: LinkType
+  note?: string | null
+}
+
+/** Links that read the same from either end (Table 8); the others run one way. */
+const SYMMETRIC: readonly LinkType[] = ['thematic', 'associative']
+
+export type PageLink = { node: PublicNode; type: LinkType; note: string | null }
+
+/**
+ * A node's knowledge links, split by direction: those it makes (and symmetric ones, which
+ * read the same from either end), and directional ones other nodes make to it. Links to a
+ * node readers can't see are left out; each list follows the methodology's order of types,
+ * then the tree's reading order.
+ */
+export function pageLinks(
+  nodeId: number,
+  rows: NodeLinkRow[],
+  byId: Map<number, PublicNode>,
+  order: Map<number, number>,
+): { links: PageLink[]; linkedFrom: PageLink[] } {
+  const links: PageLink[] = []
+  const linkedFrom: PageLink[] = []
+  for (const row of rows) {
+    const outgoing = row.from === nodeId
+    const other = byId.get(outgoing ? row.to : row.from)
+    if (!other || other.id === nodeId) continue
+    const link = { node: other, type: row.type, note: row.note?.trim() || null }
+    if (outgoing || SYMMETRIC.includes(row.type)) links.push(link)
+    else linkedFrom.push(link)
+  }
+  const sort = (a: PageLink, b: PageLink) =>
+    LINK_TYPES.indexOf(a.type) - LINK_TYPES.indexOf(b.type) ||
+    (order.get(a.node.id) ?? 0) - (order.get(b.node.id) ?? 0)
+  return { links: links.sort(sort), linkedFrom: linkedFrom.sort(sort) }
+}

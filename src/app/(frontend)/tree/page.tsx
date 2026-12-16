@@ -24,7 +24,7 @@ const chevron = (
   <svg
     aria-hidden="true"
     viewBox="0 0 24 24"
-    className="mk-chevron size-4 shrink-0 text-ink-muted transition-transform duration-200"
+    className="mk-chevron size-4 shrink-0 transition-transform duration-200"
     fill="none"
     stroke="currentColor"
     strokeWidth="1.5"
@@ -36,28 +36,32 @@ const chevron = (
 )
 
 /**
- * One branch: a disclosure (native `<details>`, so Tab, Enter and Space work and the
- * browser's find-in-page opens it) or, for a leaf, a plain row. Domains start open.
+ * One branch: its row, with the name linking to the node's page, and for a node with
+ * branches a disclosure (native `<details>`, so Tab, Enter and Space work and the browser's
+ * find-in-page opens it). The disclosure's summary is the chevron alone, set in the row's
+ * leading space: a link inside a summary would nest one control in another. Domains start
+ * open.
  */
 function Branch({ branch }: { branch: TreeBranch }) {
   const domain = branch.level === 'L1'
-  if (!branch.children.length)
-    return (
-      <li>
-        <div className="flex items-baseline gap-2 border-b border-rule py-3">
-          <span className="size-4 shrink-0" aria-hidden="true" />
-          <NodeRow node={branch} />
-        </div>
-      </li>
-    )
+  const row = (
+    <div
+      className={`flex items-baseline gap-2 border-b py-3 ${domain && branch.children.length ? 'border-rule-strong' : 'border-rule'}`}
+    >
+      <span className="size-4 shrink-0" aria-hidden="true" />
+      <NodeRow node={branch} />
+    </div>
+  )
+  if (!branch.children.length) return <li>{row}</li>
   return (
-    <li>
+    <li className="relative">
+      {row}
       <details open={domain} className="group/branch">
         <summary
-          className={`flex cursor-pointer list-none items-baseline gap-2 border-b py-3 marker:hidden [&::-webkit-details-marker]:hidden ${domain ? 'border-rule-strong' : 'border-rule'}`}
+          aria-label={t.toggle(branch.nameAr)}
+          className={`absolute top-3 -start-1.5 flex w-7 cursor-pointer list-none items-center justify-center text-ink-muted marker:hidden hover:text-rubric [&::-webkit-details-marker]:hidden ${domain ? 'h-8' : 'h-7'}`}
         >
           {chevron}
-          <NodeRow node={branch} />
         </summary>
         <ul className="ms-2 border-s border-rule ps-4 sm:ms-3 sm:ps-6">
           {branch.children.map((child) => (

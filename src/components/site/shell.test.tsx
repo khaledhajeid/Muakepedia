@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { shellSettings } from '@/lib/siteSettings'
 
-import { headerLinks, isCurrent, type NavLink } from './nav'
+import { ariaCurrent, headerLinks, isCurrent, type NavLink } from './nav'
 import { Masthead } from './SiteHeader'
 import { Colophon } from './SiteFooter'
 
@@ -127,5 +127,13 @@ describe('Colophon', () => {
     expect(html).toContain('href="https://youtube.com/@example"')
     expect(html).toContain('يوتيوب')
     expect(html).not.toContain('العنوان')
+  })
+})
+
+describe('ariaCurrent', () => {
+  it('marks the section page itself, and pages within it as within', () => {
+    expect(ariaCurrent('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81/', '/التصنيف')).toBe('page')
+    expect(ariaCurrent('/tree/MAK-SCI', '/التصنيف')).toBe('true')
+    expect(ariaCurrent('/بحث', '/التصنيف')).toBeUndefined()
   })
 })

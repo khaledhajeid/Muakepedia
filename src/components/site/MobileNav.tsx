@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 
 import { ar } from '@/i18n/ar'
 
-import { isCurrent, type NavLink } from './nav'
+import { ariaCurrent, type NavLink } from './nav'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
@@ -65,12 +65,12 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
       >
         <ul>
           {links.map((link) => {
-            const current = isCurrent(pathname, link.href)
+            const current = ariaCurrent(pathname, link.href)
             return (
               <li key={link.href} className="border-b border-rule last:border-b-0">
                 <Link
                   href={link.href}
-                  aria-current={current ? 'page' : undefined}
+                  aria-current={current}
                   className={`flex min-h-11 items-center py-3 text-xl no-underline ${current ? 'font-bold text-rubric' : 'text-ink hover:text-rubric'}`}
                 >
                   {link.label}

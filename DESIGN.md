@@ -244,6 +244,15 @@ The tree page sets the classification as an apparatus of nested entries.
 - **Levels:** each level's list is inset and drawn with a 1px `rule` hairline down its start edge, never boxed.
 - **Controls:** the filter is a ruled field (label above in the label face, 1.125rem Amiri input, full-ink baseline that turns rubric and thickens on focus); expand and collapse are rubric text buttons in the label face. While filtering, the tree gives way to a results list: a muted count over the full-ink rule, then rows with the node's place («ضمن …») in muted label text beneath the name.
 - **Empty:** before any node is public, a centered lead-size notice under the full-ink rule.
+- **Links:** names link to the node's page (domains rubric, others `ink`; hover to `rubric-hover` with the underline). The disclosure is the chevron alone, a 28px target in the row's leading space, so no link sits inside a `<summary>`.
+
+### Classification node page
+
+A node's page is an entry of the edition, set like the article page's head.
+
+- **Title block:** centered; a breadcrumb trail in the label face (`ink-muted`, small line chevrons between) from the tree through the node's ancestors; the Arabic name as the rubric headline, the English name beneath in the Latin run; then the hairline-bounded label line: level, code, release, article count (when above zero). An archived node adds a lead-size notice closed by the full-ink rule.
+- **Card:** in the reading measure. Each part (definition, scope, includes, excludes) opens with the 6rem apparatus rule and a rubric heading at 1.25rem; the definition in Amiri 1.25rem with its source muted beneath; synonyms and English alternates as a two-column definition list after a hairline; includes and excludes as rows with hairlines.
+- **Apparatus sections:** branches (tree rows), knowledge links (name and note at the start, link type and code muted at the end), nodes linking to it, articles and related articles (article entries), sources (hanging indent). Each opened like the home's sections at a 1.5rem title; a section with no entries is not shown.
 
 ### Navigation (masthead)
 
@@ -270,7 +279,7 @@ The entry list of the edition's apparatus.
 
 - **Row:** Arabic name in Amiri at lead size on the start side; the code in the tracked Latin code style, muted, on the end side; baseline-aligned; 16px vertical padding; 1px rose hairline below.
 - **Opening:** introduced by the short full-ink apparatus rule and a rubric title with a muted label note on the same baseline.
-- **State:** rows are inert text until node pages exist; when they become links they take the link treatment on the name only.
+- **State:** a row whose node has a page links its name (on the home, once the domains come from the approved tree); the documented fallback rows stay text.
 
 ## Do's and Don'ts
 

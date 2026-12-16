@@ -71,6 +71,39 @@ export const ar = {
     noMatch: (q: string) => `لا عقدة تطابق «${q}».`,
     matches: (n: string) => `النتائج: ${n}`,
     within: 'ضمن',
+    /** The disclosure beside a node's name, which opens its branches. */
+    toggle: (name: string) => `فروع ${name}`,
+  },
+  /** A classification node's public page (P3-04). */
+  nodePage: {
+    trail: 'مسار التصنيف',
+    levels: {
+      L1: 'مجال',
+      L2: 'حقل',
+      L3: 'علم أو تخصص',
+      L4: 'فرع تخصصي',
+      L5: 'موضوع',
+    },
+    /** `version` already in Arabic-Indic digits. */
+    release: (version: string) => `الإصدار ${version}`,
+    archived:
+      'هذا المدخل مؤرشف: خرج من الشجرة المعتمدة، ويبقى رمزه وصفحته لتظل الإحالات إليه صالحة.',
+    definition: 'التعريف',
+    source: 'المصدر',
+    synonyms: 'مرادفات',
+    alternatesEn: 'أسماء إنجليزية أخرى',
+    scope: 'النطاق',
+    includes: 'يدخل ضمنه',
+    excludes: 'لا يدخل ضمنه',
+    children: 'الفروع',
+    links: 'روابط معرفية',
+    linksNote: 'صلات هذا المدخل بمداخل من فروع أخرى',
+    linkedFrom: 'مداخل ترتبط به',
+    articles: 'المقالات',
+    articlesNote: 'مصنفة في هذا المدخل',
+    related: 'مقالات ذات صلة',
+    relatedNote: 'مصنفة في مداخل أخرى وترتبط به',
+    sources: 'المصادر',
   },
   /** Counts in Arabic text: Arabic-Indic digits and number agreement. */
   counts: {
