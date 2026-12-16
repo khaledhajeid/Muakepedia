@@ -12,7 +12,8 @@ import { publicPaths } from './publicPaths'
  * tree's domains, and the featured and latest public articles.
  */
 
-export type HomeDomain = { code: string; name: string }
+/** A domain on the home; `linked` once it is a node of the approved tree, with its page. */
+export type HomeDomain = { code: string; name: string; linked: boolean }
 
 export type ArticleTeaser = {
   id: number
@@ -74,16 +75,20 @@ async function loadDomains(payload: Payload) {
   })
   const nodes = docs as Pick<ClassificationNode, 'id' | 'code' | 'nameAr' | 'treeVersion'>[]
   if (!nodes.length)
-    return { domains: [...DOCUMENTED_DOMAINS] as HomeDomain[], byId: new Map(), version: '0.1' }
+    return {
+      domains: DOCUMENTED_DOMAINS.map((d): HomeDomain => ({ ...d, linked: false })),
+      byId: new Map(),
+      version: '0.1',
+    }
   const versions = nodes.map((n) => n.treeVersion).filter(Boolean)
   return {
-    domains: nodes.map((n) => ({ code: n.code, name: n.nameAr })),
+    domains: nodes.map((n) => ({ code: n.code, name: n.nameAr, linked: true })),
     byId: new Map(nodes.map((n) => [n.id, n.nameAr])),
     version: versions.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] ?? '0.1',
   }
 }
 
-const TEASER_SELECT = {
+export const TEASER_SELECT = {
   titleAr: true,
   summary: true,
   code: true,
@@ -93,18 +98,33 @@ const TEASER_SELECT = {
   primaryNode: true,
 } as const
 
-type Row = Pick<
+export type TeaserRow = Pick<
   Article,
   'id' | 'titleAr' | 'summary' | 'code' | 'level' | 'versionNumber' | 'publishedAt' | 'primaryNode'
 >
 
-const nodeId = (v: Row['primaryNode']) => (typeof v === 'object' && v ? v.id : v)
+const nodeId = (v: TeaserRow['primaryNode']) => (typeof v === 'object' && v ? v.id : v)
 
 /**
- * Teasers for public articles, each with its domain. Until the article page lands (P3-05)
- * an article is linked at its current fixed version, the one public address it has.
+ * An article's teaser, or null without a code or version (never true of a public article).
+ * Until the article page lands (P3-05) it links to the current fixed version, the one public
+ * address an article has.
  */
-async function teasers(payload: Payload, rows: Row[], domains: Map<number, string>) {
+export function teaserOf(r: TeaserRow, domain: string | null = null): ArticleTeaser | null {
+  if (!r.code || !r.versionNumber) return null
+  return {
+    id: r.id,
+    code: r.code,
+    title: r.titleAr,
+    summary: r.summary?.trim() || null,
+    level: r.level,
+    domain,
+    publishedAt: r.publishedAt ?? null,
+    href: publicPaths.articleVersion(r.code, r.versionNumber),
+  }
+}
+
+async function teasers(payload: Payload, rows: TeaserRow[], domains: Map<number, string>) {
   const ids = [...new Set(rows.map((r) => nodeId(r.primaryNode)).filter((v) => v != null))]
   const paths = new Map<number, number | null>()
   if (ids.length) {
@@ -118,21 +138,10 @@ async function teasers(payload: Payload, rows: Row[], domains: Map<number, strin
     })
     for (const n of docs) paths.set(n.id, domainIdOf(n.path))
   }
-  return rows.flatMap((r): ArticleTeaser[] => {
-    if (!r.code || !r.versionNumber) return []
+  return rows.flatMap((r) => {
     const domainId = paths.get(nodeId(r.primaryNode) as number)
-    return [
-      {
-        id: r.id,
-        code: r.code,
-        title: r.titleAr,
-        summary: r.summary?.trim() || null,
-        level: r.level,
-        domain: domainId != null ? (domains.get(domainId) ?? null) : null,
-        publishedAt: r.publishedAt ?? null,
-        href: publicPaths.articleVersion(r.code, r.versionNumber),
-      },
-    ]
+    const teaser = teaserOf(r, domainId != null ? (domains.get(domainId) ?? null) : null)
+    return teaser ? [teaser] : []
   })
 }
 
@@ -164,7 +173,7 @@ export async function loadHome(payload: Payload, now = new Date()): Promise<Home
           select: TEASER_SELECT,
           ...visitor,
         })
-      ).docs as Row[])
+      ).docs as TeaserRow[])
     : []
 
   // The latest leave out what the featured list already shows.
@@ -182,7 +191,7 @@ export async function loadHome(payload: Payload, now = new Date()): Promise<Home
           select: TEASER_SELECT,
           ...visitor,
         })
-      ).docs as Row[])
+      ).docs as TeaserRow[])
     : []
 
   return {

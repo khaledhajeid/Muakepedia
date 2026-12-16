@@ -7,6 +7,7 @@ import {
   buildTree,
   flatten,
   matchNodes,
+  pageLinks,
   pathIds,
   type PublicNode,
   subtreeCounts,
@@ -105,5 +106,44 @@ describe('counts in Arabic', () => {
     ])
     expect(ar.counts.domains(7)).toBe('٧ مجالات')
     expect(ar.counts.nodes(30)).toBe('٣٠ عقدة')
+  })
+})
+
+describe('pageLinks', () => {
+  const nodes = [node(1, 'L1', null), node(2, 'L2', 1), node(3, 'L2', 1), node(4, 'L1', null)]
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+  const order = new Map(nodes.map((n, i) => [n.id, i]))
+
+  it('lists its own and symmetric links apart from directional links made to it', () => {
+    const { links, linkedFrom } = pageLinks(
+      2,
+      [
+        { from: 2, to: 4, type: 'applied', note: ' تطبيق ' },
+        { from: 3, to: 2, type: 'thematic' },
+        { from: 4, to: 2, type: 'foundational' },
+        { from: 2, to: 9, type: 'associative' }, // other end not public
+      ],
+      byId,
+      order,
+    )
+    expect(links.map((l) => [l.node.id, l.type, l.note])).toEqual([
+      [4, 'applied', 'تطبيق'],
+      [3, 'thematic', null],
+    ])
+    expect(linkedFrom.map((l) => [l.node.id, l.type])).toEqual([[4, 'foundational']])
+  })
+
+  it('orders by link type, then reading order', () => {
+    const { links } = pageLinks(
+      1,
+      [
+        { from: 1, to: 4, type: 'associative' },
+        { from: 1, to: 3, type: 'methodological' },
+        { from: 1, to: 2, type: 'methodological' },
+      ],
+      byId,
+      order,
+    )
+    expect(links.map((l) => l.node.id)).toEqual([2, 3, 4])
   })
 })

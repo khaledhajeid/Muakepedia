@@ -1,65 +1,18 @@
 import config from '@payload-config'
 import Link from 'next/link'
 import { getPayload } from 'payload'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties } from 'react'
 
+import { Apparatus, ArticleList, Section } from '@/components/site/entries'
 import { SearchForm } from '@/components/site/SearchForm'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
-import { type ArticleTeaser, loadHome } from '@/lib/home'
+import { loadHome } from '@/lib/home'
+import { publicPaths } from '@/lib/publicPaths'
 
 // Featured articles leave on their own date and new ones appear: rebuilt every five
 // minutes until on-demand revalidation on publish lands (P3-20).
 export const revalidate = 300
-
-const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
-  dateStyle: 'long',
-  timeZone: 'Asia/Riyadh',
-})
-
-/** A home section: the short full-ink apparatus rule, a rubric title and its muted note. */
-function Section({
-  id,
-  title,
-  note,
-  children,
-}: {
-  id: string
-  title: string
-  note: string
-  children: ReactNode
-}) {
-  return (
-    <section aria-labelledby={id} className="mx-auto mt-20 w-full max-w-4xl first:mt-4">
-      <hr className="mb-8 w-24 border-0 border-t border-rule-strong" />
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <h2 id={id} className="text-3xl font-bold text-rubric">
-          {title}
-        </h2>
-        <p className="font-label text-sm text-ink-muted">{note}</p>
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** An article's apparatus line: domain, publication date, code. */
-function Apparatus({ article }: { article: ArticleTeaser }) {
-  return (
-    <p className="mt-2 flex flex-wrap items-baseline gap-x-3 font-label text-sm text-ink-muted">
-      {article.domain && <span>{article.domain}</span>}
-      {article.publishedAt && (
-        <time dateTime={article.publishedAt}>
-          <span className="sr-only">{ar.home.publishedOn} </span>
-          {dateFormat.format(new Date(article.publishedAt))}
-        </time>
-      )}
-      <span lang="en" dir="ltr" className="text-xs tracking-[0.08em] tabular-nums">
-        {article.code}
-      </span>
-    </p>
-  )
-}
 
 export default async function HomePage() {
   const home = await loadHome(await getPayload({ config }))
@@ -104,7 +57,16 @@ export default async function HomePage() {
                 key={domain.code}
                 className="flex items-baseline justify-between gap-4 border-b border-rule py-4"
               >
-                <span className="text-xl">{domain.name}</span>
+                {domain.linked ? (
+                  <Link
+                    href={publicPaths.node(domain.code)}
+                    className="text-xl text-ink no-underline hover:text-rubric hover:underline"
+                  >
+                    {domain.name}
+                  </Link>
+                ) : (
+                  <span className="text-xl">{domain.name}</span>
+                )}
                 <span
                   lang="en"
                   dir="ltr"
@@ -146,19 +108,7 @@ export default async function HomePage() {
 
         {home.latest.length > 0 && (
           <Section id="latest-heading" title={ar.home.latestHeading} note={ar.home.latestNote}>
-            <ol className="mt-2">
-              {home.latest.map((article) => (
-                <li key={article.id} className="border-b border-rule py-4">
-                  <Link
-                    href={article.href}
-                    className="text-xl text-ink no-underline hover:text-rubric hover:underline"
-                  >
-                    {article.title}
-                  </Link>
-                  <Apparatus article={article} />
-                </li>
-              ))}
-            </ol>
+            <ArticleList articles={home.latest} ordered />
           </Section>
         )}
       </div>

@@ -24,15 +24,29 @@ export const SITE_SECTIONS: readonly NavLink[] = [
 
 export const headerLinks = (links: readonly NavLink[]) => links.filter((l) => l.header)
 
-/** Whether `href` is the current page or one under it, for `aria-current`. */
-export function isCurrent(pathname: string | null, href: string): boolean {
-  if (!pathname) return false
+/** A path as a section sees it: decoded, NFC, no trailing slash, by its public address. */
+function sitePath(pathname: string): string {
   let path = pathname
   try {
     path = decodeURI(pathname)
   } catch {
     // A malformed escape is no section of ours.
   }
-  path = publicPathOf(path.normalize('NFC').replace(/\/+$/, '') || '/')
+  return publicPathOf(path.normalize('NFC').replace(/\/+$/, '') || '/')
+}
+
+/** Whether `href` is the current page or one under it. */
+export function isCurrent(pathname: string | null, href: string): boolean {
+  if (!pathname) return false
+  const path = sitePath(pathname)
   return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`)
+}
+
+/**
+ * A section link's `aria-current`: `page` on the section's own page, `true` on a page within
+ * it (a node's page within the tree), nothing elsewhere.
+ */
+export function ariaCurrent(pathname: string | null, href: string): 'page' | 'true' | undefined {
+  if (!isCurrent(pathname, href)) return undefined
+  return sitePath(pathname as string) === href ? 'page' : 'true'
 }

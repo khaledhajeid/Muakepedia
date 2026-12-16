@@ -10,13 +10,14 @@ export const arabicRoutes = [
   { arabic: '/التصنيف', internal: '/tree' },
 ] as const
 
+/** Each Arabic path and the pages below it (`/التصنيف/MAK-SCI` → `/tree/MAK-SCI`). */
 export function arabicRewrites() {
   return arabicRoutes.flatMap(({ arabic, internal }) => {
     const encoded = encodeURI(arabic)
-    return [
-      { source: arabic, destination: internal },
-      ...(encoded !== arabic ? [{ source: encoded, destination: internal }] : []),
-    ]
+    return (encoded !== arabic ? [arabic, encoded] : [arabic]).flatMap((source) => [
+      { source, destination: internal },
+      { source: `${source}/:rest+`, destination: `${internal}/:rest+` },
+    ])
   })
 }
 
