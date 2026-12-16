@@ -69,6 +69,9 @@ describe('isCurrent', () => {
     expect(isCurrent('/', '/')).toBe(true)
     expect(isCurrent('/%E0%A4%A', '/')).toBe(false)
     expect(isCurrent(null, '/')).toBe(false)
+    // A prerendered page knows itself by its internal route.
+    expect(isCurrent('/tree', '/التصنيف')).toBe(true)
+    expect(isCurrent('/search', '/بحث')).toBe(true)
   })
 
   it('lists only header sections in the masthead', () => {

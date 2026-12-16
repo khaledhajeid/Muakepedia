@@ -19,3 +19,14 @@ export function arabicRewrites() {
     ]
   })
 }
+
+/**
+ * The public (Arabic) path of a route: a prerendered page knows itself by its internal
+ * folder (`/tree`), the reader by its Arabic address (`/التصنيف`).
+ */
+export function publicPathOf(path: string): string {
+  for (const { arabic, internal } of arabicRoutes)
+    if (path === internal || path.startsWith(`${internal}/`))
+      return arabic + path.slice(internal.length)
+  return path
+}
