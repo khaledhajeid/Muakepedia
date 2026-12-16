@@ -1,23 +1,32 @@
 # Deletes a PR's Neon preview database when the PR is closed or merged. The Vercel-managed
 # Neon integration only removes it once Vercel deletes the preview deployment (months), and
 # the free plan allows 10 branches. https://neon.com/docs/guides/vercel-branch-cleanup
+# Dependabot PRs read Dependabot secrets, not Actions secrets: NEON_API_KEY must be set in both.
+# Run it by hand (Actions → Neon preview cleanup → Run workflow) to delete a stale preview
+# database by its git branch name.
 name: Neon preview cleanup
 
 on:
   pull_request:
     types: [closed]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Git branch whose preview database to delete (without the preview/ prefix)
+        required: true
+        type: string
 
 permissions: {}
 
 jobs:
   delete-branch:
     # Fork PRs get no secrets, and their previews have no Neon branch.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3.2.1
         with:
           project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch: preview/${{ github.head_ref }}
+          branch: preview/${{ github.head_ref || inputs.branch }}
           api_key: ${{ secrets.NEON_API_KEY }}
