@@ -1,4 +1,4 @@
-import { createLocalReq, type Payload } from 'payload'
+import { createLocalReq, type Payload, type Where } from 'payload'
 
 import { WITHDRAWALS_SLUG } from '@/collections/Withdrawals'
 import { ARTICLE_CODE } from '@/lib/articleCode'
@@ -22,16 +22,24 @@ export async function loadWithdrawalNotice(
 ): Promise<WithdrawalNotice | null> {
   const code = decodeSegment(rawCode)?.toUpperCase()
   if (!code || !ARTICLE_CODE.test(code)) return null
+  return noticeFor(payload, { code: { equals: code } })
+}
+
+/** The same notice for an article known by id (its slug address, P3-05). */
+export const loadWithdrawalNoticeById = (payload: Payload, id: number) =>
+  noticeFor(payload, { id: { equals: id } })
+
+async function noticeFor(payload: Payload, where: Where): Promise<WithdrawalNotice | null> {
   const { docs } = await payload.find({
     collection: 'articles',
-    where: { code: { equals: code } },
+    where,
     limit: 1,
     depth: 0,
     overrideAccess: true,
     select: { titleAr: true, code: true, stage: true },
   })
   const article = docs[0]
-  if (!article || article.stage !== 'withdrawn') return null
+  if (!article?.code || article.stage !== 'withdrawn') return null
   const req = await createLocalReq({}, payload)
   const found = await payload.find({
     collection: WITHDRAWALS_SLUG,
@@ -45,7 +53,7 @@ export async function loadWithdrawalNotice(
   if (!record) return null
   return {
     titleAr: article.titleAr,
-    code: article.code ?? code,
+    code: article.code,
     reason: record.reason,
     withdrawnAt: record.withdrawnAt ?? null,
   }

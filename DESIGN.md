@@ -184,15 +184,23 @@ The masthead is a thin bar: mark and rubricated name at the start, sections and 
 
 **The Measure Rule.** No block of Arabic running text exceeds 40rem. Wider containers hold lists and structure, never prose.
 
-### Article reading column (later phase)
+### Article reading column
 
-The article page inherits this world. What the build already establishes for it: the 40rem `measure` token, the Amiri body at 1.1875rem / 1.95 with kern/liga/calt, rubricated bold headings, the short full-ink apparatus rule (6rem wide, 1px, `rule-strong`) as the opener for notes and apparatus, and Latin runs in the label face via `lang="en" dir="ltr"`. Not yet built and therefore not specified here: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, references, infobox, table of contents, figures and tables. Record those when the article page ships.
+The article page inherits this world: the 40rem `measure` token, the Amiri body at 1.1875rem / 1.95 with kern/liga/calt, rubricated bold headings, the short full-ink apparatus rule (6rem wide, 1px, `rule-strong`) as the opener for notes and apparatus, and Latin runs in the label face via `lang="en" dir="ltr"`.
+
+**Head (P3-05).** Centered in the measure, like the node page's title block: the breadcrumb trail through the tree (tree › domain › … › the article's primary node, label face, `ink-muted`, line chevrons), the rubric title (clamp 2–2.75rem), the English title muted beneath, the byline, then the meta strip.
+
+- **Byline:** «بقلم» and the names in the label face, `ink-muted`; a name with a public profile is a text button in `ink` with a dotted `rule-strong` underline (rubric on hover and while open) that opens the author's card. Names without a profile stay text; names do not link until author pages exist.
+- **Author card:** the one summoned leaf (see the Printed-Leaf Rule): opens after a 300ms rest of the pointer, or on click or Enter, stays while the pointer is on it, closes with Escape (focus back on the name) or when focus leaves. Below the byline line, the measure wide: the name in rubric Amiri bold 1.125rem, the English name and title/affiliation in muted label, a hairline, the bio in Amiri 1rem, the ORCID as a Latin run linking to orcid.org.
+- **Meta strip:** the provenance strip's form (hairlines above and below, centered, wrapping): pairs of a muted 0.75rem term and its value: code (tracked Latin code style), level, version (rubric bold link to the fixed, citable version), publication date, last review (only when on another day), the review passed (rubric bold; «due for review» muted beside it once the periodic date has passed), reading time. Dates and numbers in Arabic-Indic digits. A fact shows only when true of the article.
+
+Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, the table of contents, figures and tables (P3-06..11).
 
 ## Elevation & Depth
 
 Flat. There is no shadow vocabulary and no tonal layering of surfaces; every element sits on the one paper. Depth and grouping are conveyed by rules: a hairline separates, a full-ink rule announces structure. The only `box-shadow` in the build is the search field's focus state, a 2px rubric line directly under its baseline — a thickened underline, not elevation.
 
-**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight.
+**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight. The one exception is a leaf the reader summons on the article page (the author card; later the citation and note popovers): paper laid over the text, the measure wide, between the full-ink rule and a hairline, still without shadow or side borders, and gone with Escape.
 
 ## Shapes
 

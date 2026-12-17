@@ -134,7 +134,7 @@ describe('Home page data', () => {
       code: plain.code,
       title: plain.titleAr,
       domain: `مجال ${tag}`,
-      href: `/a/${plain.code}/v/1.0`,
+      href: `/مقالة/${plain.slug}`,
     })
     expect(teaser.publishedAt).toBeTruthy()
   })

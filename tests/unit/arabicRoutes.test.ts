@@ -16,6 +16,7 @@ describe('arabicRewrites', () => {
       source: '/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81/:rest+',
       destination: '/tree/:rest+',
     })
+    expect(rewrites).toContainEqual({ source: '/مقالة/:rest+', destination: '/article/:rest+' })
   })
 
   it('emits four rewrites per Arabic route: both spellings, itself and below it', () => {

@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
+import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
 import { Infobox } from '@/components/body/Infobox'
 import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
@@ -115,7 +116,7 @@ export default async function ArticleVersionPage({ params }: Params) {
             {article.titleEn}
           </p>
         )}
-        {authors.length > 0 && <p className="mk-article__byline">{t.byline(authors.join('، '))}</p>}
+        <Byline authors={authors} />
       </header>
 
       <div
