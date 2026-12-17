@@ -1,5 +1,5 @@
 /**
- * Public URLs are Arabic (`/بحث`, later `/مقالة/<slug>`), but App Router
+ * Public URLs are Arabic (`/بحث`, `/مقالة/<slug>`), but App Router
  * folders with non-ASCII names 404 under `next dev`/`next start`
  * (vercel/next.js#10084). Folders stay ASCII and these rewrites map the
  * Arabic paths onto them. Browsers send the percent-encoded form, so both
@@ -8,6 +8,7 @@
 export const arabicRoutes = [
   { arabic: '/بحث', internal: '/search' },
   { arabic: '/التصنيف', internal: '/tree' },
+  { arabic: '/مقالة', internal: '/article' },
 ] as const
 
 /** Each Arabic path and the pages below it (`/التصنيف/MAK-SCI` → `/tree/MAK-SCI`). */

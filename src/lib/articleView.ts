@@ -3,11 +3,23 @@ import type { Payload, PayloadRequest } from 'payload'
 import { relationId } from '@/access/roles'
 import type { BodyData } from '@/components/body/render'
 import { loadBodyData, loadNodeNames } from '@/lib/body/load'
+import { normalizeOrcid } from '@/lib/orcid'
 import { resolveInfobox, type InfoboxEntry, type InfoboxFieldSpec } from '@/lib/infobox'
 import type { Article } from '@/payload-types'
 
+/** An author as the byline and its card show them: the public profile, never the email. */
+export type BylineAuthor = {
+  id: number
+  nameAr: string
+  nameEn: string | null
+  title: string | null
+  affiliation: string | null
+  bio: string | null
+  orcid: string | null
+}
+
 export type ArticleView = {
-  authors: string[]
+  authors: BylineAuthor[]
   infobox: { title: string; entries: InfoboxEntry[]; nodes: Map<string, string> } | null
   data: BodyData
 }
@@ -32,7 +44,14 @@ export async function loadArticleView(
           ...common,
           collection: 'authors',
           where: { id: { in: authorIds } },
-          select: { nameAr: true },
+          select: {
+            nameAr: true,
+            nameEn: true,
+            title: true,
+            affiliation: true,
+            bio: true,
+            orcid: true,
+          },
         })
       : null,
     templateId != null
@@ -49,8 +68,24 @@ export async function loadArticleView(
     loadBodyData(payload, article, req),
   ])
 
-  const names = new Map((authorDocs?.docs ?? []).map((a) => [a.id, a.nameAr]))
-  const authors = authorIds.map((a) => names.get(a)).filter((n): n is string => Boolean(n))
+  const byId = new Map((authorDocs?.docs ?? []).map((a) => [a.id, a]))
+  const authors = authorIds.flatMap((id): BylineAuthor[] => {
+    const a = byId.get(id)
+    if (!a?.nameAr) return []
+    const text = (v: string | null | undefined) => v?.trim() || null
+    return [
+      {
+        id: a.id,
+        nameAr: a.nameAr,
+        nameEn: text(a.nameEn),
+        title: text(a.title),
+        affiliation: text(a.affiliation),
+        bio: text(a.bio),
+        // Re-checked on read: the card links it to orcid.org.
+        orcid: a.orcid ? normalizeOrcid(a.orcid) : null,
+      },
+    ]
+  })
 
   let infobox: ArticleView['infobox'] = null
   if (template) {

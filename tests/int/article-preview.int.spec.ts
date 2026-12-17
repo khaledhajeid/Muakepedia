@@ -129,7 +129,7 @@ describe('loadArticlePreview', () => {
     const { preview } = result
     expect(preview.article.summary).toBe('موجز المسودة')
     expect(preview.state).toBe('draftOverLive')
-    expect(preview.authors).toEqual([`كاتب ${tag}`])
+    expect(preview.authors.map((a) => a.nameAr)).toEqual([`كاتب ${tag}`])
     expect(preview.infobox?.title).toBe(`قالب ${tag}`)
     expect(preview.infobox?.entries).toEqual([
       { key: 'era', label: 'الحقبة', kind: 'text', text: 'العصر العباسي' },

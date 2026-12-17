@@ -156,7 +156,7 @@ describe('Classification node page', () => {
 
     const page = (await loadNodePage(payload, field.id))!
     expect(page.articles.map((a) => a.id)).toEqual([here.id])
-    expect(page.articles[0].href).toMatch(/^\/a\/MAA-.+\/v\/1\.0$/)
+    expect(page.articles[0].href).toBe(`/مقالة/${here.slug}`)
     expect(page.related.map((a) => a.id)).toEqual([linked.id])
     expect(page.count).toBe(2)
     expect(page.children.find((c) => c.id === branch.id)?.count).toBe(1)

@@ -1414,6 +1414,11 @@ test.describe('Admin Panel', () => {
           fullPage: true,
         })
       }
+      // The code link leads to the article's own address, which shows the notice too (P3-05).
+      expect((await visitor.goto(`/a/${article.code}`))?.status()).toBe(200)
+      expect(decodeURI(new URL(visitor.url()).pathname)).toBe(`/مقالة/${article.slug}`)
+      await expect(visitor.locator('.mk-withdrawn__reason')).toContainText('ثبت اختلاق بيانات')
+      await expect(visitor.getByText('نص لا ينبغي أن يظهر.')).toHaveCount(0)
       await context.close()
     } finally {
       for (const collection of ['editorial-decisions', 'article-withdrawals'] as const) {
@@ -1421,6 +1426,157 @@ test.describe('Admin Panel', () => {
       }
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await payload.delete({ collection: 'users', id: editor.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('an article’s page: trail, byline cards, meta strip; its code and old slug lead to it', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-apage-${stamp}`
+    const domain = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مجال ${tag}`,
+        nameEn: `Domain ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const field = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `حقل ${tag}`,
+        nameEn: `Field ${tag}`,
+        level: 'L2',
+        parent: domain.id,
+        parentRelationType: 'genusSpecies',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const author = await payload.create({
+      collection: 'authors',
+      data: {
+        nameAr: `مؤلفة ${tag}`,
+        nameEn: 'Huda Example',
+        title: 'أستاذة مشاركة في الفيزياء',
+        affiliation: 'جامعة مثال',
+        bio: 'تبحث في فيزياء المواد المكثفة وتدرّسها منذ عشرين عامًا.',
+        orcid: '0000-0009-9990-0020',
+      } as RequiredDataFromCollectionSlug<'authors'>,
+      overrideAccess: true,
+    })
+    const ready = await publishable(payload)
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة للصفحة ${tag}`,
+        titleEn: 'An article page',
+        primaryNode: field.id,
+        ...ready,
+        authors: [author.id, ...ready.authors],
+        summary: 'موجز المقالة كما يقرؤه الزائر.',
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    const path = (slug: string) => `/مقالة/${slug}`
+    try {
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const visitor = await context.newPage()
+
+      // The short code link leads to the article's own address.
+      await visitor.goto(`/a/${article.code}`)
+      expect(decodeURI(new URL(visitor.url()).pathname)).toBe(path(article.slug!))
+
+      const trail = visitor.getByRole('navigation', { name: 'موضع المقالة في التصنيف' })
+      await expect(trail.getByRole('link')).toHaveText([
+        'شجرة التصنيف',
+        `مجال ${tag}`,
+        `حقل ${tag}`,
+      ])
+      await expect(visitor.locator('h1')).toHaveText(`مقالة للصفحة ${tag}`)
+      const meta = visitor.locator('.mk-meta')
+      await expect(meta).toContainText(article.code!)
+      await expect(meta).toContainText('نُشرت')
+      await expect(meta.getByRole('link', { name: /الإصدار ١٫٠/ })).toHaveAttribute(
+        'href',
+        `/a/${article.code}/v/1.0`,
+      )
+      await expect(visitor.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${encodeURI(path(article.slug!))}$`),
+      )
+
+      // The author's card: by click (touch, keyboard), closed by Escape; by hover.
+      const name = visitor.getByRole('button', { name: `مؤلفة ${tag}` })
+      const card = visitor.getByRole('group', { name: `نبذة عن مؤلفة ${tag}` })
+      await expect(card).toBeHidden()
+      await visitor.screenshot({ path: testInfo.outputPath('article-head.png') })
+      await name.click()
+      await expect(card).toBeVisible()
+      await expect(card).toContainText('أستاذة مشاركة في الفيزياء، جامعة مثال')
+      await expect(card.getByRole('link', { name: '0000-0009-9990-0020' })).toHaveAttribute(
+        'href',
+        'https://orcid.org/0000-0009-9990-0020',
+      )
+      for (const colorScheme of ['light', 'dark'] as const) {
+        // No colour transition between schemes: axe reads the settled colours.
+        await visitor.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+        await expectNoA11yViolations(visitor)
+        await visitor.screenshot({
+          path: testInfo.outputPath(`article-${colorScheme}.png`),
+          fullPage: true,
+        })
+      }
+      await visitor.keyboard.press('Escape')
+      await expect(card).toBeHidden()
+      await expect(name).toBeFocused()
+      // The pointer is still on the name from the click: away first, then back.
+      await visitor.mouse.move(0, 0)
+      await name.hover()
+      await expect(card).toBeVisible()
+      await visitor.mouse.move(0, 0)
+      await expect(card).toBeHidden()
+
+      // A new slug: the old address leads to the new one.
+      const renamed = await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: {
+          slug: `${article.slug}-ب`,
+          checklist: { signed: true },
+          _status: 'published',
+        } as never,
+        overrideAccess: true,
+      })
+      await visitor.goto(encodeURI(path(article.slug!)))
+      expect(decodeURI(new URL(visitor.url()).pathname)).toBe(path(renamed.slug!))
+      expect((await visitor.goto(encodeURI(path(`لا-توجد-${stamp}`))))?.status()).toBe(404)
+
+      await visitor.setViewportSize({ width: 360, height: 800 })
+      await visitor.goto(encodeURI(path(renamed.slug!)))
+      await name.click()
+      await expect(card).toBeVisible()
+      await visitor.screenshot({ path: testInfo.outputPath('article-mobile.png'), fullPage: true })
+      await context.close()
+    } finally {
+      // The rename's redirect first: it points at the article.
+      await payload.delete({
+        collection: 'redirects',
+        where: { toArticle: { equals: article.id } },
+        overrideAccess: true,
+      })
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await payload.delete({ collection: 'authors', id: author.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })
     }
   })

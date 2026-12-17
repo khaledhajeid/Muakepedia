@@ -517,7 +517,31 @@ export const ar = {
         ? 'دقيقة قراءة'
         : minutes === 2
           ? 'دقيقتا قراءة'
-          : `${minutes} ${minutes <= 10 ? 'دقائق' : 'دقيقة'} قراءة`,
+          : `${new Intl.NumberFormat('ar-u-nu-arab').format(minutes)} ${minutes <= 10 ? 'دقائق' : 'دقيقة'} قراءة`,
+  },
+  /** The article's own page (P3-05): breadcrumbs, byline cards, meta strip. */
+  articlePage: {
+    trail: 'موضع المقالة في التصنيف',
+    byline: 'بقلم',
+    and: '، ',
+    aboutAuthor: (name: string) => `نبذة عن ${name}`,
+    orcid: 'ORCID',
+    code: 'الرمز',
+    level: 'المستوى',
+    version: 'الإصدار',
+    versionLink: (v: string) => `الإصدار ${v} (رابط ثابت)`,
+    published: 'نُشرت',
+    reviewed: 'آخر مراجعة',
+    review: 'المراجعة',
+    reviewLevels: {
+      external: 'تحكيم خارجي',
+      specialist: 'مراجعة متخصصة',
+      terminology: 'تدقيق مصطلحي مزدوج',
+      editorial: 'مراجعة تحريرية',
+      none: 'بلا مراجعة مسجلة',
+    },
+    reviewDue: 'حان موعد مراجعتها الدورية',
+    reading: 'القراءة',
   },
   preview: {
     pageTitle: (title: string) => `معاينة: ${title}`,
@@ -529,7 +553,6 @@ export const ar = {
     draft: 'لم تُنشر بعد',
     archived: 'مؤرشفة',
     savedAt: (when: string) => `آخر حفظ ${when}`,
-    byline: (names: string) => `بقلم ${names}`,
     empty: 'لم يُكتب نص المقالة بعد.',
     later: 'الصورة الرئيسة وفهرس المحتويات وشريط البيانات تظهر في صفحة المقالة حين تُبنى.',
   },
@@ -1238,7 +1261,6 @@ export const ar = {
     goCurrent: (v: string) => `اقرأ الإصدار الحالي ${v}`,
     corrections: 'تصحيحات جوهرية بعد هذا الإصدار',
     correctionIn: (v: string) => `في الإصدار ${v}`,
-    byline: (names: string) => `بقلم ${names}`,
   },
   authors: {
     singular: 'مؤلف',

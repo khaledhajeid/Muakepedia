@@ -3,8 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { relationId } from '@/access/roles'
 import { WITHDRAWALS_SLUG } from '@/collections/Withdrawals'
+import { loadArticlePage } from '@/lib/articlePage'
 import { loadArticleVersion } from '@/lib/articleVersion'
-import { loadWithdrawalNotice } from '@/lib/withdrawal'
+import { resolveArticleSlug } from '@/lib/redirects'
+import { loadWithdrawalNotice, loadWithdrawalNoticeById } from '@/lib/withdrawal'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
@@ -159,8 +161,16 @@ describe('Withdrawal', () => {
       code: a.code,
       reason: 'ثبت اختلاق بيانات في المصدر الرئيس.',
     })
+    // Its page address (P3-05) still resolves, to the notice instead of the text.
+    expect(await resolveArticleSlug(payload, kept.slug!)).toEqual({ kind: 'article', id: a.id })
+    expect(await loadArticlePage(payload, a.id)).toBeNull()
+    expect(await loadWithdrawalNoticeById(payload, a.id)).toEqual(
+      await loadWithdrawalNotice(payload, a.code!),
+    )
     // Any other article has no notice.
-    expect(await loadWithdrawalNotice(payload, (await live()).code!)).toBeNull()
+    const other = await live()
+    expect(await loadWithdrawalNotice(payload, other.code!)).toBeNull()
+    expect(await loadWithdrawalNoticeById(payload, other.id)).toBeNull()
   })
 
   it('shows readers the reason and date only', async () => {

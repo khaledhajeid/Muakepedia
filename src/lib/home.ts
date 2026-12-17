@@ -92,26 +92,25 @@ export const TEASER_SELECT = {
   titleAr: true,
   summary: true,
   code: true,
+  slug: true,
   level: true,
-  versionNumber: true,
   publishedAt: true,
   primaryNode: true,
 } as const
 
 export type TeaserRow = Pick<
   Article,
-  'id' | 'titleAr' | 'summary' | 'code' | 'level' | 'versionNumber' | 'publishedAt' | 'primaryNode'
+  'id' | 'titleAr' | 'summary' | 'code' | 'slug' | 'level' | 'publishedAt' | 'primaryNode'
 >
 
 const nodeId = (v: TeaserRow['primaryNode']) => (typeof v === 'object' && v ? v.id : v)
 
 /**
- * An article's teaser, or null without a code or version (never true of a public article).
- * Until the article page lands (P3-05) it links to the current fixed version, the one public
- * address an article has.
+ * An article's teaser, linking to its page (P3-05), or null without a code or slug (never
+ * true of a public article).
  */
 export function teaserOf(r: TeaserRow, domain: string | null = null): ArticleTeaser | null {
-  if (!r.code || !r.versionNumber) return null
+  if (!r.code || !r.slug) return null
   return {
     id: r.id,
     code: r.code,
@@ -120,7 +119,7 @@ export function teaserOf(r: TeaserRow, domain: string | null = null): ArticleTea
     level: r.level,
     domain,
     publishedAt: r.publishedAt ?? null,
-    href: publicPaths.articleVersion(r.code, r.versionNumber),
+    href: publicPaths.article(r.slug),
   }
 }
 

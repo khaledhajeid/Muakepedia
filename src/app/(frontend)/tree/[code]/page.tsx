@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache, type ReactNode } from 'react'
 
+import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { ArticleList, Section } from '@/components/site/entries'
 import { TREE_PATH } from '@/components/site/nav'
 import { NodeRow } from '@/components/tree/NodeRow'
@@ -56,21 +57,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     robots: node.archived ? { index: false } : undefined,
   }
 }
-
-const crumbChevron = (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 24 24"
-    className="size-3.5 shrink-0"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="m15 6-6 6 6 6" />
-  </svg>
-)
 
 /** A part of the card: a small rubric heading over the short apparatus rule. */
 function Part({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -167,24 +153,13 @@ export default async function NodePage({ params }: Params) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
       />
       <header className="mx-auto max-w-measure pt-12 pb-10 text-center sm:pt-16">
-        <nav aria-label={t.trail}>
-          <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-label text-sm text-ink-muted">
-            {[
-              { href: TREE_PATH, name: ar.treePage.nav },
-              ...trail.map((n) => ({ href: publicPaths.node(n.code), name: n.nameAr })),
-            ].map((crumb, i) => (
-              <li key={crumb.href} className="flex items-center gap-x-2">
-                {i > 0 && crumbChevron}
-                <Link
-                  href={crumb.href}
-                  className="inline-flex min-h-6 items-center text-ink-muted hover:text-rubric"
-                >
-                  {crumb.name}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <Breadcrumbs
+          label={t.trail}
+          crumbs={[
+            { href: TREE_PATH, name: ar.treePage.nav },
+            ...trail.map((n) => ({ href: publicPaths.node(n.code), name: n.nameAr })),
+          ]}
+        />
         <h1 className="mt-8 text-4xl leading-tight font-bold text-balance text-rubric">
           {node.nameAr}
         </h1>

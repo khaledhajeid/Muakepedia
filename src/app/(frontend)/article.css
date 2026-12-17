@@ -139,6 +139,133 @@
     font-size: 0.875rem;
     color: var(--ink-muted);
   }
+  .mk-article__head nav + h1 {
+    margin-top: 2rem;
+  }
+
+  /* Byline (P3-05): names with something to show open the author's card. The card is the
+     one layer that lies over the page, summoned by the reader: a leaf of paper the width of
+     the measure, between the full-ink rule and a hairline, no shadow, never a box. */
+  .mk-byline {
+    position: relative;
+  }
+  .mk-byline__name {
+    color: var(--ink);
+    text-decoration: underline dotted var(--rule-strong);
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+    padding-block: 0.125rem;
+  }
+  .mk-byline__name:hover,
+  .mk-byline__name[aria-expanded='true'] {
+    color: var(--rubric);
+    text-decoration-color: currentColor;
+  }
+  .mk-byline__card:not([hidden]) {
+    position: absolute;
+    z-index: 10;
+    inset-inline: 0;
+    top: 100%;
+    display: block;
+    max-width: var(--container-measure);
+    margin: 0.5rem auto 0;
+    padding: 0.875rem 0 1rem;
+    background: var(--paper);
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    text-align: start;
+    color: var(--ink);
+  }
+  .mk-byline__card > span {
+    display: block;
+  }
+  .mk-byline__card-name {
+    font-family: var(--font-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-byline__card-en {
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+    color: var(--ink-muted);
+  }
+  .mk-byline__card-role {
+    margin-top: 0.25rem;
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: var(--ink-muted);
+  }
+  .mk-byline__card-bio {
+    margin-top: 0.625rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-text);
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-byline__card-id {
+    margin-top: 0.625rem;
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+  .mk-byline__card-id a {
+    color: var(--rubric);
+    font-variant-numeric: tabular-nums;
+  }
+  .mk-byline__card-id a:hover {
+    color: var(--rubric-hover);
+  }
+
+  /* Meta strip (P3-05): the provenance strip's form, each fact a muted term and its value. */
+  .mk-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.25rem 1.5rem;
+    max-width: var(--container-measure);
+    margin: 1.5rem auto 0;
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--rule);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    line-height: 1.8;
+  }
+  .mk-meta__fact {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+  }
+  .mk-meta dt {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+  .mk-meta dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    color: var(--ink);
+  }
+  .mk-meta__code {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .mk-meta a {
+    color: var(--rubric);
+    font-weight: 700;
+  }
+  .mk-meta a:hover {
+    color: var(--rubric-hover);
+  }
+  .mk-meta__review {
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-meta__due {
+    color: var(--ink-muted);
+  }
 
   /* Text column, with the infobox beside it on wide screens (end side) */
   .mk-article__grid {
