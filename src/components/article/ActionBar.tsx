@@ -7,6 +7,7 @@ import type { ArticleCitations } from '@/lib/cite/article'
 import { type SendSuggestion, SUGGESTION_LIMITS } from '@/lib/feedback'
 
 import { CiteLeaf } from './CiteLeaf'
+import { DisplayLeaf } from './DisplayLeaf'
 import { Icon } from './icons'
 import { SuggestLeaf } from './SuggestLeaf'
 import { useCopy } from './useCopy'
@@ -30,9 +31,11 @@ function selectedPassage(from: Element): string {
 }
 
 /**
- * The article's action bar (P3-06; docs/PLAN.md §5.1 item 2): suggest an edit, cite, share.
- * Suggest shows only when there is a way to send it (`send`, from P4-01). Share uses the
- * device's share sheet where there is one, else copies the address.
+ * The article's action bar (P3-06, P3-11; docs/PLAN.md §5.1 item 2): suggest an edit, cite,
+ * share, display, print. Suggest shows only when there is a way to send it (`send`, from
+ * P4-01). Share uses the device's share sheet where there is one, else copies the address.
+ * Print opens the browser's print dialog, where the page can also be saved as PDF; the print
+ * stylesheet lays it out as a document.
  */
 export function ActionBar({
   title,
@@ -50,7 +53,7 @@ export function ActionBar({
   /** A server action (P4-01); the suggest button shows only with it. */
   send?: SendSuggestion
 }) {
-  const [leaf, setLeaf] = useState<'cite' | 'suggest' | null>(null)
+  const [leaf, setLeaf] = useState<'cite' | 'suggest' | 'display' | null>(null)
   const [quote, setQuote] = useState('')
   // Taken on pointerdown, before a click could clear the selection; kept for the click.
   const pending = useRef<string | null>(null)
@@ -102,6 +105,24 @@ export function ActionBar({
         <Icon name={shareState === 'copied' ? 'check' : 'share'} />
         <span>{shareState === 'copied' ? t.linkCopied : t.share}</span>
       </button>
+      <button
+        type="button"
+        className="mk-action"
+        aria-haspopup="dialog"
+        onClick={() => setLeaf('display')}
+      >
+        <Icon name="display" />
+        <span>{t.display}</span>
+      </button>
+      <button type="button" className="mk-action" onClick={() => window.print()}>
+        <Icon name="print" />
+        <span>
+          {t.print}{' '}
+          <span lang="en" dir="ltr">
+            PDF
+          </span>
+        </span>
+      </button>
       <span role="status" className={shareState === 'failed' ? 'mk-leaf__status' : 'sr-only'}>
         {shareState === 'copied' ? t.linkCopied : shareState === 'failed' ? t.copyFailed : ''}
       </span>
@@ -109,6 +130,7 @@ export function ActionBar({
       {citations && (
         <CiteLeaf open={leaf === 'cite'} onClose={() => setLeaf(null)} citations={citations} />
       )}
+      <DisplayLeaf open={leaf === 'display'} onClose={() => setLeaf(null)} />
       {send && (
         <SuggestLeaf
           open={leaf === 'suggest'}

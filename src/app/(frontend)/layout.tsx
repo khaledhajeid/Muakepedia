@@ -4,6 +4,7 @@ import React from 'react'
 
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteHeader } from '@/components/site/SiteHeader'
+import { readingInitScript } from '@/components/site/reading'
 import { THEME_COLORS, themeInitScript } from '@/components/site/theme'
 import { ar } from '@/i18n/ar'
 import { siteUrl } from '@/lib/siteUrl'
@@ -47,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeInitScript};${readingInitScript}` }} />
       </head>
       <body className="flex flex-col bg-paper text-ink antialiased">
         <a

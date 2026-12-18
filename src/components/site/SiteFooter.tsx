@@ -37,7 +37,7 @@ export function Colophon({
   const { email, phone, address, socials } = settings
   const hasContact = Boolean(email || phone || address || socials.length)
   return (
-    <footer className="mt-24 border-t border-rule">
+    <footer className="print:hidden mt-24 border-t border-rule">
       <div className="mx-auto grid max-w-page gap-x-12 gap-y-10 px-5 pt-10 pb-8 sm:px-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <p className="text-xl font-bold text-rubric">{ar.site.name}</p>

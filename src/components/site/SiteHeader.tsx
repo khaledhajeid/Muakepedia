@@ -17,7 +17,7 @@ import { ThemeToggle } from './ThemeToggle'
  */
 export function Masthead({ links, banner }: { links: readonly NavLink[]; banner: string | null }) {
   return (
-    <header className="border-b border-rule-strong">
+    <header className="border-b border-rule-strong print:hidden">
       {banner && (
         <p className="border-b border-rule px-5 py-2 text-center font-label text-sm text-ink sm:px-8">
           {banner}

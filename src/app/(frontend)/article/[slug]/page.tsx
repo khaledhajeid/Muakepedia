@@ -11,6 +11,7 @@ import {
   CorrectionNotice,
   CreditsSection,
   LICENCE_URL,
+  PrintSource,
   VersionsSection,
 } from '@/components/article/Apparatus'
 import { ArticleMain } from '@/components/article/ArticleMain'
@@ -174,6 +175,9 @@ export default async function ArticlePage({ params }: Params) {
           article={article.code ?? ''}
         />
         {notice && <CorrectionNotice entry={notice} />}
+        {article.code && citations && (
+          <PrintSource code={article.code} version={citations.version} url={citations.url} />
+        )}
       </header>
 
       <ArticleMain

@@ -79,17 +79,112 @@
   --selection-ink: #fbf5f7;
 }
 
+/*
+ * High contrast (P3-11): muted text and the rubric darken toward the ink (≈12:1 on paper) and
+ * hairlines become visible lines (≈4.4:1), so the ruled structure and link underlines read.
+ * The paper stays, so the browser chrome colour holds. It applies when the reader chooses it,
+ * or when the device asks for it and the reader has not turned it off. The dark rules come
+ * second and are more specific, so dark + high contrast always wins over light + high contrast.
+ */
+:root[data-contrast='more'] {
+  --ink-muted: #33333b;
+  --rubric: #481530;
+  --rubric-hover: #5c1d3a;
+  --rule: #8a6b79;
+}
+@media (prefers-contrast: more) {
+  :root:not([data-contrast='normal']) {
+    --ink-muted: #33333b;
+    --rubric: #481530;
+    --rubric-hover: #5c1d3a;
+    --rule: #8a6b79;
+  }
+}
+:root[data-theme='dark'][data-contrast='more'] {
+  --ink-muted: #dcd6de;
+  --rubric: #efd3dd;
+  --rubric-hover: #ffffff;
+  --rule: #8a7d90;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light'])[data-contrast='more'] {
+    --ink-muted: #dcd6de;
+    --rubric: #efd3dd;
+    --rubric-hover: #ffffff;
+    --rule: #8a7d90;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-theme='dark']:not([data-contrast='normal']) {
+    --ink-muted: #dcd6de;
+    --rubric: #efd3dd;
+    --rubric-hover: #ffffff;
+    --rule: #8a7d90;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']):not([data-contrast='normal']) {
+      --ink-muted: #dcd6de;
+      --rubric: #efd3dd;
+      --rubric-hover: #ffffff;
+      --rule: #8a7d90;
+    }
+  }
+}
+
+/*
+ * Text size (P3-11): the root size scales, so the text, its measure and its spacing grow
+ * together, as with the browser's own text zoom. Breakpoints are unaffected (media-query rems
+ * follow the browser's default size, not the page's).
+ */
+:root[data-text-size='large'] {
+  --text-scale: 1.125;
+}
+:root[data-text-size='larger'] {
+  --text-scale: 1.25;
+}
+:root[data-text-size='largest'] {
+  --text-scale: 1.375;
+}
+
+/*
+ * Print (P3-11): always the light page in black ink, whatever the theme or contrast, at a
+ * size suited to paper; the reader's text size still scales it. The site's chrome stays on
+ * screen. Article-specific rules are in article.css.
+ */
+@media print {
+  :root {
+    color-scheme: light !important;
+    --paper: #ffffff !important;
+    --ink: #000000 !important;
+    --ink-muted: #3a3a42 !important;
+    --rubric: #5c1d3a !important;
+    --rubric-hover: #5c1d3a !important;
+    --rule: #b9a3ad !important;
+    --rule-strong: #000000 !important;
+  }
+  @page {
+    margin: 18mm 16mm 20mm;
+  }
+}
+
 @layer base {
   html {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-text);
-    font-size: 100%;
+    font-size: calc(100% * var(--text-scale, 1));
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scrollbar-color: var(--rule) var(--paper);
     accent-color: var(--rubric);
     caret-color: var(--rubric);
+  }
+
+  /* On paper the body sets at about 11.5pt rather than the screen's 19px. */
+  @media print {
+    html {
+      font-size: calc(81.25% * var(--text-scale, 1));
+    }
   }
 
   body {

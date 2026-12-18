@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { ar } from '@/i18n/ar'
@@ -63,6 +63,36 @@ describe('ActionBar', () => {
     cleanup()
     bar({ send: async () => {} })
     expect(screen.getByRole('button', { name: t.suggest })).toBeTruthy()
+  })
+
+  it('opens the display leaf; a choice applies to the page and is kept', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
+    )
+    bar()
+    fireEvent.click(screen.getByRole('button', { name: t.display }))
+    const size = within(screen.getByRole('group', { name: t.textSize }))
+    const larger = size.getByRole('radio', { name: t.textSizes.larger })
+    expect(size.getByRole('radio', { name: t.textSizes.normal })).toHaveProperty('checked', true)
+    fireEvent.click(larger)
+    expect(document.documentElement.dataset.textSize).toBe('larger')
+    expect(larger).toHaveProperty('checked', true)
+    const contrast = within(screen.getByRole('group', { name: t.contrast }))
+    fireEvent.click(contrast.getByRole('radio', { name: t.contrasts.more }))
+    expect(document.documentElement.dataset.contrast).toBe('more')
+    expect(localStorage.getItem('contrast')).toBe('more')
+    delete document.documentElement.dataset.textSize
+    delete document.documentElement.dataset.contrast
+    localStorage.clear()
+  })
+
+  it('prints through the browser, where the page can be saved as PDF', () => {
+    const print = vi.fn()
+    vi.stubGlobal('print', print)
+    bar()
+    fireEvent.click(screen.getByRole('button', { name: `${t.print} PDF` }))
+    expect(print).toHaveBeenCalledOnce()
   })
 
   it('has no cite button for an article without a version', () => {
