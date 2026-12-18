@@ -213,13 +213,20 @@ The article page inherits this world: the 40rem `measure` token, the Amiri body 
 - **Form:** the summary's head (full-ink rule, «المحتويات» in rubric label bold, a muted chevron at the end that turns over when open, the whole head a 44px target), then entries in the label face, 0.875rem (nested 0.8125rem), `ink-muted`, no underline until hover; closed by a hairline. The section being read is rubric bold (`aria-current="location"`): the last heading past a line a quarter down the window, or the last entry once the page cannot scroll further. No bar beside the entry.
 - **Progress line:** a 2px rubric line across the window's top edge, growing from the start side as the reader moves through the text (from its top at the window's top to its end at the window's bottom). Absent when the text fits the window, and in print. A line, not a surface; hidden from assistive technology, since the marked entry carries the same information.
 
-Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, body figures and tables (P3-09..11).
+**Citation and note leaves, back-links (P3-09).** Citations are author–date (APA 7) in muted `ink`; numbered notes are for content notes only.
+
+- **Leaves:** a citation or a note call opens a leaf under its line (above it when the window has no room below): the summoned paper of the Printed-Leaf Rule, the column wide, between the full-ink rule and a hairline, like the author card. A head in rubric label bold 0.875rem («المرجع», «الهامش ٣»), then the entry in Amiri 1rem (a Latin source left to right), then below a hairline a muted underlined link to it in its list and, for a reference, the copy button of the cite leaf («نسخ المرجع», then «تم النسخ» with a check). It opens after a 300ms rest of the pointer, or on a click or Enter, stays while the pointer is on it, and closes with Escape (focus back on the marker), a press elsewhere, or following a link in it. From the keyboard, focus goes into the leaf. The leaf shows a copy of the entry already on the page; without script, markers are plain links to the entries.
+- **Markers:** the open leaf's marker, and a marker a back-link lands on, are rubric with a `rule-strong` underline.
+- **Back-links:** after each note, and after each reference the text cites, a muted up-arrow back to the place in the text; a reference cited in several places gets the arrow and then Arabic-Indic numbers, one per place, in reading order (the text, the blocks that show, then the notes). A reference listed but not cited has none.
+- **Lists:** notes numbered in Arabic-Indic digits in calling order; references in house APA 7, Arabic sources first, each group alphabetical.
+
+Not yet specified: justified body text, Arabic-Indic section numbering of headings, body figures and tables (P3-10..11).
 
 ## Elevation & Depth
 
 Flat. There is no shadow vocabulary and no tonal layering of surfaces; every element sits on the one paper. Depth and grouping are conveyed by rules: a hairline separates, a full-ink rule announces structure. The only `box-shadow` in the build is the search field's focus state, a 2px rubric line directly under its baseline — a thickened underline, not elevation.
 
-**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight. The one exception is a leaf the reader summons on the article page (the author card, the cite and suggest leaves; later the citation and note popovers): paper laid over the text, the measure wide, between the full-ink rule and a hairline, still without shadow or side borders, and gone with Escape.
+**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight. The one exception is a leaf the reader summons on the article page (the author card, the cite and suggest leaves, the citation and note leaves): paper laid over the text, the measure wide, between the full-ink rule and a hairline, still without shadow or side borders, and gone with Escape.
 
 ## Shapes
 

@@ -510,6 +510,16 @@ export const ar = {
     source: 'المصدر:',
     footnote: (n: number) => `الهامش ${n}`,
     backToText: (n: number) => `العودة إلى موضع الهامش ${n} في النص`,
+    backToCitation: 'العودة إلى موضع الاستشهاد بهذا المرجع في النص',
+    backToCitationN: (n: number) => `العودة إلى الموضع ${n} من مواضع الاستشهاد بهذا المرجع`,
+    /** The citation and note leaves (P3-09). */
+    gloss: {
+      reference: 'المرجع',
+      note: (n: number) => `الهامش ${new Intl.NumberFormat('ar-u-nu-arab').format(n)}`,
+      toReferences: 'في قائمة المراجع',
+      toNotes: 'في الهوامش',
+      copy: 'نسخ المرجع',
+    },
     footnotes: 'الهوامش',
     references: 'المراجع',
     archived: 'نسخة مؤرشفة',

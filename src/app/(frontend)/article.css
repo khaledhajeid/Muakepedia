@@ -840,6 +840,98 @@
     text-decoration: none;
     padding-inline: 0.1em;
   }
+  /* The marker whose leaf is open, and the place a back-link lands on (P3-09). */
+  .mk-cite[aria-expanded='true'],
+  .mk-cite:target,
+  .mk-fn-ref a[aria-expanded='true'],
+  .mk-fn-ref a:target {
+    color: var(--rubric);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.3em;
+  }
+  .mk-cite,
+  .mk-fn-ref a,
+  .mk-footnotes li,
+  .mk-bibliography li {
+    scroll-margin-block: 6rem;
+  }
+
+  /* Citation and note leaves (P3-09): the Printed-Leaf exception under the marker's line,
+     the column wide, between the full-ink rule and a hairline, like the author card. */
+  .mk-article__text {
+    position: relative;
+  }
+  .mk-gloss:not([hidden]) {
+    position: absolute;
+    z-index: 10;
+    inset-inline: 0;
+    display: block;
+    padding: 0.75rem 0 0.25rem;
+    background: var(--paper);
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink);
+  }
+  /* Focus moves into the leaf from the keyboard; its rules already mark it, the controls
+     inside keep their own rings. */
+  .mk-gloss:focus {
+    outline: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .mk-gloss:not([hidden]) {
+      animation: mk-gloss-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  }
+  @keyframes mk-gloss-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .mk-gloss__head {
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-gloss__body {
+    margin-top: 0.375rem;
+    font-size: 1rem;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+  .mk-gloss__body[dir='ltr'] {
+    text-align: left;
+  }
+  .mk-gloss__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+  .mk-gloss__to {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    text-decoration: underline;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.3em;
+  }
+  .mk-gloss__to:hover {
+    color: var(--rubric);
+    text-decoration-color: currentColor;
+  }
+  @media print {
+    .mk-gloss {
+      display: none !important;
+    }
+  }
   .mk-authority {
     font-size: 0.875em;
   }
@@ -1025,8 +1117,33 @@
   .mk-bibliography li:target {
     color: var(--rubric);
   }
-  .mk-footnotes a[aria-label] {
+  /* Back-links: an arrow up to the place in the text; numbered when there are several. */
+  .mk-backlinks {
+    display: inline-flex;
+    align-items: center;
+    gap: 0 0.125rem;
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+    text-indent: 0;
+    vertical-align: middle;
+  }
+  .mk-backlinks a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    color: var(--ink-muted);
     text-decoration: none;
+  }
+  .mk-backlinks a:hover,
+  .mk-backlinks a:focus-visible {
+    color: var(--rubric);
+  }
+  .mk-backlinks__icon {
+    width: 1rem;
+    height: 1rem;
   }
   .mk-bibliography ul {
     font-size: 1rem;

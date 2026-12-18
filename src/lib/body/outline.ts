@@ -44,6 +44,8 @@ export const anchors = {
   figure: (n: number) => `figure-${n}`,
   table: (n: number) => `table-${n}`,
   reference: (id: number | string) => `ref-${id}`,
+  /** The k-th place (from 1) the text cites a reference: the target of its back-link. */
+  citation: (id: number | string, k: number) => `cite-${id}-${k}`,
 }
 
 const rootOf = (state: unknown): LexicalNode | undefined => {
@@ -100,7 +102,7 @@ export function outline(state: unknown): Outline {
     if (!level || !text) continue
     const base = slugifyHeading(text)
     let id = base
-    for (let n = 2; used.has(id) || /^(fn|fnref|figure|table|ref)-\d/.test(id); n++) {
+    for (let n = 2; used.has(id) || /^(fn|fnref|figure|table|ref|cite)-\d/.test(id); n++) {
       id = `${base}-${n}`
     }
     used.add(id)

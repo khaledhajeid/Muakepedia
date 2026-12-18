@@ -227,7 +227,7 @@ describe('Article body data', () => {
     const data = await loadBodyData(payload, subject)
     const ctx = bodyContext(subject.body, data)
     const html = renderToStaticMarkup(<ArticleBody state={subject.body} ctx={ctx} />)
-    expect(html).toContain(`href="#ref-${cited.id}">(العروي، 2001)</a>`)
+    expect(html).toContain(`href="#ref-${cited.id}" id="cite-${cited.id}-1">(العروي، 2001)</a>`)
     expect(html).toContain(`<a href="/مقالة/منشورة-${tag}">منشورة</a>`)
     expect(html).toContain('مسودة')
     expect(html).not.toContain(`/مقالة/${draft.slug}`)

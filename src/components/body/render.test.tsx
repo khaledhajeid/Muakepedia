@@ -220,8 +220,12 @@ describe('ArticleBody: citations', () => {
         ),
       ),
     )
-    expect(html).toContain('<a class="mk-cite" href="#ref-1">(الخطيب، 2020، ص 25–27)</a>')
-    expect(html).toContain('<a class="mk-cite" href="#ref-2" dir="ltr">Darwin (1859)</a>')
+    expect(html).toContain(
+      '<a class="mk-cite" href="#ref-1" id="cite-1-1">(الخطيب، 2020، ص 25–27)</a>',
+    )
+    expect(html).toContain(
+      '<a class="mk-cite" href="#ref-2" id="cite-2-1" dir="ltr">Darwin (1859)</a>',
+    )
     expect(html).not.toContain('ref-99')
   })
 
@@ -256,8 +260,12 @@ describe('ArticleBody: citations', () => {
     expect(html).toContain('href="#fn-2" id="fnref-2"')
     const notes = renderToStaticMarkup(<Footnotes state={state} ctx={bodyContext(state, data())} />)
     expect(notes).toContain('<h2 id="footnotes">الهوامش</h2>')
-    expect(notes).toContain('<li id="fn-1" value="1">ملاحظة أولى <a href="#fnref-1"')
-    expect(notes).toContain('ملاحظة ثانية <a class="mk-cite" href="#ref-1">(الخطيب، 2020)</a>')
+    expect(notes).toContain(
+      '<li id="fn-1" value="1">ملاحظة أولى <span class="mk-backlinks"><a href="#fnref-1"',
+    )
+    expect(notes).toContain(
+      'ملاحظة ثانية <a class="mk-cite" href="#ref-1" id="cite-1-1">(الخطيب، 2020)</a>',
+    )
     const none = root(p(t('بلا هوامش')))
     expect(renderToStaticMarkup(<Footnotes state={none} ctx={bodyContext(none, data())} />)).toBe(
       '',
@@ -328,7 +336,9 @@ describe('ArticleBody: blocks', () => {
     expect(html).toContain('<thead><tr><th scope="col"><p>العنصر</p></th>')
     expect(html).toContain('<tr><th scope="row"><p>هيدروجين</p></th><td><p>H</p></td></tr>')
     expect(html).toContain('<td colSpan="2">')
-    expect(html).toContain('<p class="mk-table__source">المصدر: <a class="mk-cite" href="#ref-1">')
+    expect(html).toContain(
+      '<p class="mk-table__source">المصدر: <a class="mk-cite" href="#ref-1" id="cite-1-1">',
+    )
   })
 
   it('renders formulas with KaTeX, left-to-right', () => {
@@ -425,6 +435,56 @@ describe('ArticleBody: blocks', () => {
     )
     expect(html.match(/<a /g)).toHaveLength(1)
     expect(html).toContain('<bdi>(الخطيب، 2020)</bdi>')
+  })
+})
+
+describe('ArticleBody: back-links (P3-09)', () => {
+  const note = (...children: object[]) => inline('footnote', { note: root(p(...children)) })
+  const cite = (reference: number) => inline('citation', { reference })
+
+  it("numbers each reference's citations in reading order: text, shown blocks, then notes", () => {
+    const state = root(
+      p(t('أ '), cite(1), note(t('هامش '), cite(1)), t(' '), cite(2)),
+      block('callout', { kind: 'note', body: root(p(cite(1))) }),
+      // A figure whose image isn't shown: its caption's citation is no place to return to.
+      block('figure', { id: 'f', media: 404, caption: root(p(cite(1))) }),
+      p(link({ url: 'https://example.org' }), cite(99)),
+      p(cite(1)),
+    )
+    const ctx = bodyContext(state, data())
+    expect(ctx.citedFrom.get('1')).toEqual(['cite-1-1', 'cite-1-2', 'cite-1-3', 'cite-1-4'])
+    expect(ctx.citedFrom.get('2')).toEqual(['cite-2-1'])
+    expect(ctx.citedFrom.has('99')).toBe(false)
+    const html = render(state)
+    // The callout's citation is second; the note's (rendered in the notes) is last.
+    expect(html).toMatch(/mk-callout[^]*id="cite-1-2"/)
+    expect(html).toContain('id="cite-1-3"')
+    expect(html).not.toContain('id="cite-1-4"')
+    const notes = renderToStaticMarkup(<Footnotes state={state} ctx={ctx} />)
+    expect(notes).toContain('id="cite-1-4"')
+  })
+
+  it('leaves a citation inside a link without an anchor', () => {
+    const state = root(p({ ...link({ url: 'https://example.org' }), children: [cite(1)] }))
+    const ctx = bodyContext(state, data())
+    expect(ctx.citedFrom.size).toBe(0)
+    expect(render(state)).not.toContain('id="cite-')
+  })
+
+  it('links each reference back: one mark for one place, numbered marks for several', () => {
+    const citations = new Map([
+      ['1', ['cite-1-1', 'cite-1-2']],
+      ['2', ['cite-2-1']],
+    ])
+    const html = renderToStaticMarkup(<Bibliography data={data()} citations={citations} />)
+    expect(html).toContain('class="mk-ref__entry"')
+    expect(html).toContain(
+      '<a href="#cite-2-1" aria-label="العودة إلى موضع الاستشهاد بهذا المرجع في النص"><svg',
+    )
+    expect(html).toMatch(/<a href="#cite-1-1" aria-label="[^"]*الموضع 1[^"]*">١<\/a>/)
+    expect(html).toMatch(/<a href="#cite-1-2" aria-label="[^"]*الموضع 2[^"]*">٢<\/a>/)
+    // Listed but not cited in the text: no back-link.
+    expect(renderToStaticMarkup(<Bibliography data={data()} />)).not.toContain('mk-backlinks')
   })
 })
 
