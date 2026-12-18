@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 
 import { relationId } from '@/access/roles'
-import type { BodyData } from '@/components/body/render'
+import type { BodyData, MediaView } from '@/components/body/render'
 import { loadBodyData, loadNodeNames } from '@/lib/body/load'
 import { normalizeOrcid } from '@/lib/orcid'
 import { resolveInfobox, type InfoboxEntry, type InfoboxFieldSpec } from '@/lib/infobox'
@@ -21,11 +21,13 @@ export type BylineAuthor = {
 export type ArticleView = {
   authors: BylineAuthor[]
   infobox: { title: string; entries: InfoboxEntry[]; nodes: Map<string, string> } | null
+  /** The lead figure's image (P3-07), when the reader may see it (approved). */
+  lead: MediaView | null
   data: BodyData
 }
 
 /**
- * What an article's page shows beside its own fields: the byline, the infobox and
+ * What an article's page shows beside its own fields: the byline, the infobox, the lead image and
  * everything the body points to, all read with `req`'s access (P2-15 preview, P2-19 fixed
  * versions), so a reader never sees what they could not read on their own.
  */
@@ -54,14 +56,16 @@ export async function loadArticleView(
           },
         })
       : null,
+    // Templates are staff-only records, but the card is part of an article the reader may
+    // already see: its name and row labels are read as the server, and nothing else.
     templateId != null
       ? payload
           .findByID({
             collection: 'infobox-templates',
             id: templateId,
             depth: 0,
-            overrideAccess: false,
-            req,
+            select: { name: true, fields: true },
+            overrideAccess: true,
           })
           .catch(() => null)
       : null,
@@ -96,5 +100,7 @@ export async function loadArticleView(
     const codes = entries.flatMap((e) => (e.kind === 'node' ? [e.code] : []))
     infobox = { title: template.name, entries, nodes: await loadNodeNames(payload, codes, req) }
   }
-  return { authors, infobox, data }
+  const leadId = relationId(article.leadMedia ?? null)
+  const lead = leadId == null ? null : (data.media.get(String(leadId)) ?? null)
+  return { authors, infobox, lead, data }
 }

@@ -1,17 +1,19 @@
 import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'payload'
+import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { loadArticlePage } from '@/lib/articlePage'
 import { resolveArticleCode, resolveArticleSlug } from '@/lib/redirects'
 import config from '@/payload.config'
-import type { Article, Author, ClassificationNode, User } from '@/payload-types'
+import type { Article, Author, ClassificationNode, Media, User } from '@/payload-types'
 
 import { publishable, type Publishable, SIGNED_CHECKLIST } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 
 /*
  * An article's page (P3-05): the live published text read as a visitor, its trail through
- * the public tree, the authors' public profiles for their cards, and the reading time.
+ * the public tree, the authors' public profiles for their cards, and the reading time; the
+ * lead figure and the infobox as a visitor sees them (P3-07).
  */
 
 const PASSWORD = 'int-Local-Only-Pass-1!'
@@ -123,6 +125,16 @@ describe('Article page', () => {
       where: { titleAr: { like: tag } },
       overrideAccess: true,
     })
+    await payload.delete({
+      collection: 'media',
+      where: { filename: { like: tag } },
+      overrideAccess: true,
+    })
+    await payload.delete({
+      collection: 'infobox-templates',
+      where: { name: { like: tag } },
+      overrideAccess: true,
+    })
     await payload.delete({ collection: 'authors', id: profiled.id, overrideAccess: true })
     await cleanupTree(payload, { tag, codes: issued })
     await payload.delete({
@@ -155,6 +167,60 @@ describe('Article page', () => {
     })
     expect(page.authors).toHaveLength(1 + ready.authors.length)
     expect(JSON.stringify(page.authors)).not.toContain('@example.test')
+  })
+
+  it('shows a visitor the lead figure and the infobox (P3-07)', async () => {
+    const data = await sharp({
+      create: { width: 640, height: 360, channels: 3, background: '#7a1f2b' },
+    })
+      .png()
+      .toBuffer()
+    const image = await payload.create({
+      collection: 'media',
+      data: { alt: `صورة ${tag}`, credit: 'موسوعة مُواكب', license: 'own' } as Media,
+      file: { data, mimetype: 'image/png', name: `${tag}-lead.png`, size: data.length },
+      ...as(editor),
+    })
+    // Templates are staff-only records; their card still reaches readers.
+    const template = await payload.create({
+      collection: 'infobox-templates',
+      data: {
+        name: `قالب ${tag}`,
+        fields: [
+          { key: 'scientificName', label: 'الاسم العلمي', kind: 'text' },
+          { key: 'uses', label: 'الاستعمالات', kind: 'list' },
+        ],
+      } as RequiredDataFromCollectionSlug<'infobox-templates'>,
+      overrideAccess: true,
+    })
+    const a = await article({
+      summary: 'موجز المقالة.',
+      leadMedia: image.id,
+      infoboxTemplate: template.id,
+      infobox: [
+        { key: 'scientificName', value: 'Elodea canadensis' },
+        { key: 'uses', value: 'أحواض الزينة\nالتجارب المدرسية' },
+      ],
+    })
+
+    const page = (await loadArticlePage(payload, a.id))!
+    expect(page.lead).toMatchObject({ id: image.id, alt: `صورة ${tag}`, width: 640, height: 360 })
+    expect(page.infobox).toMatchObject({
+      title: `قالب ${tag}`,
+      entries: [
+        { key: 'scientificName', kind: 'text', text: 'Elodea canadensis' },
+        { key: 'uses', kind: 'list', items: ['أحواض الزينة', 'التجارب المدرسية'] },
+      ],
+    })
+
+    // An image sent back for approval leaves the page.
+    await payload.update({
+      collection: 'media',
+      id: image.id,
+      data: { status: 'pending' },
+      overrideAccess: true,
+    })
+    expect((await loadArticlePage(payload, a.id))!.lead).toBeNull()
   })
 
   it('shows readers the published text, not a newer draft', async () => {

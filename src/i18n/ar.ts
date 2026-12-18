@@ -514,6 +514,22 @@ export const ar = {
     references: 'المراجع',
     archived: 'نسخة مؤرشفة',
     infobox: 'بطاقة تعريفية',
+    summary: 'الموجز',
+    summaryFacts: 'طول الموجز',
+    /** «كلمة واحدة»، «كلمتان»، «٣ كلمات»، «٤٥ كلمة» (Arabic plural rules). */
+    words: (n: number) => {
+      const digits = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      switch (new Intl.PluralRules('ar').select(n)) {
+        case 'one':
+          return 'كلمة واحدة'
+        case 'two':
+          return 'كلمتان'
+        case 'few':
+          return `${digits} كلمات`
+        default:
+          return `${digits} كلمة`
+      }
+    },
     readingTime: (minutes: number) =>
       minutes <= 1
         ? 'دقيقة قراءة'

@@ -7,9 +7,9 @@ import { cache } from 'react'
 
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { ActionBar } from '@/components/article/ActionBar'
+import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
-import { Infobox } from '@/components/body/Infobox'
 import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
@@ -71,7 +71,7 @@ export default async function ArticleVersionPage({ params }: Params) {
     notFound()
   }
 
-  const { article, authors, infobox, data, current, publishedOn, laterNotices } = fixed
+  const { article, authors, infobox, lead, data, current, publishedOn, laterNotices } = fixed
   const earlier = current !== fixed.version
   const ctx = bodyContext(article.body, data)
   // This version, at its own fixed address: what is shared is what is cited.
@@ -135,21 +135,11 @@ export default async function ArticleVersionPage({ params }: Params) {
         />
       </header>
 
-      <div
-        className={
-          infobox?.entries.length ? 'mk-article__grid mk-article__grid--aside' : 'mk-article__grid'
-        }
-      >
-        {infobox && (
-          <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
-        )}
-        <div className="mk-article__text">
-          {article.summary && <p className="mk-article__summary">{article.summary}</p>}
-          <ArticleBody state={article.body} ctx={ctx} />
-          <Footnotes state={article.body} ctx={ctx} />
-          <Bibliography data={data} />
-        </div>
-      </div>
+      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+        <ArticleBody state={article.body} ctx={ctx} />
+        <Footnotes state={article.body} ctx={ctx} />
+        <Bibliography data={data} />
+      </ArticleMain>
     </article>
   )
 }

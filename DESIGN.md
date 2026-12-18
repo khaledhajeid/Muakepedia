@@ -200,7 +200,13 @@ The article page inherits this world: the 40rem `measure` token, the Amiri body 
 - **Cite leaf:** the formats as tabs on a hairline: APA 7 (the house style, selected first), Chicago, MLA, BibTeX, RIS. Tabs are Latin runs; the current one is in `ink` with a full-ink underline, and arrows follow the reading direction. Citations in Amiri 1.0625rem, the address as an isolated Latin run. BibTeX and RIS are shown line by line, left to right, in the label face. Below a hairline: a muted note that the citation points at the fixed version, and the copy button, which reads «تم النسخ» with a check for 2.5s; a failure says so in rubric. The copy carries HTML too, so italics survive a paste.
 - **Suggest leaf:** a muted intro, then the passage the reader had selected in the article text when opening it (a quote with a full-ink rule down its start edge and a remove control), then ruled fields like the tree filter: the label above, an optional muted hint, Amiri on a full-ink baseline that turns rubric and thickens on focus. A field's error is rubric label text under it, with the baseline in rubric too. Sending turns the button muted; a sent suggestion is acknowledged in Amiri in place of the form.
 
-Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, the table of contents, figures and tables (P3-06..11).
+**Opening (P3-07).** Below the head, in the reading column: the lead figure, then the summary, then the text. The infobox stands in an 18rem end margin beside them from 64rem, like a gloss (3rem gap, the opening's row kept to its own height); on narrower screens it follows the summary, so the reader meets the article's own words first.
+
+- **Lead figure:** the measure wide, unnumbered (the body's figures keep «الشكل n»), loaded at once as the page's largest paint; a tall image is held to `min(36rem, 75svh)` and centered. Caption and credit in the body figures' voice: muted label 0.875rem, closed by a hairline.
+- **Summary (الموجز):** opened by the full-ink rule; a label line with «الموجز» in rubric label bold 0.9375rem and, at the end, its own length in muted 0.75rem (words, with Arabic plural forms, and reading time, Arabic-Indic digits); then the summary in Amiri at lead size (1.25rem / 2), one paragraph per line of the field; closed by a hairline.
+- **Infobox:** the same head as the summary (full-ink rule, the template's name in rubric label bold), then label-face rows of a muted term and its value split by hairlines, closed by a hairline. Readers see it although templates are staff records: the server reads only the template's name and row labels.
+
+Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, the table of contents, body figures and tables (P3-08..11).
 
 ## Elevation & Depth
 

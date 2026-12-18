@@ -5,11 +5,11 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { ActionBar } from '@/components/article/ActionBar'
+import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { MetaStrip } from '@/components/article/MetaStrip'
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { Bibliography } from '@/components/body/Bibliography'
-import { Infobox } from '@/components/body/Infobox'
 import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { TREE_PATH } from '@/components/site/nav'
@@ -76,8 +76,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /**
  * An article's page (P3-05; docs/PLAN.md §7): its place in the tree, title, byline with the
- * authors' cards, the meta strip and the action bar (P3-06), then the text with its
- * infobox, notes and references. Later tasks add the lead figure and summary block (P3-07),
+ * authors' cards, the meta strip and the action bar (P3-06), then the lead figure, the summary
+ * and the infobox (P3-07), and the text with its notes and references. Later tasks add the
  * contents (P3-08), popovers (P3-09) and the cross-links and disclosures (P3-10).
  */
 export default async function ArticlePage({ params }: Params) {
@@ -87,7 +87,7 @@ export default async function ArticlePage({ params }: Params) {
   if (found.kind === 'redirect') permanentRedirect(encodeURI(found.to))
   if (found.kind === 'withdrawn') return <WithdrawalNotice notice={found.notice} />
 
-  const { article, authors, infobox, data, trail, minutes } = found.page
+  const { article, authors, infobox, lead, data, trail, minutes } = found.page
   const ctx = bodyContext(article.body, data)
   const url = new URL(publicPaths.article(article.slug!), siteUrl()).href
   // The live version, cited at its fixed address.
@@ -161,21 +161,11 @@ export default async function ArticlePage({ params }: Params) {
         />
       </header>
 
-      <div
-        className={
-          infobox?.entries.length ? 'mk-article__grid mk-article__grid--aside' : 'mk-article__grid'
-        }
-      >
-        {infobox && (
-          <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
-        )}
-        <div className="mk-article__text">
-          {article.summary && <p className="mk-article__summary">{article.summary}</p>}
-          <ArticleBody state={article.body} ctx={ctx} />
-          <Footnotes state={article.body} ctx={ctx} />
-          <Bibliography data={data} />
-        </div>
-      </div>
+      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+        <ArticleBody state={article.body} ctx={ctx} />
+        <Footnotes state={article.body} ctx={ctx} />
+        <Bibliography data={data} />
+      </ArticleMain>
     </article>
   )
 }

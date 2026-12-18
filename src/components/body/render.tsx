@@ -261,7 +261,7 @@ const hasText = (state: unknown) =>
 const spaced = (content: ReactNode) => (content ? <>{content} </> : null)
 
 /** "المصدر: ناسا. ترخيص …", linked to the image's page when it has one. */
-function credit(media: MediaView): ReactNode {
+export function credit(media: MediaView): ReactNode {
   const source = media.sourceUrl && isWebUrl(media.sourceUrl) ? media.sourceUrl : null
   return (
     <span className="mk-credit">
