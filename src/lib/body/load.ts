@@ -23,8 +23,8 @@ const unique = (ids: (Id | null)[]): number[] => [
 
 /**
  * Loads what an article body points to, for `ArticleBody`, `Footnotes` and `Bibliography`
- * (P2-10): its references (those it lists and those it cites), the images its figures and
- * galleries show, the articles it links to and the concepts its terms link to (P2-26).
+ * (P2-10): its references (those it lists and those it cites), the lead figure's image and the
+ * images its figures and galleries show, the articles it links to and the concepts its terms link to (P2-26).
  * Reads go through the collections' access rules as the visitor of `req` (anonymous when
  * omitted), so a public page only gets approved images, published, unarchived articles and
  * published concepts; anything else is left out and the renderer shows it unlinked or not
@@ -32,12 +32,13 @@ const unique = (ids: (Id | null)[]): number[] => [
  */
 export async function loadBodyData(
   payload: Payload,
-  article: Pick<Article, 'body' | 'references'>,
+  article: Pick<Article, 'body' | 'references'> & Partial<Pick<Article, 'leadMedia'>>,
   req?: Partial<PayloadRequest>,
 ): Promise<BodyData> {
   const body = article.body
   const refIds = unique([...(article.references ?? []).map(idOf), ...citedReferenceIds(body)])
-  const mediaIds = unique(bodyMediaIds(body))
+  // The lead figure (P3-07) is read with the body's images, under the same access.
+  const mediaIds = unique([idOf(article.leadMedia), ...bodyMediaIds(body)])
   const articleIds = unique(linkedArticleIds(body))
   const conceptIds = unique(linkedConceptIds(body))
   const common = { overrideAccess: false, depth: 0, pagination: false, req } as const

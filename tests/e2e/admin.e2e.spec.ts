@@ -877,12 +877,12 @@ test.describe('Admin Panel', () => {
       await expect(frame.locator('.mk-preview-strip')).toContainText('تعديلات غير منشورة', {
         timeout: 30_000,
       })
-      await expect(frame.locator('.mk-article__summary')).toHaveText('موجز المسودة')
+      await expect(frame.locator('.mk-summary > p')).toHaveText('موجز المسودة')
       await expect(frame.locator('.mk-body h2')).toHaveText('النشأة')
 
       // …and follows the form as it autosaves.
       await page.locator('#field-summary').fill('موجز بعد التعديل')
-      await expect(frame.locator('.mk-article__summary')).toHaveText('موجز بعد التعديل', {
+      await expect(frame.locator('.mk-summary > p')).toHaveText('موجز بعد التعديل', {
         timeout: 20_000,
       })
       await page.screenshot({ path: testInfo.outputPath('live-preview.png'), fullPage: false })
@@ -1320,7 +1320,7 @@ test.describe('Admin Panel', () => {
         const response = await visitor.goto(`/a/${article.code}/v/1.0`)
         expect(response?.status()).toBe(200)
         await expect(visitor.locator('.mk-version__strip')).toContainText('إصدار سابق')
-        await expect(visitor.locator('.mk-article__summary')).toHaveText('موجز الإصدار الأول.')
+        await expect(visitor.locator('.mk-summary > p')).toHaveText('موجز الإصدار الأول.')
         await expect(visitor.locator('.mk-version__notices li')).toContainText(
           'تبيّن أن التاريخ المذكور للاكتشاف خطأ.',
         )

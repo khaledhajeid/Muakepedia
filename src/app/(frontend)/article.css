@@ -563,38 +563,95 @@
     line-height: 1.9;
   }
 
-  /* Text column, with the infobox beside it on wide screens (end side) */
+  /* Reading column (P3-07): the opening (lead figure, summary), the infobox, then the text.
+     On narrow screens they stack in that order, all in the measure; from 64rem the infobox
+     moves to the end margin beside the opening and the text, like a gloss. */
   .mk-article__grid {
     display: grid;
-    gap: 2.5rem;
     justify-content: center;
   }
-  .mk-article__text {
+  .mk-article__grid > * {
     max-width: var(--container-measure);
     min-width: 0;
+  }
+  .mk-article__grid > .mk-infobox {
+    margin-block-end: 2.5rem;
   }
   @media (min-width: 64rem) {
     .mk-article__grid--aside {
       grid-template-columns: minmax(0, var(--container-measure)) 18rem;
-      gap: 3rem;
+      column-gap: 3rem;
       align-items: start;
+    }
+    /* The opening's row keeps its own height; a long infobox runs on beside the text. */
+    .mk-article__grid--opening {
+      grid-template-rows: auto 1fr;
     }
     .mk-article__grid--aside > .mk-infobox {
       grid-column: 2;
-      grid-row: 1;
+      grid-row: 1 / -1;
+      margin-block-end: 0;
     }
+    .mk-article__grid--aside > .mk-article__opening,
     .mk-article__grid--aside > .mk-article__text {
       grid-column: 1;
-      grid-row: 1;
+    }
+    .mk-article__grid--opening > .mk-article__text {
+      grid-row: 2;
     }
   }
 
-  .mk-article__summary {
+  /* Lead figure: the measure wide, unnumbered; a tall image is held to the viewport */
+  .mk-lead {
+    margin-block-end: 2.5rem;
+  }
+  .mk-lead img {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: min(36rem, 75svh);
+    margin-inline: auto;
+  }
+
+  /* Summary: opened by the full-ink rule, its length on the label line, closed by a hairline */
+  .mk-summary {
+    margin-block-end: 2.5rem;
+    padding-block-end: 1.5rem;
+    border-block-end: 1px solid var(--rule);
+  }
+  .mk-summary__head,
+  .mk-infobox__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.625rem 0.75rem;
+    border-block-start: 1px solid var(--rule-strong);
+    font-family: var(--font-label);
+  }
+  .mk-summary__head h2,
+  .mk-infobox__title {
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--rubric);
+  }
+  .mk-summary__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+  .mk-summary > p {
     font-size: 1.25rem;
     line-height: 2;
-    padding-block-end: 1.5rem;
-    margin-block-end: 2rem;
-    border-block-end: 1px solid var(--rule);
+  }
+  .mk-summary > p + p {
+    margin-block-start: 0.75em;
   }
   .mk-article__empty,
   .mk-article__later {
@@ -704,6 +761,7 @@
     height: auto;
   }
   .mk-body figcaption,
+  .mk-lead figcaption,
   .mk-table__source {
     margin-top: 0.75rem;
     padding-bottom: 0.75rem;
@@ -803,17 +861,9 @@
 
   /* Infobox: an apparatus block opened by the full-ink rule, rows split by hairlines */
   .mk-infobox {
-    border-top: 1px solid var(--rule-strong);
     font-family: var(--font-label);
     font-size: 0.875rem;
     line-height: 1.7;
-  }
-  .mk-infobox__title {
-    padding-block: 0.75rem;
-    font-family: var(--font-text);
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: var(--rubric);
   }
   .mk-infobox dl > div {
     display: grid;
@@ -821,6 +871,9 @@
     gap: 0.75rem;
     padding-block: 0.5rem;
     border-top: 1px solid var(--rule);
+  }
+  .mk-infobox dl {
+    border-block-end: 1px solid var(--rule);
   }
   .mk-infobox dt {
     color: var(--ink-muted);

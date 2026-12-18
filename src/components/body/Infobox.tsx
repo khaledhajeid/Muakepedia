@@ -45,8 +45,9 @@ function Value({ entry, nodes }: { entry: InfoboxEntry; nodes: Map<string, strin
 }
 
 /**
- * The infobox card (P2-08): the entries `resolveInfobox` keeps, in the template's order. Tree
- * nodes link to their page, named when `nodes` has their title (code → Arabic title).
+ * The infobox card (P2-08; placed by `ArticleMain`, P3-07): the entries `resolveInfobox` keeps,
+ * in the template's order, under the template's name. Tree nodes link to their page, named when
+ * `nodes` has their title (code → Arabic title).
  */
 export function Infobox({
   title,
@@ -60,7 +61,9 @@ export function Infobox({
   if (!entries.length) return null
   return (
     <aside className="mk-infobox" id="infobox" aria-label={t.infobox}>
-      <p className="mk-infobox__title">{title}</p>
+      <div className="mk-infobox__head">
+        <p className="mk-infobox__title">{title}</p>
+      </div>
       <dl>
         {entries.map((entry) => (
           <div key={entry.key}>

@@ -4,9 +4,9 @@ import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
+import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
-import { Infobox } from '@/components/body/Infobox'
 import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
 import { RefreshOnSave } from '@/components/preview/RefreshOnSave'
 import { ar } from '@/i18n/ar'
@@ -47,7 +47,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
     redirect(`/admin/login?redirect=${encodeURIComponent(previewPath(id))}`)
   }
 
-  const { article, state, authors, infobox, data } = result.preview
+  const { article, state, authors, infobox, lead, data } = result.preview
   const ctx = bodyContext(article.body, data)
   const hasBody = (article.body?.root?.children ?? []).some(
     (n) => n.type !== 'paragraph' || (n.children as unknown[] | undefined)?.length,
@@ -78,26 +78,16 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
         <Byline authors={authors} />
       </header>
 
-      <div
-        className={
-          infobox?.entries.length ? 'mk-article__grid mk-article__grid--aside' : 'mk-article__grid'
-        }
-      >
-        {infobox && (
-          <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
+      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+        {hasBody ? (
+          <ArticleBody state={article.body} ctx={ctx} />
+        ) : (
+          <p className="mk-article__empty">{t.empty}</p>
         )}
-        <div className="mk-article__text">
-          {article.summary && <p className="mk-article__summary">{article.summary}</p>}
-          {hasBody ? (
-            <ArticleBody state={article.body} ctx={ctx} />
-          ) : (
-            <p className="mk-article__empty">{t.empty}</p>
-          )}
-          <Footnotes state={article.body} ctx={ctx} />
-          <Bibliography data={data} />
-          <p className="mk-article__later">{t.later}</p>
-        </div>
-      </div>
+        <Footnotes state={article.body} ctx={ctx} />
+        <Bibliography data={data} />
+        <p className="mk-article__later">{t.later}</p>
+      </ArticleMain>
     </article>
   )
 }

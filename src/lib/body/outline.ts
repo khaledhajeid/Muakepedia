@@ -118,8 +118,14 @@ export function outline(state: unknown): Outline {
     footnotes: byId(collectFootnotes(state)),
     figures: byId(collectFigures(state)),
     tables: byId(collectTables(state)),
-    words: text ? text.split(/\s+/).length : 0,
+    words: countWords(text),
   }
+}
+
+/** Words in a text, split on whitespace: the count the meta strip and the summary state. */
+export const countWords = (text: string): number => {
+  const trimmed = text.trim()
+  return trimmed ? trimmed.split(/\s+/).length : 0
 }
 
 /** Reading speed for Arabic prose, words per minute (silent reading, adults). */
