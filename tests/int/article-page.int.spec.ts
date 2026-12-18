@@ -263,4 +263,89 @@ describe('Article page', () => {
       to: `/مقالة/${renamed.slug}`,
     })
   })
+
+  it('shows its links as readers see them (P3-10)', async () => {
+    // Linked while approved, archived since: readers no longer reach it from here.
+    const hidden = await node({
+      nameAr: `مؤرشف ${tag}`,
+      level: 'L2',
+      parent: domain.id,
+      parentRelationType: 'genusSpecies',
+    } as Partial<ClassificationNode>)
+    const main = await article({
+      crossLinks: [
+        { node: domain.id, type: 'applied', note: 'تطبيق' },
+        { node: hidden.id, type: 'thematic' },
+      ],
+    })
+    await payload.update({
+      collection: 'classification-nodes',
+      id: hidden.id,
+      data: { status: 'archived' },
+      overrideAccess: true,
+    })
+    // Recorded at the other end: shown here reversed.
+    const lower = await article({
+      relations: [...ready.relations, { article: main.id, type: 'broader' }],
+    })
+    // A draft's link is not public yet.
+    await article({ relations: [{ article: main.id, type: 'broader' }] }, 'draft')
+    const draftConcept = await payload.create({
+      collection: 'concepts',
+      data: {
+        nameAr: `مفهوم ${tag}`,
+        articles: [main.id],
+      } as RequiredDataFromCollectionSlug<'concepts'>,
+      overrideAccess: true,
+    })
+
+    // Published: written straight to the database (publishing a concept is term-base's test).
+    const activeConcept = await payload.db.create({
+      collection: 'concepts',
+      data: {
+        nameAr: `مفهوم منشور ${tag}`,
+        code: `MAC-${tag.slice(-7)}`,
+        status: 'active',
+        articles: [main.id],
+      },
+    })
+
+    try {
+      const page = await loadArticlePage(payload, main.id)
+      const links = page!.links
+      // The checklist's shared upper article is a draft: not a link readers can follow.
+      expect(links.relations.broader).toEqual([])
+      expect(links.relations.narrower).toEqual([
+        { href: `/مقالة/${lower.slug}`, title: lower.titleAr, code: lower.code },
+      ])
+      expect(links.crossLinks).toEqual([
+        {
+          type: 'applied',
+          links: [
+            {
+              href: `/التصنيف/${domain.code}`,
+              title: domain.nameAr,
+              code: domain.code,
+              note: 'تطبيق',
+            },
+          ],
+        },
+      ])
+      expect(links.dossier?.href).toMatch(/^\/d\/MAD-/)
+      expect(links.terms).toEqual([
+        {
+          href: `/t/MAC-${tag.slice(-7)}`,
+          title: `مفهوم منشور ${tag}`,
+          code: `MAC-${tag.slice(-7)}`,
+        },
+      ])
+    } finally {
+      await payload.delete({ collection: 'concepts', id: draftConcept.id, overrideAccess: true })
+      // An active concept is retired, never deleted, through the API.
+      await payload.db.deleteMany({
+        collection: 'concepts',
+        where: { id: { equals: activeConcept.id } },
+      })
+    }
+  })
 })

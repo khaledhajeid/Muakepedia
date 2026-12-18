@@ -7,6 +7,12 @@ import { cache } from 'react'
 
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { ActionBar } from '@/components/article/ActionBar'
+import {
+  apparatusContents,
+  ArticleLinksSection,
+  CreditsSection,
+  VersionsSection,
+} from '@/components/article/Apparatus'
 import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
@@ -15,6 +21,7 @@ import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
 import { loadArticleVersion } from '@/lib/articleVersion'
 import { articleCitations } from '@/lib/cite/article'
+import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { publicPaths } from '@/lib/publicPaths'
 import { loadWithdrawalNotice } from '@/lib/withdrawal'
 
@@ -71,7 +78,8 @@ export default async function ArticleVersionPage({ params }: Params) {
     notFound()
   }
 
-  const { article, authors, infobox, lead, data, current, publishedOn, laterNotices } = fixed
+  const { article, authors, infobox, lead, data, links, current, publishedOn, laterNotices } = fixed
+  const { email } = await loadShellSettings()
   const earlier = current !== fixed.version
   const ctx = bodyContext(article.body, data)
   // This version, at its own fixed address: what is shared is what is cited.
@@ -139,11 +147,18 @@ export default async function ArticleVersionPage({ params }: Params) {
         lead={lead}
         summary={article.summary}
         infobox={infobox}
-        contents={articleContents(article.body, ctx)}
+        contents={articleContents(article.body, ctx, apparatusContents(links, fixed.history))}
       >
         <ArticleBody state={article.body} ctx={ctx} />
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} citations={ctx.citedFrom} />
+        <ArticleLinksSection links={links} />
+        <CreditsSection article={article} contactEmail={email} />
+        <VersionsSection
+          code={article.code ?? code}
+          changelog={fixed.history}
+          current={fixed.version}
+        />
       </ArticleMain>
     </article>
   )

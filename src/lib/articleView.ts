@@ -3,6 +3,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import { relationId } from '@/access/roles'
 import type { BodyData, MediaView } from '@/components/body/render'
 import { loadBodyData, loadNodeNames } from '@/lib/body/load'
+import { type ArticleLinks, loadArticleLinks } from '@/lib/articleApparatus'
 import { normalizeOrcid } from '@/lib/orcid'
 import { resolveInfobox, type InfoboxEntry, type InfoboxFieldSpec } from '@/lib/infobox'
 import type { Article } from '@/payload-types'
@@ -24,6 +25,8 @@ export type ArticleView = {
   /** The lead figure's image (P3-07), when the reader may see it (approved). */
   lead: MediaView | null
   data: BodyData
+  /** Its place among the other entries (P3-10), as readers see them. */
+  links: ArticleLinks
 }
 
 /**
@@ -102,5 +105,7 @@ export async function loadArticleView(
   }
   const leadId = relationId(article.leadMedia ?? null)
   const lead = leadId == null ? null : (data.media.get(String(leadId)) ?? null)
-  return { authors, infobox, lead, data }
+  const conceptIds = [...(data.concepts?.keys() ?? [])].map(Number)
+  const links = await loadArticleLinks(payload, article, req, conceptIds)
+  return { authors, infobox, lead, data, links }
 }

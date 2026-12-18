@@ -572,6 +572,52 @@ export const ar = {
     reviewDue: 'حان موعد مراجعتها الدورية',
     reading: 'القراءة',
   },
+  /** What closes the article: its links, credits and disclosures, versions (P3-10). */
+  articleApparatus: {
+    links: 'صلات المقالة',
+    relations: {
+      broader: 'مقالات أعمّ',
+      narrower: 'مقالات أخصّ',
+      related: 'مقالات ذات صلة',
+    },
+    crossLinks: (type: string) => `صلات ${type} في الشجرة`,
+    dossier: 'الملف البحثي',
+    relatedDossiers: 'ملفات ذات صلة',
+    terms: 'المصطلحات',
+    credits: 'الإسهام والإفصاح',
+    editor: 'المحرر العلمي',
+    reviewers: 'المراجعة',
+    reviewKinds: {
+      editorial: 'تحرير علمي',
+      internal: 'مراجعة داخلية',
+      specialist: 'مراجعة متخصصة',
+      external: 'تحكيم خارجي',
+      terminology: 'تدقيق مصطلحي',
+    },
+    coi: 'تعارض المصالح',
+    coiNone: 'لم يُعلن المؤلفون ولا المحرر ولا المراجعون عن تعارض في المصالح.',
+    aiUse: 'استعمال الذكاء الاصطناعي',
+    acknowledgements: 'شكر وتقدير',
+    licence: 'الترخيص',
+    licenceText: 'تُنشر المقالة بترخيص المشاع الإبداعي، النسبة والمشاركة بالمثل ٤٫٠',
+    feedback: 'ملاحظاتك',
+    feedbackLink: 'أبلغ عن خطأ أو أرسل ملاحظة',
+    feedbackSubject: (code: string) => `ملاحظة على المقالة ${code}`,
+    versions: 'سجل الإصدارات',
+    version: (v: string) => `الإصدار ${v}`,
+    current: 'هذا الإصدار',
+    changeKinds: {
+      first: 'النشر الأول',
+      minor: 'تصحيح طفيف',
+      substantial: 'تصحيح جوهري',
+      restore: 'إعادة نص سابق',
+    },
+    notice: 'إشعار تصحيح',
+    noticeIn: (v: string, date: string) =>
+      `صُحّحت هذه المقالة تصحيحًا جوهريًا في الإصدار ${v}، ${date}.`,
+    restoredIn: (v: string, date: string) => `أُعيد في الإصدار ${v}، ${date}، نصٌّ سابق لهذه المقالة.`,
+    noticeHistory: 'سجل الإصدارات',
+  },
   /** The article's action bar and its leaves (P3-06). */
   articleActions: {
     label: 'أدوات المقالة',
@@ -624,7 +670,7 @@ export const ar = {
     archived: 'مؤرشفة',
     savedAt: (when: string) => `آخر حفظ ${when}`,
     empty: 'لم يُكتب نص المقالة بعد.',
-    later: 'الصورة الرئيسة وفهرس المحتويات وشريط البيانات تظهر في صفحة المقالة حين تُبنى.',
+    later: 'شريط البيانات وأدوات المقالة وإشعار التصحيح تظهر في الصفحة المنشورة.',
   },
   /** Withdrawn articles (P2-20, COPE retraction guidelines; Doc 2 §9.3). */
   withdrawals: {

@@ -36,7 +36,17 @@ export type Outline = {
 }
 
 /** Anchors the page uses for itself; a heading never takes one of them. */
-export const RESERVED_ANCHORS = ['content', 'summary', 'footnotes', 'references', 'infobox']
+export const RESERVED_ANCHORS = [
+  'content',
+  'summary',
+  'footnotes',
+  'references',
+  'infobox',
+  // The apparatus after the references (P3-10).
+  'links',
+  'credits',
+  'versions',
+]
 
 export const anchors = {
   footnote: (n: number) => `fn-${n}`,

@@ -220,7 +220,16 @@ The article page inherits this world: the 40rem `measure` token, the Amiri body 
 - **Back-links:** after each note, and after each reference the text cites, a muted up-arrow back to the place in the text; a reference cited in several places gets the arrow and then Arabic-Indic numbers, one per place, in reading order (the text, the blocks that show, then the notes). A reference listed but not cited has none.
 - **Lists:** notes numbered in Arabic-Indic digits in calling order; references in house APA 7, Arabic sources first, each group alphabetical.
 
-Not yet specified: justified body text, Arabic-Indic section numbering of headings, body figures and tables (P3-10..11).
+**Links, credits and disclosures, versions (P3-10).** Three apparatus sections follow the references, each opened by the short full-ink rule with a rubric Amiri heading, and each listed in the contents.
+
+- **Rows:** a `dl` of ruled rows with `rule` hairlines between them. From 40rem up, the term sits in a 9rem column in the label face (muted, 0.8125rem) and the entries take the rest in Amiri 1rem. Below 40rem the term sits above its entries.
+- **Entries:** in links lists, each entry is its title as a link, then its code as a Latin run (label face, 0.75rem, muted, tracked). The space between them goes on the link (`margin-inline-end`), because the code's own inline start is its far side. An editor's note sits on its own muted line underneath.
+- **صلات المقالة (links):** broader, narrower and related articles, read from both ends; tree cross-links by type; the primary dossier; related dossiers; terms. A row shows only when it has entries, and the section shows only when one row does.
+- **الإسهام والإفصاح (credits and disclosures):** scientific editor; reviewers who agreed to be named, each with the kind of review; conflict of interest (the statement when declared, a line saying none was declared otherwise); AI use (only when substantial); acknowledgements; licence (always, with a `rel="license"` link); and a feedback link, a mailto to the site's contact address, shown only when that address is set, until P4-01.
+- **سجل الإصدارات (versions):** newest first. Each row heads with the version (linked to its fixed address, or bold ink and marked «هذا الإصدار» when it is the version on the page), then the date and the kind of change in the label face. The note follows in the text voice, and a correction's reason follows it in muted text.
+- **Correction notice:** at the head of a version produced by a substantial correction or a restored text. It sits between `rule` hairlines under the action bar. The label «إشعار تصحيح» is in rubric label bold, the account and the reason are in Amiri, and a link leads to the version history.
+
+Not yet specified: justified body text, Arabic-Indic section numbering of headings, body figures and tables (P3-11).
 
 ## Elevation & Depth
 
