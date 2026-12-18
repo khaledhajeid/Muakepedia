@@ -90,7 +90,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
           <p className="mk-article__empty">{t.empty}</p>
         )}
         <Footnotes state={article.body} ctx={ctx} />
-        <Bibliography data={data} />
+        <Bibliography data={data} citations={ctx.citedFrom} />
         <p className="mk-article__later">{t.later}</p>
       </ArticleMain>
     </article>

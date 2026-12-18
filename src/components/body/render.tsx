@@ -79,12 +79,81 @@ export type BodyContext = {
   suffixes: Map<string, string>
   /** Inside a link already: inline links and citations render as text. */
   inLink?: boolean
+  /** A citation node's anchor, the target of its reference's back-link (P3-09). */
+  citeAnchors: WeakMap<object, string>
+  /** Each reference's citations in the text, in reading order: its back-links. */
+  citedFrom: Map<string, string[]>
 }
 
-/** Prepares a body for rendering: its outline and the year letters of its references. */
+/** Prepares a body for rendering: its outline, year letters and the places it cites. */
 export function bodyContext(state: unknown, data: BodyData): BodyContext {
   const refs = [...data.references].map(([id, csl]) => ({ id, csl }))
-  return { data, outline: outlineOf(state), suffixes: yearSuffixes(refs) }
+  const outline = outlineOf(state)
+  return { data, outline, suffixes: yearSuffixes(refs), ...citationSites(state, data, outline) }
+}
+
+/** The rich texts a block shows on the page; a block that renders nothing shows none. */
+function shownStates(node: LexicalNode, data: BodyData, outline: Outline): unknown[] {
+  const fields = node.fields ?? {}
+  switch (fields.blockType) {
+    case FIGURE_BLOCK: {
+      const id = figureMediaId(fields as FigureFields)
+      const shown =
+        id != null && data.media.has(String(id)) && outline.figures.has(String(fields.id ?? ''))
+      return shown ? [fields.caption] : []
+    }
+    case GALLERY_BLOCK:
+      return mediaIds(fields.images).some((id) => data.media.has(String(id)))
+        ? [fields.caption]
+        : []
+    case TABLE_BLOCK:
+      return outline.tables.has(String(fields.id ?? '')) ? [fields.grid, fields.source] : []
+    case CALLOUT_BLOCK:
+      return [fields.body]
+    case VIDEO_BLOCK: {
+      const title = typeof fields.title === 'string' ? fields.title.trim() : ''
+      return parseVideoUrl(fields.url) && title ? [fields.caption] : []
+    }
+    default:
+      return []
+  }
+}
+
+/**
+ * Where the page cites each reference, in reading order: the text (with the rich texts of
+ * its blocks where they show), then the notes. A citation inside a link is plain text, so
+ * it is no place to come back to; nor is one whose reference isn't listed.
+ */
+function citationSites(state: unknown, data: BodyData, outline: Outline) {
+  const citeAnchors = new WeakMap<object, string>()
+  const citedFrom = new Map<string, string[]>()
+  const notes: unknown[] = []
+  const walk = (list: LexicalNode[] | undefined, inLink: boolean): void =>
+    list?.forEach((n) => {
+      const fields = n.fields ?? {}
+      if (n.type === 'link' || n.type === 'autolink') return walk(n.children, true)
+      if (n.type === 'inlineBlock') {
+        if (fields.blockType === FOOTNOTE_BLOCK) {
+          if (outline.footnotes.has(String(fields.id ?? ''))) notes.push(fields.note)
+          return
+        }
+        if (fields.blockType !== CITATION_BLOCK || inLink) return
+        const id = referenceId(fields as CitationFields)
+        if (id == null || !data.references.has(String(id))) return
+        const sites = citedFrom.get(String(id)) ?? []
+        const anchor = anchors.citation(id, sites.length + 1)
+        sites.push(anchor)
+        citedFrom.set(String(id), sites)
+        citeAnchors.set(n, anchor)
+        return
+      }
+      if (n.type === 'block') return shownStates(n, data, outline).forEach((s) => text(s))
+      walk(n.children, inLink)
+    })
+  const text = (s: unknown) => walk((s as { root?: LexicalNode } | null)?.root?.children, false)
+  text(state)
+  for (let i = 0; i < notes.length; i++) text(notes[i])
+  return { citeAnchors, citedFrom }
 }
 
 /* Text ----------------------------------------------------------------------------------- */
@@ -141,7 +210,8 @@ function link(node: LexicalNode, ctx: BodyContext): ReactNode {
 
 /* Inline blocks -------------------------------------------------------------------------- */
 
-function citation(fields: CitationFields, ctx: BodyContext): ReactNode {
+function citation(node: LexicalNode, ctx: BodyContext): ReactNode {
+  const fields = (node.fields ?? {}) as CitationFields
   const id = referenceId(fields)
   const item = id == null ? undefined : ctx.data.references.get(String(id))
   if (!item) return null
@@ -150,7 +220,12 @@ function citation(fields: CitationFields, ctx: BodyContext): ReactNode {
   const dir = isArabicReference(item) ? undefined : 'ltr'
   if (ctx.inLink) return <bdi dir={dir}>{text}</bdi>
   return (
-    <a className="mk-cite" href={`#${anchors.reference(id!)}`} dir={dir}>
+    <a
+      className="mk-cite"
+      href={`#${anchors.reference(id!)}`}
+      id={ctx.citeAnchors.get(node)}
+      dir={dir}
+    >
       {text}
     </a>
   )
@@ -217,7 +292,7 @@ function inlineBlock(node: LexicalNode, ctx: BodyContext): ReactNode {
   const fields = node.fields ?? {}
   switch (fields.blockType) {
     case CITATION_BLOCK:
-      return citation(fields as CitationFields, ctx)
+      return citation(node, ctx)
     case FOOTNOTE_BLOCK:
       return footnoteRef(fields, ctx)
     case MATH_BLOCK:
@@ -550,6 +625,24 @@ export function ArticleBody({ state, ctx }: { state: unknown; ctx: BodyContext }
   return <div className="mk-body">{richText(state, ctx)}</div>
 }
 
+/** The back-link's mark: an arrow turning back up the page. */
+export function BackIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      className="mk-backlinks__icon"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" />
+    </svg>
+  )
+}
+
 /** The body's notes in calling order, each with its number. */
 function noteList(state: unknown, ctx: BodyContext): { n: number; note: unknown }[] {
   const notes: { n: number; note: unknown }[] = []
@@ -585,9 +678,11 @@ export function Footnotes({ state, ctx }: { state: unknown; ctx: BodyContext }) 
         {notes.map(({ n, note }) => (
           <li key={n} id={anchors.footnote(n)} value={n}>
             {inlineText(note, ctx)}{' '}
-            <a href={`#${anchors.footnoteRef(n)}`} aria-label={t.backToText(n)}>
-              ↩
-            </a>
+            <span className="mk-backlinks">
+              <a href={`#${anchors.footnoteRef(n)}`} aria-label={t.backToText(n)}>
+                <BackIcon />
+              </a>
+            </span>
           </li>
         ))}
       </ol>

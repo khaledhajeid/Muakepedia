@@ -9,6 +9,7 @@ import type { ContentsEntry } from '@/lib/body/contents'
 import { countWords, readingMinutes } from '@/lib/body/outline'
 
 import { Contents } from './Contents'
+import { Glosses } from './Glosses'
 import { ReadingProgress } from './ReadingProgress'
 
 const t = ar.article
@@ -73,7 +74,8 @@ export function Summary({ text }: { text: string }) {
  * the preview: the opening (lead figure, then the summary), then the text. The infobox and
  * the contents stand in the end margin beside them on wide screens, the infobox like a gloss
  * and the contents held in view below it; on narrow ones they follow the summary, so the
- * reader meets the article's own words first. A progress line follows the reading of the text.
+ * reader meets the article's own words first. A progress line follows the reading of the text,
+ * and its citations and note calls open leaves (P3-09).
  */
 export function ArticleMain({
   lead,
@@ -116,6 +118,7 @@ export function ArticleMain({
       <div className="mk-article__text">
         <ReadingProgress />
         {children}
+        <Glosses />
       </div>
     </div>
   )

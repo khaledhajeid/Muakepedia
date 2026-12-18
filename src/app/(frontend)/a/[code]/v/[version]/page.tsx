@@ -143,7 +143,7 @@ export default async function ArticleVersionPage({ params }: Params) {
       >
         <ArticleBody state={article.body} ctx={ctx} />
         <Footnotes state={article.body} ctx={ctx} />
-        <Bibliography data={data} />
+        <Bibliography data={data} citations={ctx.citedFrom} />
       </ArticleMain>
     </article>
   )
