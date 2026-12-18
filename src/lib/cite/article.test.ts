@@ -48,6 +48,8 @@ describe('articleCitations', () => {
     expect(bib).toContain('@misc{MAA-000039-v1.2,')
     expect(bib).toContain('author = {{أحمد الخطيب} and {سارة يوسف}},')
     expect(bib).toContain('title = {الطاقة 100\\% \\& \\{أكثر\\}},')
+    const slash = articleCitations({ ...base, titleAr: 'a\\b~c^d' }).formats.bibtex.text
+    expect(slash).toContain('title = {a\\textbackslash{}b\\textasciitilde{}c\\textasciicircum{}d},')
     expect(bib).toContain('month = may,')
     expect(bib).toContain(`url = {${URL_V}},`)
     expect(bib.endsWith('\n}')).toBe(true)

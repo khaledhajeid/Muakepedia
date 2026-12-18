@@ -135,13 +135,18 @@ function mla(p: ParsedInput): Citation {
 
 const link = (url: string) => `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>`
 
-/** Escapes BibTeX's special characters in a field value. */
+const BIB_ESCAPES: Record<string, string> = {
+  '\\': '\\textbackslash{}',
+  '~': '\\textasciitilde{}',
+  '^': '\\textasciicircum{}',
+}
+
+/**
+ * Escapes BibTeX's special characters in a field value, in one pass so no escape is itself
+ * escaped again (the braces of `\\textbackslash{}`).
+ */
 const bibValue = (value: string) =>
-  value
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([{}%&#$_])/g, '\\$1')
-    .replace(/~/g, '\\textasciitilde{}')
-    .replace(/\^/g, '\\textasciicircum{}')
+  value.replace(/[\\~^{}%&#$_]/g, (c) => BIB_ESCAPES[c] ?? `\\${c}`)
 
 function bibtex(p: ParsedInput): Citation {
   // Each name braced so BibTeX takes it whole: Arabic names don't split into first and last.
