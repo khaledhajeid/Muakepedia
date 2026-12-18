@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+import { ActionBar } from '@/components/article/ActionBar'
 import { Byline } from '@/components/article/Byline'
 import { MetaStrip } from '@/components/article/MetaStrip'
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
@@ -14,6 +15,7 @@ import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { TREE_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { loadArticlePage, metaFacts } from '@/lib/articlePage'
+import { articleCitations, versionDate } from '@/lib/cite/article'
 import { publicPaths } from '@/lib/publicPaths'
 import { resolveArticleSlug } from '@/lib/redirects'
 import { siteUrl } from '@/lib/siteUrl'
@@ -74,9 +76,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 /**
  * An article's page (P3-05; docs/PLAN.md §7): its place in the tree, title, byline with the
- * authors' cards, the meta strip, then the text with its infobox, notes and references.
- * Later tasks add the action bar (P3-06), lead figure and summary block (P3-07), contents
- * (P3-08), popovers (P3-09) and the cross-links and disclosures (P3-10).
+ * authors' cards, the meta strip and the action bar (P3-06), then the text with its
+ * infobox, notes and references. Later tasks add the lead figure and summary block (P3-07),
+ * contents (P3-08), popovers (P3-09) and the cross-links and disclosures (P3-10).
  */
 export default async function ArticlePage({ params }: Params) {
   const found = await load((await params).slug)
@@ -88,6 +90,17 @@ export default async function ArticlePage({ params }: Params) {
   const { article, authors, infobox, data, trail, minutes } = found.page
   const ctx = bodyContext(article.body, data)
   const url = new URL(publicPaths.article(article.slug!), siteUrl()).href
+  // The live version, cited at its fixed address.
+  const citations =
+    article.code && article.versionNumber
+      ? articleCitations({
+          code: article.code,
+          version: article.versionNumber,
+          date: versionDate(article),
+          titleAr: article.titleAr,
+          authors: authors.map((a) => a.nameAr),
+        })
+      : undefined
   const crumbs = [
     { href: TREE_PATH, name: ar.treePage.nav },
     ...trail.map((n) => ({ href: publicPaths.node(n.code), name: n.nameAr })),
@@ -139,6 +152,13 @@ export default async function ArticlePage({ params }: Params) {
         )}
         <Byline authors={authors} />
         <MetaStrip article={article} facts={metaFacts(article)} minutes={minutes} />
+        {/* Suggest edit joins with its endpoint (P4-01, `SUGGESTIONS_OPEN`). */}
+        <ActionBar
+          title={article.titleAr}
+          url={url}
+          citations={citations}
+          article={article.code ?? ''}
+        />
       </header>
 
       <div

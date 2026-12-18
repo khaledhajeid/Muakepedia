@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
+import { ActionBar } from '@/components/article/ActionBar'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
 import { Infobox } from '@/components/body/Infobox'
@@ -13,6 +14,7 @@ import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
 import { loadArticleVersion } from '@/lib/articleVersion'
+import { articleCitations } from '@/lib/cite/article'
 import { publicPaths } from '@/lib/publicPaths'
 import { loadWithdrawalNotice } from '@/lib/withdrawal'
 
@@ -72,6 +74,14 @@ export default async function ArticleVersionPage({ params }: Params) {
   const { article, authors, infobox, data, current, publishedOn, laterNotices } = fixed
   const earlier = current !== fixed.version
   const ctx = bodyContext(article.body, data)
+  // This version, at its own fixed address: what is shared is what is cited.
+  const citations = articleCitations({
+    code: article.code ?? code,
+    version: fixed.version,
+    date: publishedOn,
+    titleAr: article.titleAr,
+    authors: authors.map((a) => a.nameAr),
+  })
 
   return (
     <article className="mk-article mx-auto max-w-page px-5 pb-16 sm:px-8">
@@ -117,6 +127,12 @@ export default async function ArticleVersionPage({ params }: Params) {
           </p>
         )}
         <Byline authors={authors} />
+        <ActionBar
+          title={article.titleAr}
+          url={citations.url}
+          citations={citations}
+          article={article.code ?? code}
+        />
       </header>
 
       <div
