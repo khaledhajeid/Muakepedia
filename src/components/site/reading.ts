@@ -79,7 +79,7 @@ export function subscribeReading(onChange: () => void): () => void {
 
 /**
  * Inline, render-blocking script that applies stored preferences before first paint, so the
- * page never reflows from one size to another. Built only from compile-time constants; a
- * stored value outside the known ones is ignored.
+ * page never reflows from one size to another. A plain literal, kept in step with the constants
+ * above by reading.test.ts; a stored value outside the known ones is ignored.
  */
-export const readingInitScript = `(function(){try{var d=document.documentElement,s=localStorage.getItem('${READING_STORAGE.textSize}'),c=localStorage.getItem('${READING_STORAGE.contrast}');if(${JSON.stringify(TEXT_SIZES.slice(1))}.indexOf(s)>=0)d.dataset.textSize=s;if(${JSON.stringify(CONTRASTS)}.indexOf(c)>=0)d.dataset.contrast=c}catch(e){}})()`
+export const readingInitScript = `(function(){try{var d=document.documentElement,s=localStorage.getItem('textSize'),c=localStorage.getItem('contrast');if(['large','larger','largest'].indexOf(s)>=0)d.dataset.textSize=s;if(['normal','more'].indexOf(c)>=0)d.dataset.contrast=c}catch(e){}})()`

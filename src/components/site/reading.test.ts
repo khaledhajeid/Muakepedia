@@ -2,12 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  CONTRASTS,
   currentContrast,
   currentTextSize,
   READING_STORAGE,
   readingInitScript,
   setContrast,
   setTextSize,
+  TEXT_SIZES,
 } from './reading'
 
 const root = document.documentElement
@@ -34,6 +36,19 @@ afterEach(() => {
 const runInit = () => new Function(readingInitScript)()
 
 describe('reading init script', () => {
+  it('knows every non-default text size and every contrast, under the stored keys', () => {
+    for (const size of TEXT_SIZES.slice(1)) {
+      localStorage.setItem(READING_STORAGE.textSize, size)
+      runInit()
+      expect(root.dataset.textSize).toBe(size)
+    }
+    for (const contrast of CONTRASTS) {
+      localStorage.setItem(READING_STORAGE.contrast, contrast)
+      runInit()
+      expect(root.dataset.contrast).toBe(contrast)
+    }
+  })
+
   it('applies stored text size and contrast before paint', () => {
     localStorage.setItem(READING_STORAGE.textSize, 'larger')
     localStorage.setItem(READING_STORAGE.contrast, 'more')
