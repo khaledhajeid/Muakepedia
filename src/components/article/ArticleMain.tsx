@@ -5,7 +5,11 @@ import { Infobox } from '@/components/body/Infobox'
 import { credit, type MediaView } from '@/components/body/render'
 import { ar } from '@/i18n/ar'
 import type { ArticleView } from '@/lib/articleView'
+import type { ContentsEntry } from '@/lib/body/contents'
 import { countWords, readingMinutes } from '@/lib/body/outline'
+
+import { Contents } from './Contents'
+import { ReadingProgress } from './ReadingProgress'
 
 const t = ar.article
 
@@ -65,25 +69,29 @@ export function Summary({ text }: { text: string }) {
 }
 
 /**
- * The article's reading column (P3-07), shared by the live page, a fixed version and the
- * preview: the opening (lead figure, then the summary), then the text. The infobox stands in
- * the end margin beside them on wide screens, like a gloss; on narrow ones it follows the
- * summary, so the reader meets the article's own words first.
+ * The article's reading column (P3-07, P3-08), shared by the live page, a fixed version and
+ * the preview: the opening (lead figure, then the summary), then the text. The infobox and
+ * the contents stand in the end margin beside them on wide screens, the infobox like a gloss
+ * and the contents held in view below it; on narrow ones they follow the summary, so the
+ * reader meets the article's own words first. A progress line follows the reading of the text.
  */
 export function ArticleMain({
   lead,
   summary,
   infobox,
+  contents = [],
   children,
 }: {
   lead?: MediaView | null
   summary?: string | null
   infobox: ArticleView['infobox']
+  contents?: ContentsEntry[]
   children: ReactNode
 }) {
   const hasSummary = Boolean(summary && summaryParagraphs(summary).length)
   const opening = Boolean(lead) || hasSummary
-  const aside = Boolean(infobox?.entries.length)
+  const hasInfobox = Boolean(infobox?.entries.length)
+  const aside = hasInfobox || contents.length > 0
   const grid = [
     'mk-article__grid',
     aside && 'mk-article__grid--aside',
@@ -97,10 +105,18 @@ export function ArticleMain({
           {hasSummary && <Summary text={summary!} />}
         </div>
       )}
-      {infobox && aside && (
-        <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
+      {aside && (
+        <div className="mk-article__margin">
+          {infobox && hasInfobox && (
+            <Infobox title={infobox.title} entries={infobox.entries} nodes={infobox.nodes} />
+          )}
+          {contents.length > 0 && <Contents entries={contents} />}
+        </div>
       )}
-      <div className="mk-article__text">{children}</div>
+      <div className="mk-article__text">
+        <ReadingProgress />
+        {children}
+      </div>
     </div>
   )
 }

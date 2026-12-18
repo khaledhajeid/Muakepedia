@@ -38,6 +38,7 @@ import { isSafeLinkUrl } from '@/lexical/linkUrl'
 import { CHEM_BLOCK, EQUATION_BLOCK, isNotation, MATH_BLOCK, renderFormula } from '@/lexical/math'
 import { TABLE_BLOCK } from '@/lexical/tables'
 import { parseVideoUrl, VIDEO_BLOCK } from '@/lexical/video'
+import { type ContentsEntry, contentsOf } from '@/lib/body/contents'
 import { anchors, type LexicalNode, type Outline, outline as outlineOf } from '@/lib/body/outline'
 import type { CslItem } from '@/lib/csl'
 
@@ -549,8 +550,8 @@ export function ArticleBody({ state, ctx }: { state: unknown; ctx: BodyContext }
   return <div className="mk-body">{richText(state, ctx)}</div>
 }
 
-/** The notes section (الهوامش), each note linked back to where it is called. */
-export function Footnotes({ state, ctx }: { state: unknown; ctx: BodyContext }) {
+/** The body's notes in calling order, each with its number. */
+function noteList(state: unknown, ctx: BodyContext): { n: number; note: unknown }[] {
   const notes: { n: number; note: unknown }[] = []
   const walk = (list: LexicalNode[] | undefined) =>
     list?.forEach((n) => {
@@ -562,6 +563,20 @@ export function Footnotes({ state, ctx }: { state: unknown; ctx: BodyContext }) 
       walk(n.children)
     })
   walk((state as { root?: LexicalNode } | null)?.root?.children)
+  return notes
+}
+
+/** The article's contents (P3-08): its headings, then the notes and references it has. */
+export function articleContents(state: unknown, ctx: BodyContext): ContentsEntry[] {
+  return contentsOf(ctx.outline.headings, [
+    { id: 'footnotes', text: t.footnotes, present: noteList(state, ctx).length > 0 },
+    { id: 'references', text: t.references, present: ctx.data.references.size > 0 },
+  ])
+}
+
+/** The notes section (الهوامش), each note linked back to where it is called. */
+export function Footnotes({ state, ctx }: { state: unknown; ctx: BodyContext }) {
+  const notes = noteList(state, ctx)
   if (!notes.length) return null
   return (
     <section className="mk-footnotes" aria-labelledby="footnotes">

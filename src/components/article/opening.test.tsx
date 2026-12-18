@@ -106,4 +106,30 @@ describe('ArticleMain', () => {
     )
     expect(classes(aside)).toBe('mk-article__grid mk-article__grid--aside')
   })
+
+  it('puts the contents in the margin after the infobox, alone when there is no infobox', () => {
+    const contents = [
+      { id: 'a', text: 'أ', children: [] },
+      { id: 'b', text: 'ب', children: [] },
+    ]
+    const both = renderToStaticMarkup(
+      <ArticleMain summary="موجز" infobox={infobox} contents={contents}>
+        <p>النص</p>
+      </ArticleMain>,
+    )
+    const at = (s: string) => both.indexOf(s)
+    expect(at('mk-article__margin')).toBeLessThan(at('mk-infobox'))
+    expect(at('mk-infobox')).toBeLessThan(at('mk-toc'))
+    expect(at('mk-toc')).toBeLessThan(at('<p>النص</p>'))
+    expect(both).toContain('class="mk-progress"')
+
+    const alone = renderToStaticMarkup(
+      <ArticleMain infobox={null} contents={contents}>
+        <p>النص</p>
+      </ArticleMain>,
+    )
+    expect(classes(alone)).toBe('mk-article__grid mk-article__grid--aside')
+    expect(alone).toContain('mk-toc')
+    expect(alone).not.toContain('mk-infobox')
+  })
 })

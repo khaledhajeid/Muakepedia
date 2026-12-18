@@ -516,6 +516,7 @@ export const ar = {
     infobox: 'بطاقة تعريفية',
     summary: 'الموجز',
     summaryFacts: 'طول الموجز',
+    contents: 'المحتويات',
     /** «كلمة واحدة»، «كلمتان»، «٣ كلمات»، «٤٥ كلمة» (Arabic plural rules). */
     words: (n: number) => {
       const digits = new Intl.NumberFormat('ar-u-nu-arab').format(n)
