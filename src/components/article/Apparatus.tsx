@@ -275,3 +275,34 @@ export function apparatusContents(links: ArticleLinks, changelog: Article['chang
     { id: APPARATUS_ANCHORS.versions, text: t.versions, present: (changelog?.length ?? 0) > 0 },
   ]
 }
+
+/**
+ * The source line of a printed copy (P3-11): where the paper came from, and the version's fixed
+ * address, so a printout or saved PDF can be cited and traced back. Hidden on screen.
+ */
+export function PrintSource({
+  code,
+  version,
+  url,
+}: {
+  code: string
+  version: string
+  url: string
+}) {
+  const p = ar.articleActions
+  return (
+    <p className="mk-print-source">
+      <span>{p.printSource}</span>
+      <span lang="en" dir="ltr">
+        {code}
+      </span>
+      <span>{p.printVersion(displayVersion(version))}</span>
+      <span>
+        {p.printAddress}{' '}
+        <span lang="en" dir="ltr">
+          {url}
+        </span>
+      </span>
+    </p>
+  )
+}

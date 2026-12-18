@@ -11,6 +11,7 @@ import {
   apparatusContents,
   ArticleLinksSection,
   CreditsSection,
+  PrintSource,
   VersionsSection,
 } from '@/components/article/Apparatus'
 import { ArticleMain } from '@/components/article/ArticleMain'
@@ -141,6 +142,7 @@ export default async function ArticleVersionPage({ params }: Params) {
           citations={citations}
           article={article.code ?? code}
         />
+        <PrintSource code={article.code ?? code} version={fixed.version} url={citations.url} />
       </header>
 
       <ArticleMain
