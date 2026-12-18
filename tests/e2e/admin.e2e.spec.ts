@@ -1430,7 +1430,7 @@ test.describe('Admin Panel', () => {
     }
   })
 
-  test('an article’s page: trail, byline cards, meta strip; its code and old slug lead to it', async ({
+  test('an article’s page: trail, byline cards, meta strip, cite and share; its code and old slug lead to it', async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000)
@@ -1490,7 +1490,10 @@ test.describe('Admin Panel', () => {
     })
     const path = (slug: string) => `/مقالة/${slug}`
     try {
-      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      const context = await browser.newContext({
+        baseURL: testInfo.project.use.baseURL,
+        permissions: ['clipboard-read', 'clipboard-write'],
+      })
       const visitor = await context.newPage()
 
       // The short code link leads to the article's own address.
@@ -1546,6 +1549,39 @@ test.describe('Admin Panel', () => {
       await expect(card).toBeVisible()
       await visitor.mouse.move(0, 0)
       await expect(card).toBeHidden()
+
+      // The action bar (P3-06): no suggest button until its endpoint exists (P4-01).
+      await expect(visitor.getByRole('button', { name: 'اقترح تعديلًا' })).toHaveCount(0)
+      // Cite: this version at its fixed address, APA 7 first, the other formats as tabs.
+      const cite = visitor.getByRole('button', { name: 'استشهد' })
+      await cite.click()
+      const leaf = visitor.getByRole('dialog', { name: 'الاستشهاد بهذه المقالة' })
+      await expect(leaf).toBeVisible()
+      const apa = leaf.getByRole('tab', { name: 'APA 7' })
+      await expect(apa).toHaveAttribute('aria-selected', 'true')
+      const panel = leaf.getByRole('tabpanel')
+      await expect(panel).toContainText(`مقالة للصفحة ${tag}`)
+      await expect(panel).toContainText(`مؤلفة ${tag}`)
+      await expect(panel.getByRole('link')).toHaveAttribute(
+        'href',
+        new RegExp(`/a/${article.code}/v/1\\.0$`),
+      )
+      await expectNoA11yViolations(visitor)
+      await visitor.screenshot({ path: testInfo.outputPath('article-cite.png') })
+      // RTL: the next tab lies to the left.
+      await apa.focus()
+      await visitor.keyboard.press('ArrowLeft')
+      await expect(leaf.getByRole('tab', { name: 'Chicago' })).toBeFocused()
+      await expect(panel).toContainText(`«مقالة للصفحة ${tag}»`)
+      await leaf.getByRole('tab', { name: 'BibTeX' }).click()
+      await leaf.getByRole('button', { name: 'نسخ' }).click()
+      await expect(leaf.getByRole('button', { name: 'تم النسخ' })).toBeVisible()
+      expect(await visitor.evaluate(() => navigator.clipboard.readText())).toContain(
+        `@misc{${article.code}-v1.0,`,
+      )
+      await visitor.keyboard.press('Escape')
+      await expect(leaf).toBeHidden()
+      await expect(cite).toBeFocused()
 
       // A new slug: the old address leads to the new one.
       const renamed = await payload.update({
