@@ -18,6 +18,8 @@ export type FixedVersion = ArticleView & {
   current: string
   /** Correction notices published after this version (Doc 2 §9.1), oldest first. */
   laterNotices: ChangelogEntry[]
+  /** The versions up to this one, oldest first (P3-10). */
+  history: ChangelogEntry[]
 }
 
 /** Fields of a version that readers never see (review records, staff bookkeeping). */
@@ -151,5 +153,6 @@ export async function loadArticleVersion(
     publishedOn: index >= 0 ? changelog[index].date : (found.docs[0]?.updatedAt ?? null),
     current: live.versionNumber ?? version,
     laterNotices: index >= 0 ? changelog.slice(index + 1).filter((e) => isNotice(e.kind)) : [],
+    history: index >= 0 ? changelog.slice(0, index + 1) : (doc.changelog ?? []),
   }
 }

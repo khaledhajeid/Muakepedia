@@ -660,10 +660,16 @@ function noteList(state: unknown, ctx: BodyContext): { n: number; note: unknown 
 }
 
 /** The article's contents (P3-08): its headings, then the notes and references it has. */
-export function articleContents(state: unknown, ctx: BodyContext): ContentsEntry[] {
+export function articleContents(
+  state: unknown,
+  ctx: BodyContext,
+  /** The sections after the references (P3-10), when the page shows them. */
+  after: { id: string; text: string; present: boolean }[] = [],
+): ContentsEntry[] {
   return contentsOf(ctx.outline.headings, [
     { id: 'footnotes', text: t.footnotes, present: noteList(state, ctx).length > 0 },
     { id: 'references', text: t.references, present: ctx.data.references.size > 0 },
+    ...after,
   ])
 }
 

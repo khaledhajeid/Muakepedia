@@ -5,6 +5,14 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { ActionBar } from '@/components/article/ActionBar'
+import {
+  apparatusContents,
+  ArticleLinksSection,
+  CorrectionNotice,
+  CreditsSection,
+  LICENCE_URL,
+  VersionsSection,
+} from '@/components/article/Apparatus'
 import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { MetaStrip } from '@/components/article/MetaStrip'
@@ -14,9 +22,11 @@ import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/componen
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { TREE_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
+import { correctionNotice } from '@/lib/articleApparatus'
 import { loadArticlePage, metaFacts } from '@/lib/articlePage'
 import { articleCitations, versionDate } from '@/lib/cite/article'
 import { publicPaths } from '@/lib/publicPaths'
+import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { resolveArticleSlug } from '@/lib/redirects'
 import { siteUrl } from '@/lib/siteUrl'
 import { loadWithdrawalNoticeById } from '@/lib/withdrawal'
@@ -44,8 +54,6 @@ const load = cache(async (slug: string) => {
   const notice = await loadWithdrawalNoticeById(payload, resolved.id)
   return notice ? { kind: 'withdrawn' as const, notice } : null
 })
-
-const LICENCE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/'
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const found = await load((await params).slug)
@@ -77,9 +85,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /**
  * An article's page (P3-05; docs/PLAN.md §7): its place in the tree, title, byline with the
  * authors' cards, the meta strip and the action bar (P3-06), then the lead figure, the summary
- * and the infobox (P3-07), the contents and reading progress (P3-08), and the text with its
- * notes and references. Later tasks add popovers (P3-09) and the cross-links and disclosures
- * (P3-10).
+ * and the infobox (P3-07), the contents and reading progress (P3-08), the text with its
+ * notes and references and their leaves (P3-09), then its links, credits and disclosures, and
+ * versions (P3-10). A version a substantial correction produced opens with its notice.
  */
 export default async function ArticlePage({ params }: Params) {
   const found = await load((await params).slug)
@@ -88,8 +96,10 @@ export default async function ArticlePage({ params }: Params) {
   if (found.kind === 'redirect') permanentRedirect(encodeURI(found.to))
   if (found.kind === 'withdrawn') return <WithdrawalNotice notice={found.notice} />
 
-  const { article, authors, infobox, lead, data, trail, minutes } = found.page
+  const { article, authors, infobox, lead, data, links, trail, minutes } = found.page
   const ctx = bodyContext(article.body, data)
+  const notice = correctionNotice(article.changelog, article.versionNumber)
+  const { email } = await loadShellSettings()
   const url = new URL(publicPaths.article(article.slug!), siteUrl()).href
   // The live version, cited at its fixed address.
   const citations =
@@ -121,6 +131,9 @@ export default async function ArticlePage({ params }: Params) {
       datePublished: article.publishedAt ?? undefined,
       dateModified: article.reviewedAt ?? undefined,
       author: authors.map((a) => ({ '@type': 'Person', name: a.nameAr })),
+      editor: article.scientificEditorName
+        ? { '@type': 'Person', name: article.scientificEditorName }
+        : undefined,
       license: LICENCE_URL,
       isPartOf: { '@type': 'WebSite', name: ar.site.name, url: siteUrl() },
     },
@@ -160,17 +173,25 @@ export default async function ArticlePage({ params }: Params) {
           citations={citations}
           article={article.code ?? ''}
         />
+        {notice && <CorrectionNotice entry={notice} />}
       </header>
 
       <ArticleMain
         lead={lead}
         summary={article.summary}
         infobox={infobox}
-        contents={articleContents(article.body, ctx)}
+        contents={articleContents(article.body, ctx, apparatusContents(links, article.changelog))}
       >
         <ArticleBody state={article.body} ctx={ctx} />
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} citations={ctx.citedFrom} />
+        <ArticleLinksSection links={links} />
+        <CreditsSection article={article} contactEmail={email} />
+        <VersionsSection
+          code={article.code}
+          changelog={article.changelog}
+          current={article.versionNumber}
+        />
       </ArticleMain>
     </article>
   )

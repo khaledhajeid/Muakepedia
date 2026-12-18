@@ -5,6 +5,12 @@ import { notFound, redirect } from 'next/navigation'
 import { getPayload } from 'payload'
 
 import { ArticleMain } from '@/components/article/ArticleMain'
+import {
+  apparatusContents,
+  ArticleLinksSection,
+  CreditsSection,
+  VersionsSection,
+} from '@/components/article/Apparatus'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
 import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
@@ -47,7 +53,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
     redirect(`/admin/login?redirect=${encodeURIComponent(previewPath(id))}`)
   }
 
-  const { article, state, authors, infobox, lead, data } = result.preview
+  const { article, state, authors, infobox, lead, data, links } = result.preview
   const ctx = bodyContext(article.body, data)
   const hasBody = (article.body?.root?.children ?? []).some(
     (n) => n.type !== 'paragraph' || (n.children as unknown[] | undefined)?.length,
@@ -82,7 +88,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
         lead={lead}
         summary={article.summary}
         infobox={infobox}
-        contents={articleContents(article.body, ctx)}
+        contents={articleContents(article.body, ctx, apparatusContents(links, article.changelog))}
       >
         {hasBody ? (
           <ArticleBody state={article.body} ctx={ctx} />
@@ -91,6 +97,13 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
         )}
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} citations={ctx.citedFrom} />
+        <ArticleLinksSection links={links} />
+        <CreditsSection article={article} />
+        <VersionsSection
+          code={article.code}
+          changelog={article.changelog}
+          current={article.versionNumber}
+        />
         <p className="mk-article__later">{t.later}</p>
       </ArticleMain>
     </article>

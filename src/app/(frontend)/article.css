@@ -1159,6 +1159,131 @@
     font-size: 0.8125rem;
   }
 
+  /* The apparatus after the references (P3-10): links, credits and disclosures, versions.
+     Opened like the notes and references; each row ruled off from the next, its term in the
+     apparatus voice, its entries in the text voice with their codes as Latin runs. */
+  .mk-apparatus {
+    margin-top: 4rem;
+  }
+  .mk-apparatus h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--rubric);
+    margin-bottom: 0.5rem;
+  }
+  .mk-apparatus h2::before {
+    content: '';
+    display: block;
+    width: 6rem;
+    margin-bottom: 1rem;
+    border-top: 1px solid var(--rule-strong);
+  }
+  .mk-apparatus__row {
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .mk-apparatus dt {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+    margin-bottom: 0.25rem;
+  }
+  .mk-apparatus dd {
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-apparatus dd ul {
+    list-style: none;
+    padding: 0;
+  }
+  .mk-apparatus dd li + li {
+    margin-top: 0.25rem;
+  }
+  .mk-apparatus dd p + p {
+    margin-top: 0.5rem;
+  }
+  /* The space goes on the link: the code is a Latin run, so its own start is the far side. */
+  .mk-apparatus dd li > a {
+    margin-inline-end: 0.75rem;
+  }
+  .mk-apparatus__code {
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-muted);
+  }
+  .mk-apparatus__note {
+    display: block;
+    font-size: 0.9375rem;
+    color: var(--ink-muted);
+  }
+  @media (min-width: 40rem) {
+    .mk-apparatus__row {
+      display: grid;
+      grid-template-columns: 9rem minmax(0, 1fr);
+      column-gap: 1.5rem;
+      align-items: baseline;
+    }
+    .mk-apparatus dt {
+      margin-bottom: 0;
+    }
+  }
+
+  /* Versions: newest first, each a ruled row; the one on this page named, not linked. */
+  .mk-versions ol {
+    list-style: none;
+    padding: 0;
+  }
+  .mk-versions li {
+    padding-block: 0.875rem;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-versions__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1rem;
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    color: var(--ink-muted);
+  }
+  .mk-versions__head a,
+  .mk-versions__head strong {
+    font-size: 0.9375rem;
+    font-weight: 700;
+  }
+  .mk-versions__head strong {
+    color: var(--ink);
+  }
+  .mk-versions__current {
+    color: var(--rubric);
+  }
+  .mk-versions__reason {
+    color: var(--ink-muted);
+  }
+
+  /* Correction notice at the head of a corrected version: between hairlines, its label in
+     rubric, the account in the text voice. */
+  .mk-correction {
+    margin-top: 1.5rem;
+    padding-block: 0.875rem;
+    border-block: 1px solid var(--rule);
+    font-size: 1rem;
+    line-height: 1.9;
+  }
+  .mk-correction__label {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--rubric);
+  }
+  .mk-correction__more {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+  }
+
   /* Concept page (P2-26): one reading column; sections opened by the apparatus rule; each
      term ruled off from the next, its particulars in the apparatus voice. */
   .mk-concept__text {
