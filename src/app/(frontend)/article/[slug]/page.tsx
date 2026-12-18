@@ -10,7 +10,7 @@ import { Byline } from '@/components/article/Byline'
 import { MetaStrip } from '@/components/article/MetaStrip'
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { Bibliography } from '@/components/body/Bibliography'
-import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
+import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { TREE_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
@@ -77,8 +77,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 /**
  * An article's page (P3-05; docs/PLAN.md §7): its place in the tree, title, byline with the
  * authors' cards, the meta strip and the action bar (P3-06), then the lead figure, the summary
- * and the infobox (P3-07), and the text with its notes and references. Later tasks add the
- * contents (P3-08), popovers (P3-09) and the cross-links and disclosures (P3-10).
+ * and the infobox (P3-07), the contents and reading progress (P3-08), and the text with its
+ * notes and references. Later tasks add popovers (P3-09) and the cross-links and disclosures
+ * (P3-10).
  */
 export default async function ArticlePage({ params }: Params) {
   const found = await load((await params).slug)
@@ -161,7 +162,12 @@ export default async function ArticlePage({ params }: Params) {
         />
       </header>
 
-      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+      <ArticleMain
+        lead={lead}
+        summary={article.summary}
+        infobox={infobox}
+        contents={articleContents(article.body, ctx)}
+      >
         <ArticleBody state={article.body} ctx={ctx} />
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} />

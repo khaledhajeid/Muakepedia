@@ -7,7 +7,7 @@ import { getPayload } from 'payload'
 import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
-import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
+import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
 import { RefreshOnSave } from '@/components/preview/RefreshOnSave'
 import { ar } from '@/i18n/ar'
 import { loadArticlePreview } from '@/lib/articlePreview'
@@ -78,7 +78,12 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
         <Byline authors={authors} />
       </header>
 
-      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+      <ArticleMain
+        lead={lead}
+        summary={article.summary}
+        infobox={infobox}
+        contents={articleContents(article.body, ctx)}
+      >
         {hasBody ? (
           <ArticleBody state={article.body} ctx={ctx} />
         ) : (

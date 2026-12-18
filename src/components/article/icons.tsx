@@ -10,6 +10,8 @@ const PATHS = {
   copy: 'M9 9h10v11H9zM5 15V4h10',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6 6 18',
+  // A chevron pointing down: a list that opens.
+  expand: 'M6 9.5l6 6 6-6',
 } as const
 
 export type IconName = keyof typeof PATHS

@@ -10,7 +10,7 @@ import { ActionBar } from '@/components/article/ActionBar'
 import { ArticleMain } from '@/components/article/ArticleMain'
 import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
-import { ArticleBody, bodyContext, Footnotes } from '@/components/body/render'
+import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
 import { loadArticleVersion } from '@/lib/articleVersion'
@@ -135,7 +135,12 @@ export default async function ArticleVersionPage({ params }: Params) {
         />
       </header>
 
-      <ArticleMain lead={lead} summary={article.summary} infobox={infobox}>
+      <ArticleMain
+        lead={lead}
+        summary={article.summary}
+        infobox={infobox}
+        contents={articleContents(article.body, ctx)}
+      >
         <ArticleBody state={article.body} ctx={ctx} />
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} />

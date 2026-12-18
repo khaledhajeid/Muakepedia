@@ -206,7 +206,14 @@ The article page inherits this world: the 40rem `measure` token, the Amiri body 
 - **Summary (الموجز):** opened by the full-ink rule; a label line with «الموجز» in rubric label bold 0.9375rem and, at the end, its own length in muted 0.75rem (words, with Arabic plural forms, and reading time, Arabic-Indic digits); then the summary in Amiri at lead size (1.25rem / 2), one paragraph per line of the field; closed by a hairline.
 - **Infobox:** the same head as the summary (full-ink rule, the template's name in rubric label bold), then label-face rows of a muted term and its value split by hairlines, closed by a hairline. Readers see it although templates are staff records: the server reads only the template's name and row labels.
 
-Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, the table of contents, body figures and tables (P3-08..11).
+**Contents and reading progress (P3-08).** An article with two or more section headings has contents (المحتويات): its headings nested by level (h3 and h4 step 1rem in from the start edge), then «الهوامش» and «المراجع» when it has them.
+
+- **In the margin (from 64rem):** below the infobox in the end column (or alone there), open, and held in view 1.5rem from the window's top while the text scrolls; a list taller than the window scrolls on its own, never the page.
+- **In the column (narrower):** after the infobox, a closed disclosure; the head opens it. Without script it is a plain disclosure everywhere.
+- **Form:** the summary's head (full-ink rule, «المحتويات» in rubric label bold, a muted chevron at the end that turns over when open, the whole head a 44px target), then entries in the label face, 0.875rem (nested 0.8125rem), `ink-muted`, no underline until hover; closed by a hairline. The section being read is rubric bold (`aria-current="location"`): the last heading past a line a quarter down the window, or the last entry once the page cannot scroll further. No bar beside the entry.
+- **Progress line:** a 2px rubric line across the window's top edge, growing from the start side as the reader moves through the text (from its top at the window's top to its end at the window's bottom). Absent when the text fits the window, and in print. A line, not a surface; hidden from assistive technology, since the marked entry carries the same information.
+
+Not yet specified: justified body text, Arabic-Indic section numbering of headings, footnote markers and popovers, body figures and tables (P3-09..11).
 
 ## Elevation & Depth
 
