@@ -54,27 +54,25 @@ export function SearchField({
   const listId = `${useId()}-list`
   const [value, setValue] = useState(defaultValue ?? '')
   const [edited, setEdited] = useState(false)
-  // Suggestions by query; while new ones load, the last ones stay rather than flicker away.
-  const [found, setFound] = useState<Record<string, Suggestion[]>>({})
-  const [last, setLast] = useState<Suggestion[]>([])
+  // The latest answer and the words it was for; while the next loads, it stays rather than
+  // flicker away. Repeats are answered by the CDN (the route's `s-maxage`).
+  const [latest, setLatest] = useState<{ for: string; hits: Suggestion[] }>({ for: '', hits: [] })
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const input = useRef<HTMLInputElement>(null)
 
   const query = value.trim()
   const terms = useMemo(() => queryTerms(query), [query])
-  const hits = edited && query.length >= MIN_CHARS ? (found[query] ?? last) : []
+  const hits = edited && query.length >= MIN_CHARS ? latest.hits : []
 
   useEffect(() => {
-    if (!edited || query.length < MIN_CHARS || found[query]) return
+    if (!edited || query.length < MIN_CHARS || latest.for === query) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
       fetch(`${SUGGEST_PATH}?q=${encodeURIComponent(query)}`, { signal: controller.signal })
         .then((res) => (res.ok ? res.json() : { hits: [] }))
         .then((data: unknown) => {
-          const list = safeHits(data)
-          setFound((all) => ({ ...all, [query]: list }))
-          setLast(list)
+          setLatest({ for: query, hits: safeHits(data) })
         })
         .catch(() => {
           // Aborted by the next keystroke, or offline: the form still submits.
@@ -84,7 +82,7 @@ export function SearchField({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [query, edited, found])
+  }, [query, edited, latest.for])
 
   const expanded = open && hits.length > 0
   // The options, then «all results», which submits the form.
