@@ -15,6 +15,7 @@ const author = (over: Partial<BylineAuthor>): BylineAuthor => ({
   affiliation: null,
   bio: null,
   orcid: null,
+  href: null,
   ...over,
 })
 
@@ -105,6 +106,19 @@ describe('Byline', () => {
     expect(out).toContain('href="https://orcid.org/0000-0002-1825-0097"')
     expect(out).toContain('، <span>خالد</span>')
     expect(out.match(/<button/g)).toHaveLength(1)
+  })
+
+  it("links to the author's page: from the card, or the bare name itself", () => {
+    const out = renderToStaticMarkup(
+      <Byline
+        authors={[
+          author({ id: 1, nameAr: 'سارة', bio: 'نبذة', href: '/المؤلفون/سارة' }),
+          author({ id: 2, nameAr: 'خالد', href: '/المؤلفون/خالد' }),
+        ]}
+      />,
+    )
+    expect(out).toContain('<a href="/المؤلفون/سارة">صفحة المؤلف</a>')
+    expect(out).toContain('<a class="mk-byline__link" href="/المؤلفون/خالد">خالد</a>')
   })
 
   it('shows nothing without authors', () => {

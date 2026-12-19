@@ -15,6 +15,8 @@ export const publicPaths = {
   concept: (code: string) => `/t/${code}`,
   /** A research dossier (P2-27), once past the production gate. */
   dossier: (code: string) => `/d/${code}`,
+  /** An author's page (P3-15), once a public article credits them. */
+  author: (slug: string) => `/المؤلفون/${slug}`,
 }
 
 /** Prefixes that belong to the system, never to a redirect. */

@@ -140,6 +140,30 @@ export const ar = {
     homeHeading: 'الفهرس الألفبائي',
     homeLink: 'الفهرس كاملًا',
   },
+  /** The authors and each author's page (P3-15). */
+  authorPage: {
+    nav: 'المؤلفون',
+    title: 'المؤلفون',
+    intro: 'كتّاب مقالات الموسوعة المنشورة، مرتّبين بحروف الهجاء. لكلٍّ منهم صفحة بنبذته ومقالاته.',
+    empty: 'لم تُنشر مقالات بعد، ويظهر هنا كاتب كل مقالة حين تُنشر.',
+    /** The count line: «٣ مؤلفين». */
+    authors: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 1) return 'مؤلف واحد'
+      if (n === 2) return 'مؤلفان'
+      const mod = n % 100
+      if (mod >= 3 && mod <= 10) return `${d} مؤلفين`
+      return `${d} مؤلفًا`
+    },
+    trail: 'المسار',
+    bio: 'نبذة',
+    articles: 'المقالات',
+    orcid: 'ORCID',
+    /** The page's description when the profile has no bio. */
+    description: (name: string) => `${name}: نبذته ومقالاته في موسوعة مُواكب عربي العلمية.`,
+    /** The byline card's link to the page. */
+    pageLink: 'صفحة المؤلف',
+  },
   /** A classification node's public page (P3-04). */
   nodePage: {
     trail: 'مسار التصنيف',

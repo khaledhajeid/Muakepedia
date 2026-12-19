@@ -42,8 +42,11 @@ async function publicRows(payload: Payload): Promise<Row[]> {
   return (docs as Row[]).filter((r) => r.code && r.slug && r.titleAr?.trim())
 }
 
-/** Each primary node's domain name: node → its L1 ancestor (by path) → that node's name. */
-async function domainsOf(payload: Payload, rows: Row[]): Promise<Map<number, string>> {
+/** Each primary node's domain name (also the author page's, P3-15): node → its L1 ancestor (by path) → that node's name. */
+export async function domainsOf(
+  payload: Payload,
+  rows: Pick<Row, 'primaryNode'>[],
+): Promise<Map<number, string>> {
   const ids = [...new Set(rows.map((r) => nodeId(r.primaryNode)).filter((v) => v != null))]
   if (!ids.length) return new Map()
   const { docs: nodes } = await payload.find({

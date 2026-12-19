@@ -131,7 +131,11 @@ export default async function ArticlePage({ params }: Params) {
       version: article.versionNumber ?? undefined,
       datePublished: article.publishedAt ?? undefined,
       dateModified: article.reviewedAt ?? undefined,
-      author: authors.map((a) => ({ '@type': 'Person', name: a.nameAr })),
+      author: authors.map((a) => ({
+        '@type': 'Person',
+        name: a.nameAr,
+        url: a.href ? new URL(a.href, siteUrl()).href : undefined,
+      })),
       editor: article.scientificEditorName
         ? { '@type': 'Person', name: article.scientificEditorName }
         : undefined,

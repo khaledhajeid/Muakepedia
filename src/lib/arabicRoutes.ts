@@ -10,6 +10,7 @@ export const arabicRoutes = [
   { arabic: '/التصنيف', internal: '/tree' },
   { arabic: '/مقالة', internal: '/article' },
   { arabic: '/الفهرس', internal: '/az' },
+  { arabic: '/المؤلفون', internal: '/authors' },
 ] as const
 
 /** Each Arabic path and the pages below it (`/التصنيف/MAK-SCI` → `/tree/MAK-SCI`). */
