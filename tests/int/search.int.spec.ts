@@ -8,6 +8,7 @@ import { forgetEnsuredIndex, rebuildIndex, searchClient } from '@/search'
 import { SEARCH_LOCALES } from '@/search/config'
 import type { SearchDocument } from '@/search/documents'
 import { foldQuery } from '@/search/fold'
+import { exactCodeHit, parseSearchParams, runSearch, suggest } from '@/search/query'
 
 import { publishable, type Publishable } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
@@ -311,6 +312,54 @@ describe.skipIf(!available)('Search index', () => {
     expect(await search('حاسوبتست')).toEqual(
       expect.arrayContaining([`article-${a.id}`, `article-${early.id}`]),
     )
+  })
+
+  it('answers the search page: hits, facets counted as if open, codes (P3-13)', async () => {
+    const a = await publish({ titleAr: `النواة الذرية ${tag}` })
+    const b = await publish({ titleAr: `نواة الخلية ${tag}` })
+    await settle()
+
+    // No node matches, but the kind facet still counts the articles, to switch to them.
+    const none = await runSearch(parseSearchParams({ q: `نواة ${tag}`, kind: 'node' }))
+    if (none.state !== 'results') throw new Error(`expected results, got ${none.state}`)
+    expect(none.hits).toEqual([])
+    expect(none.facets.kind.article).toBe(2)
+
+    const out = await runSearch(
+      parseSearchParams({ q: `نواة ${tag}`, kind: 'article', level: 'C' }),
+    )
+    if (out.state !== 'results') throw new Error(out.state)
+    expect(out.total).toBe(2)
+    expect(out.facets.level).toMatchObject({ C: 2 })
+    expect(out.facets.domain[domain.code]).toBe(2)
+    expect(out.hits[0]).not.toHaveProperty('s_title')
+
+    const both = await runSearch(parseSearchParams({ q: `نواة ${tag}`, domain: domain.code }))
+    if (both.state !== 'results') throw new Error(both.state)
+    expect(both.hits.map((h) => h.id)).toEqual(
+      expect.arrayContaining([`article-${a.id}`, `article-${b.id}`]),
+    )
+
+    // A code typed exactly is found, to go straight to the entry.
+    const typed = String(a.code).toLowerCase()
+    const byCode = await runSearch(parseSearchParams({ q: typed }))
+    if (byCode.state !== 'results') throw new Error(byCode.state)
+    expect(exactCodeHit(typed, byCode.hits)?.id).toBe(`article-${a.id}`)
+
+    const suggestions = await suggest(`نواة ${tag}`)
+    expect(suggestions.map((s) => s.code)).toEqual(expect.arrayContaining([a.code, b.code]))
+    expect(Object.keys(suggestions[0]).sort()).toEqual(['code', 'href', 'kind', 'title', 'titleEn'])
+    expect(await suggest('ن')).toEqual([])
+
+    expect(await runSearch(parseSearchParams({}))).toEqual({ state: 'idle' })
+    const host = process.env.MEILI_HOST
+    process.env.MEILI_HOST = 'http://127.0.0.1:1'
+    try {
+      expect(await runSearch(parseSearchParams({ q: 'نواة' }))).toEqual({ state: 'unavailable' })
+      expect(await suggest('نواة')).toEqual([])
+    } finally {
+      process.env.MEILI_HOST = host
+    }
   })
 
   it('rebuilds the whole index and swaps it in', async () => {

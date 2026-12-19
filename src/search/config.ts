@@ -16,9 +16,13 @@ export function searchEnv() {
   // Meilisearch Cloud: the project's Default Admin API Key. Locally: the compose master key.
   const apiKey = (process.env.MEILI_ADMIN_KEY || process.env.MEILI_MASTER_KEY)?.trim()
   const index = process.env.MEILI_INDEX?.trim() || 'muakepedia'
+  // Queries (P3-13) use a search-only key where one is set, so the page never holds a key that
+  // can write. Server-side only either way: neither key reaches the browser.
+  const searchKey = process.env.MEILI_SEARCH_KEY?.trim() || apiKey
   return {
     host,
     apiKey,
+    searchKey,
     index,
     /** Saves sync to the index only with a host, a key and the sync not switched off. */
     enabled: Boolean(host && apiKey) && process.env.SEARCH_SYNC !== 'off',

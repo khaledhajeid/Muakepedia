@@ -248,7 +248,7 @@ Not yet specified: justified body text, Arabic-Indic section numbering of headin
 
 Flat. There is no shadow vocabulary and no tonal layering of surfaces; every element sits on the one paper. Depth and grouping are conveyed by rules: a hairline separates, a full-ink rule announces structure. The only `box-shadow` in the build is the search field's focus state, a 2px rubric line directly under its baseline — a thickened underline, not elevation.
 
-**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight. The one exception is a leaf the reader summons on the article page (the author card, the cite and suggest leaves, the citation and note leaves): paper laid over the text, the measure wide, between the full-ink rule and a hairline, still without shadow or side borders, and gone with Escape.
+**The Printed-Leaf Rule.** Nothing floats. No drop shadows, no raised surfaces, no blur; state is shown by colour and line weight. The one exception is a leaf the reader summons (on the article page the author card, the cite and suggest leaves, the citation and note leaves; on any page the search field's suggestions): paper laid over the text, the measure wide, between the full-ink rule and a hairline, still without shadow or side borders, and gone with Escape.
 
 ## Shapes
 
@@ -274,6 +274,7 @@ A search box set as a ruled line rather than a boxed input.
 - **Submit:** text-plus-icon button in the label face, `rubric`, 44px minimum height, no fill and no border; hover to `rubric-hover`.
 - **Focus:** baseline turns `rubric` and thickens with a 2px rubric line beneath; a keyboard-focus outline (2px rubric, 4px offset) wraps the row.
 - **Behaviour:** plain GET form, works without JavaScript.
+- **Suggestions (P3-13):** from two letters, after a 150ms pause, up to six entries drop under the baseline as a summoned leaf: paper, no shadow or side borders, rows on `rule` hairlines closed by a hairline (the masthead's, 26rem wide with 1rem of paper either side, opens with the full-ink rule). A row is the title in Amiri 1.125rem `ink`, the reader's words in bold, and the entry's kind muted in the label face at the end; the last row, «كل النتائج عن «…»», is rubric label text and submits the form. The active row turns rubric with a `rule-strong` underline. ARIA 1.2 combobox: arrows move (wrapping), Enter opens the row, Escape closes the list and keeps the words; a polite live line counts the suggestions.
 
 ### Icon buttons
 
@@ -301,6 +302,20 @@ The tree page sets the classification as an apparatus of nested entries.
 - **Controls:** the filter is a ruled field (label above in the label face, 1.125rem Amiri input, full-ink baseline that turns rubric and thickens on focus); expand and collapse are rubric text buttons in the label face. While filtering, the tree gives way to a results list: a muted count over the full-ink rule, then rows with the node's place («ضمن …») in muted label text beneath the name.
 - **Empty:** before any node is public, a centered lead-size notice under the full-ink rule.
 - **Links:** names link to the node's page (domains rubric, others `ink`; hover to `rubric-hover` with the underline). The disclosure is the chevron alone, a 28px target in the row's leading space, so no link sits inside a `<summary>`.
+
+### Search page (P3-13)
+
+The search page is the edition's index of hits, not an application screen.
+
+- **Title block:** the rubric headline «البحث», the search field, and before any query a muted label line on what can be searched (Arabic term, English name, code).
+- **Columns:** from 64rem the hits (start side) and the facets (end side, 15rem), 4rem apart, in a 64rem block; below, one column with the facets folded in a `<details>` («تضييق النتائج», rubric label summary over a hairline) under the count.
+- **Count:** label face, muted, over the full-ink rule: «٧ نتائج عن «الخلية»», the words in `ink`. Past a thousand hits, a muted note to narrow.
+- **Hit:** like a latest entry: the title in Amiri 1.25rem `ink` (hover rubric with the underline), the English name beneath as a muted Latin run, the summary in Amiri 1.0625rem clamped to three lines, then the apparatus line: kind, domain, field, level, date, code. The reader's words are bold in the title, English name and summary: weight, never a fill. Hairline below; no numerals (the code is the identity).
+- **Facets:** النوع, المجال, الحقل (once a domain is chosen), مستوى المقالة (unless the kind excludes articles). Each opens with the 6rem full-ink rule and a rubric Amiri bold 1.125rem title; rows on hairlines, 44px, label face 0.9375rem `ink`, the count muted at the end in Arabic-Indic digits. «الكل» first; the chosen row is rubric with a `rule-strong` underline and links back to the list without it. A value with no hits is not shown (the chosen one always is). Counts are each facet's own, as if its choice were open.
+- **Pages:** «السابق» and «التالي» as rubric label links at either end, «الصفحة ٢ من ٥» muted between.
+- **Empty:** «لم نجد مدخلًا يطابق «…»» in Amiri 1.25rem, then a short list: check the spelling or try a synonym or the English name, fewer words, remove the filters (when set), browse the tree.
+- **Unavailable:** with no search server, a centered lead notice under the full-ink rule and a link to the tree.
+- **Codes:** a code typed exactly (`MAA-…`, `MAC-…`, `MAK-…`) goes straight to its entry.
 
 ### Classification node page
 

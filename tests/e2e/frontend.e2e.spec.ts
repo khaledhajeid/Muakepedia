@@ -18,21 +18,23 @@ test.describe('Public site', () => {
 
   test('search form submits to the Arabic search route', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('searchbox').fill('خلية')
-    await page.getByRole('searchbox').press('Enter')
+    // The field is a combobox: it suggests entries as the reader types (P3-13).
+    await page.getByRole('combobox').fill('خلية')
+    await page.getByRole('combobox').press('Enter')
     await expect(page).toHaveURL(/\/%D8%A8%D8%AD%D8%AB\?q=/)
-    await expect(page.locator('bdi')).toHaveText('خلية')
+    // The page keeps the words in its own field (with no search server, it says so).
+    await expect(page.getByRole('combobox')).toHaveValue('خلية')
   })
 
   test('inner pages carry a masthead search field on wide screens', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/d/MAD-NOPE')
-    const field = page.locator('header').getByRole('searchbox')
+    const field = page.locator('header').getByRole('combobox')
     await field.fill('خلية')
     await field.press('Enter')
     await expect(page).toHaveURL(/\/%D8%A8%D8%AD%D8%AB\?q=/)
     // The search page has its own field: the masthead keeps the icon only.
-    await expect(page.locator('header').getByRole('searchbox')).toHaveCount(0)
+    await expect(page.locator('header').getByRole('combobox')).toHaveCount(0)
     await expect(
       page.locator('header').getByRole('link', { name: 'البحث في الموسوعة' }),
     ).toBeVisible()

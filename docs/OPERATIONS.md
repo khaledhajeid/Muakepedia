@@ -131,9 +131,10 @@ One index (default name `muakepedia`) holds every public entry: articles, concep
 
 - `MEILI_HOST`: the project URL (e.g. `https://ms-….meilisearch.io`).
 - `MEILI_ADMIN_KEY` (sensitive): the project's **Default Admin API Key**. Server-side only, never `NEXT_PUBLIC_`. Not the master key.
+- `MEILI_SEARCH_KEY` (sensitive, optional): the project's **Default Search API Key**, used by the search page and the masthead's suggestions (P3-13), so reading never holds a key that can write. Also server-side only: the browser asks `/search/suggest`, never Meilisearch. Without it, queries use the admin key.
 
 Then run `pnpm search:reindex` once with those values in your shell (or a pulled `.env`) and redeploy. To give Preview search as well, set the same host and key for Preview with `MEILI_INDEX=preview`: preview databases differ from production, and a shared index would mix them.
 
 **Rebuild** after changing `src/search/` (settings, folding, document shape), after restoring a database, or when the log shows "Search sync failed". A sync that fails never fails the save, so the index can lag until then.
 
-**Arabic:** Meilisearch's own Arabic handling (diacritics, alef forms, ة, the «ال» prefix) is kept; `src/search/fold.ts` adds ى/ي, ئ/ؤ, Persian letters, tatweel, Arabic-Indic digits and the article behind a proclitic («والكيمياء»), on documents and queries alike: P3-13 must pass every query through `foldQuery` and search with `locales: ['ara', 'eng']`. Synonyms come from the term base (a concept's terms) and the tree (a node's names and synonyms) and are written into the documents (`s_syn`), not into Meilisearch's synonym list, which stores many Arabic words in Persian spelling and then never matches.
+**Arabic:** Meilisearch's own Arabic handling (diacritics, alef forms, ة, the «ال» prefix) is kept; `src/search/fold.ts` adds ى/ي, ئ/ؤ, Persian letters, tatweel, Arabic-Indic digits and the article behind a proclitic («والكيمياء»), on documents and queries alike: every query goes through `foldQuery` and searches with `locales: ['ara', 'eng']` (`src/search/query.ts`). Synonyms come from the term base (a concept's terms) and the tree (a node's names and synonyms) and are written into the documents (`s_syn`), not into Meilisearch's synonym list, which stores many Arabic words in Persian spelling and then never matches.

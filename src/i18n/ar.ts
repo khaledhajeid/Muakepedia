@@ -40,9 +40,54 @@ export const ar = {
     placeholderShort: 'ابحث في الموسوعة',
     submit: 'بحث',
     pageTitle: 'البحث',
-    pending: 'البحث في الموسوعة قيد الإعداد، وسيتاح مع نشر المقالات الأولى.',
-    youSearchedFor: 'عبارة البحث:',
-    backHome: 'العودة إلى الصفحة الرئيسة',
+    /** The page title with the words searched for. */
+    titleFor: (q: string) => `البحث عن «${q}»`,
+    hint: 'ابحث بالمصطلح العربي أو بالاسم الإنجليزي أو برمز المدخل، مثل MAA-000012.',
+    unavailable: 'البحث غير متاح الآن. جرّب بعد قليل، أو تصفّح شجرة التصنيف.',
+    browseTree: 'تصفّح شجرة التصنيف',
+    /** «١٢ نتيجة» with Arabic number agreement. */
+    results: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 0) return 'لا نتائج'
+      if (n === 1) return 'نتيجة واحدة'
+      if (n === 2) return 'نتيجتان'
+      const mod = n % 100
+      return mod >= 3 && mod <= 10 ? `${d} نتائج` : `${d} نتيجة`
+    },
+    resultsFor: 'عن',
+    capped: 'يُعرض أول ألف نتيجة؛ أضف كلمة أو اختر مجالًا لتضييق البحث.',
+    none: (q: string) => (q ? `لم نجد مدخلًا يطابق «${q}».` : 'لا مداخل بهذه المحددات.'),
+    noneHints: [
+      'تحقق من كتابة الكلمة، أو جرّب مرادفًا أو الاسم الإنجليزي.',
+      'استعمل كلمات أقل أو أعمّ.',
+    ],
+    clearFilters: 'إزالة المحددات',
+    filters: 'تضييق النتائج',
+    facets: {
+      kind: 'النوع',
+      domain: 'المجال',
+      field: 'الحقل',
+      level: 'مستوى المقالة',
+    },
+    all: 'الكل',
+    kinds: { article: 'مقالة', concept: 'مصطلح', node: 'مدخل تصنيفي' },
+    kindsPlural: { article: 'المقالات', concept: 'المصطلحات', node: 'مداخل التصنيف' },
+    pages: 'صفحات النتائج',
+    previous: 'السابق',
+    next: 'التالي',
+    /** Both numbers already in Arabic-Indic digits. */
+    pageOf: (page: string, total: string) => `الصفحة ${page} من ${total}`,
+    suggestions: 'اقتراحات',
+    /** Announced to screen readers as suggestions arrive. */
+    suggestionsCount: (n: number) => {
+      const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
+      if (n === 0) return 'لا اقتراحات'
+      if (n === 1) return 'اقتراح واحد'
+      if (n === 2) return 'اقتراحان'
+      const mod = n % 100
+      return mod >= 3 && mod <= 10 ? `${d} اقتراحات` : `${d} اقتراحًا`
+    },
+    allResults: (q: string) => `كل النتائج عن «${q}»`,
   },
   home: {
     domainsHeading: 'مجالات المعرفة',

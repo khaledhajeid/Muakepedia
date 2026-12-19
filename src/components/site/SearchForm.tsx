@@ -1,5 +1,7 @@
 import { ar } from '@/i18n/ar'
 
+import { SearchField } from './SearchField'
+
 export const SEARCH_PATH = '/بحث' // rewritten to /search (src/lib/arabicRoutes.ts)
 
 export function SearchIcon({ className = 'size-5' }: { className?: string }) {
@@ -20,8 +22,9 @@ export function SearchIcon({ className = 'size-5' }: { className?: string }) {
 }
 
 /**
- * Site search entry, set as a ruled line. Plain GET form: works without JS. `compact` is
- * the masthead's: body size, an icon-only submit, a fixed width.
+ * Site search entry, set as a ruled line. Plain GET form: works without JS; with it, the field
+ * suggests entries as the reader types (`SearchField`, P3-13). `compact` is the masthead's:
+ * body size, an icon-only submit, a fixed width.
  */
 export function SearchForm({
   defaultValue,
@@ -37,7 +40,7 @@ export function SearchForm({
       role="search"
       action={SEARCH_PATH}
       method="get"
-      className={compact ? 'w-60' : 'mx-auto w-full max-w-measure'}
+      className={`relative ${compact ? 'w-60' : 'mx-auto w-full max-w-measure'}`}
     >
       <label htmlFor={id} className="sr-only">
         {ar.search.label}
@@ -45,16 +48,11 @@ export function SearchForm({
       <div
         className={`flex items-end border-b border-rule-strong transition-shadow duration-150 focus-within:border-rubric focus-within:shadow-[0_2px_0_0_var(--rubric)] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-4 has-[input:focus-visible]:outline-rubric ${compact ? 'gap-1' : 'gap-4 pb-1'}`}
       >
-        <input
+        <SearchField
           id={id}
-          name="q"
-          type="search"
           defaultValue={defaultValue}
           placeholder={compact ? ar.search.placeholderShort : ar.search.placeholder}
-          autoComplete="off"
-          enterKeyHint="search"
-          maxLength={200}
-          className={`min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none focus-visible:outline-none ${compact ? 'py-1 text-base' : 'py-2 text-xl'}`}
+          compact={compact}
         />
         <button
           type="submit"
