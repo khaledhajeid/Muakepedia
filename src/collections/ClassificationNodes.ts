@@ -31,6 +31,7 @@ import {
   STATUSES,
   type Level,
 } from '@/tree/rules'
+import { syncNode, unsyncNode } from '@/search/sync'
 
 /*
  * The scientific axis of the classification tree (docs/PLAN.md §2, §7; methodology PDF
@@ -325,9 +326,9 @@ export const ClassificationNodes: CollectionConfig = {
   custom: { totp: { disableAccessWrapper: { read: true } } },
   hooks: {
     beforeChange: [enforceTreeRules],
-    afterChange: [setPath, logNodeChange],
+    afterChange: [setPath, logNodeChange, syncNode],
     beforeDelete: [keepNodesWithMaterial],
-    afterDelete: [logNodeDeletion],
+    afterDelete: [logNodeDeletion, unsyncNode],
   },
   fields: [
     {

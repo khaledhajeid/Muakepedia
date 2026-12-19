@@ -67,6 +67,7 @@ import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
+import { syncArticle, unsyncArticle } from '@/search/sync'
 
 /*
  * Articles (docs/PLAN.md §2, §5, §7): the encyclopedia's entries. Each has a stable code
@@ -1308,8 +1309,10 @@ export const Articles: CollectionConfig = {
       recordChecklist,
       logReviewException,
       approveRequests,
+      syncArticle,
     ],
     beforeDelete: [dropRequests],
+    afterDelete: [unsyncArticle],
   },
   fields: [
     {
