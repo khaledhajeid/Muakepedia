@@ -329,6 +329,14 @@ The index is set like a dictionary's: initials in the margin, titles beside them
 - **Empty:** before any article is published, a centered lead notice under the full-ink rule.
 - **Home teaser:** the last home section, «الفهرس الألفبائي» with the count as its note, the same strip linking into the index, and «الفهرس كاملًا» as a rubric label link at the end. Shown when the Home global's «إظهار مدخل الفهرس الألفبائي» is on and an article is published.
 
+### Author pages (P3-15)
+
+An author's page is an entry of the edition, set like the node page's head; the authors' list is set like the A–Z index's entries.
+
+- **Author page:** centered title block: a one-crumb trail back to the authors; the portrait when there is an approved image, 8rem wide at 4:5, square-cornered, no frame; the Arabic name as the rubric headline, the English name beneath in the Latin run; the title and affiliation at lead size; then the hairline-bounded label line: ORCID (Latin run, rubric link) and the article count. The bio follows in the reading measure as a card part (6rem apparatus rule, rubric heading at 1.25rem, Amiri 1.25rem paragraphs), then the articles as a section of article entries, newest first.
+- **Authors' list:** the title block with the count line, then rows under the full-ink rule: the name in ink at 1.25rem over the title and affiliation and the English name (muted), the article count at the end in the label face. Only authors a public article credits are listed or have a page.
+- **Byline:** the author's card closes with «صفحة المؤلف» in the label face (rubric, underline on hover); a name with no card but a page is an ordinary ink link with a `rule-strong` underline.
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.

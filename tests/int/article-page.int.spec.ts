@@ -3,6 +3,7 @@ import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { loadArticlePage } from '@/lib/articlePage'
+import { publicPaths } from '@/lib/publicPaths'
 import { resolveArticleCode, resolveArticleSlug } from '@/lib/redirects'
 import config from '@/payload.config'
 import type { Article, Author, ClassificationNode, Media, User } from '@/payload-types'
@@ -164,6 +165,8 @@ describe('Article page', () => {
       affiliation: 'جامعة',
       bio: 'نبذة قصيرة.',
       orcid: '0000-0009-9990-0012',
+      // The page is public: a published article credits her (P3-15).
+      href: publicPaths.author(profiled.slug as string),
     })
     expect(page.authors).toHaveLength(1 + ready.authors.length)
     expect(JSON.stringify(page.authors)).not.toContain('@example.test')

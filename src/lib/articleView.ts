@@ -4,7 +4,9 @@ import { relationId } from '@/access/roles'
 import type { BodyData, MediaView } from '@/components/body/render'
 import { loadBodyData, loadNodeNames } from '@/lib/body/load'
 import { type ArticleLinks, loadArticleLinks } from '@/lib/articleApparatus'
+import { authorsWithPages } from '@/lib/authorPage'
 import { normalizeOrcid } from '@/lib/orcid'
+import { publicPaths } from '@/lib/publicPaths'
 import { resolveInfobox, type InfoboxEntry, type InfoboxFieldSpec } from '@/lib/infobox'
 import type { Article } from '@/payload-types'
 
@@ -17,6 +19,8 @@ export type BylineAuthor = {
   affiliation: string | null
   bio: string | null
   orcid: string | null
+  /** Their page (P3-15), once a public article credits them; null before that. */
+  href: string | null
 }
 
 export type ArticleView = {
@@ -43,7 +47,7 @@ export async function loadArticleView(
   const templateId = relationId(article.infoboxTemplate ?? null)
   const common = { overrideAccess: false, depth: 0, pagination: false, req } as const
 
-  const [authorDocs, template, data] = await Promise.all([
+  const [authorDocs, withPages, template, data] = await Promise.all([
     authorIds.length
       ? payload.find({
           ...common,
@@ -56,9 +60,12 @@ export async function loadArticleView(
             affiliation: true,
             bio: true,
             orcid: true,
+            slug: true,
           },
         })
       : null,
+    // Who has a page is the public's view, whoever reads (a staff preview links as readers see).
+    authorIds.length ? authorsWithPages(payload, authorIds) : new Set<number>(),
     // Templates are staff-only records, but the card is part of an article the reader may
     // already see: its name and row labels are read as the server, and nothing else.
     templateId != null
@@ -90,6 +97,7 @@ export async function loadArticleView(
         bio: text(a.bio),
         // Re-checked on read: the card links it to orcid.org.
         orcid: a.orcid ? normalizeOrcid(a.orcid) : null,
+        href: a.slug && withPages.has(a.id) ? publicPaths.author(a.slug) : null,
       },
     ]
   })

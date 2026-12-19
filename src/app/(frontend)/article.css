@@ -156,6 +156,13 @@
     cursor: pointer;
     padding-block: 0.125rem;
   }
+  /* A name with no card that has a page (P3-15): an ordinary link in ink. */
+  .mk-byline__link {
+    color: var(--ink);
+    text-decoration: underline var(--rule-strong);
+    text-underline-offset: 0.35em;
+  }
+  .mk-byline__link:hover,
   .mk-byline__name:hover,
   .mk-byline__name[aria-expanded='true'] {
     color: var(--rubric);
@@ -215,6 +222,19 @@
   }
   .mk-byline__card-id a:hover {
     color: var(--rubric-hover);
+  }
+  /* The way to the author's page (P3-15), closing the card in the label face. */
+  .mk-byline__card-link {
+    margin-top: 0.625rem;
+    font-size: 0.875rem;
+  }
+  .mk-byline__card-link a {
+    color: var(--rubric);
+    text-decoration: none;
+  }
+  .mk-byline__card-link a:hover {
+    color: var(--rubric-hover);
+    text-decoration: underline;
   }
 
   /* Meta strip (P3-05): the provenance strip's form, each fact a muted term and its value. */

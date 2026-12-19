@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Fragment } from 'react'
 
 import { ar } from '@/i18n/ar'
@@ -37,13 +38,19 @@ function Card({ author }: { author: BylineAuthor }) {
           </span>
         </span>
       )}
+      {author.href && (
+        <span className="mk-byline__card-link">
+          <Link href={author.href}>{ar.authorPage.pageLink}</Link>
+        </span>
+      )}
     </>
   )
 }
 
 /**
- * «بقلم …» with each author's card on their name (P3-05). A name with nothing to show beyond
- * itself stays plain text. Author pages come with P3-15; until then names do not link.
+ * «بقلم …» with each author's card on their name (P3-05). The card ends with a link to the
+ * author's page (P3-15) once they have one; a name with no card links to the page itself, or
+ * stays plain text before there is one.
  */
 export function Byline({ authors }: { authors: BylineAuthor[] }) {
   if (authors.length === 0) return null
@@ -57,6 +64,10 @@ export function Byline({ authors }: { authors: BylineAuthor[] }) {
             <AuthorName name={a.nameAr} label={t.aboutAuthor(a.nameAr)}>
               <Card author={a} />
             </AuthorName>
+          ) : a.href ? (
+            <Link href={a.href} className="mk-byline__link">
+              {a.nameAr}
+            </Link>
           ) : (
             <span>{a.nameAr}</span>
           )}

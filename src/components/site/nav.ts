@@ -7,11 +7,14 @@ export const TREE_PATH = '/التصنيف'
 /** The A–Z index (P3-14). */
 export const INDEX_PATH = '/الفهرس'
 
+/** The authors (P3-15); each author's page sits below it. */
+export const AUTHORS_PATH = '/المؤلفون'
+
 /**
  * The site's sections, in the masthead and the footer (P3-01). A section is listed only
  * once its page exists: no link to a page that isn't there (DESIGN.md). Each joins with
- * its task: the classification tree (P3-03), the A–Z index (P3-14), about (P3-16), the
- * policies (P3-17) and contact (P3-18).
+ * its task: the classification tree (P3-03), the A–Z index (P3-14), the authors (P3-15,
+ * footer only), about (P3-16), the policies (P3-17) and contact (P3-18).
  */
 
 export type NavLink = {
@@ -24,6 +27,7 @@ export type NavLink = {
 export const SITE_SECTIONS: readonly NavLink[] = [
   { href: TREE_PATH, label: ar.treePage.nav, header: true },
   { href: INDEX_PATH, label: ar.azPage.nav, header: true },
+  { href: AUTHORS_PATH, label: ar.authorPage.nav },
 ]
 
 export const headerLinks = (links: readonly NavLink[]) => links.filter((l) => l.header)

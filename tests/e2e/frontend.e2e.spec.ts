@@ -144,6 +144,24 @@ test.describe('Public site', () => {
     })
   }
 
+  test('authors page is a footer section', async ({ page }) => {
+    const response = await page.goto('/%D8%A7%D9%84%D9%85%D8%A4%D9%84%D9%81%D9%88%D9%86')
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText('المؤلفون')
+    await expect(page.locator('footer').getByRole('link', { name: 'المؤلفون' })).toHaveAttribute(
+      'href',
+      '/المؤلفون',
+    )
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`authors page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/%D8%A7%D9%84%D9%85%D8%A4%D9%84%D9%81%D9%88%D9%86')
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(

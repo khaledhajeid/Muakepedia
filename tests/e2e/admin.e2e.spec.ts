@@ -1583,6 +1583,27 @@ test.describe('Admin Panel', () => {
       await expect(leaf).toBeHidden()
       await expect(cite).toBeFocused()
 
+      // The author's page (P3-15), from the card: profile and articles.
+      await name.click()
+      await card.getByRole('link', { name: 'صفحة المؤلف' }).click()
+      await expect(visitor).toHaveURL(new RegExp(`${encodeURI(`/المؤلفون/${author.slug}`)}$`))
+      await expect(visitor.locator('h1')).toHaveText(`مؤلفة ${tag}`)
+      await expect(visitor.getByText('أستاذة مشاركة في الفيزياء، جامعة مثال')).toBeVisible()
+      await expect(visitor.getByRole('link', { name: '0000-0009-9990-0020' })).toHaveAttribute(
+        'href',
+        'https://orcid.org/0000-0009-9990-0020',
+      )
+      await expect(visitor.getByRole('region', { name: 'المقالات' }).getByRole('link')).toHaveText([
+        `مقالة للصفحة ${tag}`,
+      ])
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await visitor.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+        await expectNoA11yViolations(visitor)
+      }
+      await visitor.screenshot({ path: testInfo.outputPath('author-page.png'), fullPage: true })
+      // The authors' list is rebuilt every five minutes (ISR) under `next start`, so a new
+      // author joins it later; who it lists is covered by tests/int/author-pages.int.spec.ts.
+
       // A new slug: the old address leads to the new one.
       const renamed = await payload.update({
         collection: 'articles',
