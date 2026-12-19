@@ -1583,7 +1583,7 @@ test.describe('Admin Panel', () => {
       await expect(leaf).toBeHidden()
       await expect(cite).toBeFocused()
 
-      // The author's page (P3-15), from the card: profile and articles, listed among the authors.
+      // The author's page (P3-15), from the card: profile and articles.
       await name.click()
       await card.getByRole('link', { name: 'صفحة المؤلف' }).click()
       await expect(visitor).toHaveURL(new RegExp(`${encodeURI(`/المؤلفون/${author.slug}`)}$`))
@@ -1601,11 +1601,8 @@ test.describe('Admin Panel', () => {
         await expectNoA11yViolations(visitor)
       }
       await visitor.screenshot({ path: testInfo.outputPath('author-page.png'), fullPage: true })
-      await visitor.goto(encodeURI('/المؤلفون'))
-      await expect(visitor.getByRole('link', { name: `مؤلفة ${tag}` })).toHaveAttribute(
-        'href',
-        `/المؤلفون/${author.slug}`,
-      )
+      // The authors' list is rebuilt every five minutes (ISR) under `next start`, so a new
+      // author joins it later; who it lists is covered by tests/int/author-pages.int.spec.ts.
 
       // A new slug: the old address leads to the new one.
       const renamed = await payload.update({
