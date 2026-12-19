@@ -9,7 +9,7 @@ import type { ArticleTeaser } from '@/lib/home'
  * pages: a section opened by the apparatus rule, and articles as entries, never cards.
  */
 
-const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
+export const dateFormat = new Intl.DateTimeFormat('ar-u-nu-arab', {
   dateStyle: 'long',
   timeZone: 'Asia/Riyadh',
 })

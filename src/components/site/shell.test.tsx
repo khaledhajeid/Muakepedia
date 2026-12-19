@@ -9,6 +9,11 @@ import { Colophon } from './SiteFooter'
 
 // The page components read the settings through Payload; these tests pass them in.
 vi.mock('@/lib/loadSiteSettings', () => ({ loadShellSettings: async () => shellSettings(null) }))
+// The masthead's search field navigates to a suggestion; no app router is mounted here.
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({ push: () => {} }),
+}))
 
 const empty = shellSettings(null)
 
@@ -83,14 +88,15 @@ describe('Masthead', () => {
   it('has no navigation while no section page exists', () => {
     const html = renderToStaticMarkup(<Masthead links={[]} banner={null} />)
     expect(html).not.toContain('<nav')
-    expect(html).not.toContain('aria-expanded')
+    // No menu button (the search field's combobox has `aria-expanded` of its own).
+    expect(html).not.toMatch(/<button[^>]*aria-expanded/)
     expect(html).toContain('href="/"')
   })
 
   it('lists the sections wide and behind a closed menu narrow', () => {
     const html = renderToStaticMarkup(<Masthead links={headerLinks(links)} banner={null} />)
     expect(html.match(/<nav /g)).toHaveLength(2)
-    expect(html).toContain('aria-expanded="false"')
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"/)
     expect(html).toMatch(/<nav [^>]*hidden=""/)
     expect(html).toContain('شجرة التصنيف')
     expect(html).not.toContain('السياسة التحريرية')
