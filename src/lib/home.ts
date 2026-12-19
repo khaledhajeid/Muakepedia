@@ -4,6 +4,9 @@ import { domains as DOCUMENTED_DOMAINS } from '@/content/domains'
 import { ar } from '@/i18n/ar'
 import type { Article, ClassificationNode, Home } from '@/payload-types'
 
+import type { IndexLetter } from './alphabet'
+import { loadIndexLetters } from './azIndex'
+import { domainIdOf } from './nodePath'
 import { PUBLIC_ARTICLES } from './publicArticles'
 import { publicPaths } from './publicPaths'
 
@@ -34,6 +37,8 @@ export type HomeData = {
   treeVersion: string
   featured: ArticleTeaser[]
   latest: ArticleTeaser[]
+  /** The A–Z teaser's letters and counts (P3-14), empty when the global hides it. */
+  index: { letter: IndexLetter; count: number }[]
 }
 
 const visitor = { overrideAccess: false as const }
@@ -48,14 +53,11 @@ export function homeSettings(stored: Partial<Home> | null | undefined) {
     text: (saved ? stored?.heroText?.trim() : null) || ar.site.description,
     featuredLimit: limit(stored?.featuredLimit, 6, 12),
     latestLimit: limit(stored?.latestLimit, 6, 24),
+    showIndex: saved ? stored?.showIndex !== false : true,
   }
 }
 
-/** A domain's id from a node's materialized path (`/3/17/42/` → 3). */
-export const domainIdOf = (path: string | null | undefined): number | null => {
-  const first = /^\/(\d+)\//.exec(path ?? '')?.[1]
-  return first ? Number(first) : null
-}
+export { domainIdOf }
 
 /**
  * The tree's live domains, in entry order. Until leadership approves the v0.1 release the
@@ -200,5 +202,6 @@ export async function loadHome(payload: Payload, now = new Date()): Promise<Home
     treeVersion: tree.version,
     featured: await teasers(payload, featuredRows, tree.byId),
     latest: await teasers(payload, latestRows, tree.byId),
+    index: settings.showIndex ? await loadIndexLetters(payload) : [],
   }
 }

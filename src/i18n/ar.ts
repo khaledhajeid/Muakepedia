@@ -121,6 +121,25 @@ export const ar = {
     /** The disclosure beside a node's name, which opens its branches. */
     toggle: (name: string) => `فروع ${name}`,
   },
+  /** The A–Z index (P3-14). */
+  azPage: {
+    nav: 'الفهرس',
+    title: 'الفهرس الألفبائي',
+    intro:
+      'مقالات الموسوعة المنشورة مرتّبة بحروف الهجاء. تُفهرس المقالة بأول حرف من عنوانها بعد «ال» التعريف، فمقالة «الخلية» في حرف الخاء.',
+    letters: 'حروف الفهرس',
+    other: 'أخرى',
+    /** The group of titles that open with no Arabic letter. */
+    otherHeading: 'عناوين بغير حرف عربي',
+    /** A letter in the strip with no entries yet. */
+    noEntries: 'لا مقالات بعد',
+    backToLetters: 'إلى الحروف',
+    /** A strip letter's link name: «حرف الباء، ٣ مقالات». */
+    letterLink: (letter: string, count: string) => `${letter}، ${count}`,
+    empty: 'لم تُنشر مقالات بعد، ويمتلئ الفهرس كلما نُشرت مقالة.',
+    homeHeading: 'الفهرس الألفبائي',
+    homeLink: 'الفهرس كاملًا',
+  },
   /** A classification node's public page (P3-04). */
   nodePage: {
     trail: 'مسار التصنيف',

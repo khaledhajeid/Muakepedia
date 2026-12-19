@@ -11,6 +11,7 @@ describe('homeSettings', () => {
       text: ar.site.description,
       featuredLimit: 6,
       latestLimit: 6,
+      showIndex: true,
     })
     expect(homeSettings({ featuredLimit: 0 }).featuredLimit).toBe(6)
   })
@@ -24,7 +25,19 @@ describe('homeSettings', () => {
         featuredLimit: 0,
         latestLimit: 99,
       }),
-    ).toEqual({ title: ar.site.name, text: 'نص', featuredLimit: 0, latestLimit: 24 })
+    ).toEqual({
+      title: ar.site.name,
+      text: 'نص',
+      featuredLimit: 0,
+      latestLimit: 24,
+      showIndex: true,
+    })
+  })
+
+  it('hides the A–Z teaser only when a saved global turns it off', () => {
+    expect(homeSettings({ showIndex: false }).showIndex).toBe(true)
+    expect(homeSettings({ updatedAt: '2026-12-01', showIndex: false }).showIndex).toBe(false)
+    expect(homeSettings({ updatedAt: '2026-12-01', showIndex: null }).showIndex).toBe(true)
   })
 })
 
