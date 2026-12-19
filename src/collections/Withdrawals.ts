@@ -15,6 +15,7 @@ import { logDecision } from '@/collections/EditorialDecisions'
 import { ar } from '@/i18n/ar'
 import { execute } from '@/lib/sql'
 import type { ArticleWithdrawal as Withdrawal } from '@/payload-types'
+import { syncWithdrawal } from '@/search/sync'
 
 /*
  * Withdrawn articles (P2-20; Doc 2 §9.3, COPE retraction guidelines). Withdrawal is not
@@ -146,7 +147,7 @@ export const Withdrawals: CollectionConfig = {
   // Notices are public; only the Super Admin records one, and nobody changes or removes it.
   access: { read: () => true, create: superAdmin, update: never, delete: never },
   custom: { totp: { disableAccessWrapper: { read: true } } },
-  hooks: { beforeChange: [recordWithdrawal], afterChange: [markArticle] },
+  hooks: { beforeChange: [recordWithdrawal], afterChange: [markArticle, syncWithdrawal] },
   fields: [
     {
       name: 'article',

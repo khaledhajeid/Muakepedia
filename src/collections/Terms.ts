@@ -32,6 +32,7 @@ import {
   type TermForm,
   verifiableDefinition,
 } from '@/terminology/rules'
+import { syncTerm, unsyncTerm } from '@/search/sync'
 
 /*
  * Terms (P2-26; Doc 1 §8.3–8.5, Doc 2 §7): each a record of its own, `MAT-…`, attached to
@@ -328,8 +329,9 @@ export const Terms: CollectionConfig = {
   custom: { totp: { disableAccessWrapper: { read: true } } },
   hooks: {
     beforeChange: [checkTerm],
-    afterChange: [followTerm],
+    afterChange: [followTerm, syncTerm],
     beforeDelete: [onlyDraftConcepts],
+    afterDelete: [unsyncTerm],
   },
   fields: [
     {

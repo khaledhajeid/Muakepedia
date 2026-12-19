@@ -122,3 +122,18 @@ Pasting a DOI on a new reference looks it up server-side in Crossref (`api.cross
 The Vercel-managed Neon integration creates a database branch `preview/<git-branch>` for each branch with a preview deployment, and only deletes it once Vercel deletes that deployment (months, under its retention policy). The free plan allows 10 branches; when they run out, previews fail with "Resource provisioning failed".
 
 `.github/workflows/neon-preview-cleanup.yml` deletes a PR's branch when the PR is closed or merged. It needs the repository variable `NEON_PROJECT_ID` (set) and the repository secret `NEON_API_KEY`: create an API key in the Neon Console (**Account settings → API keys**), then run `gh secret set NEON_API_KEY` in your own terminal and paste it at the prompt. To clean up by hand: `npx neonctl branches list --project-id <id>` and `npx neonctl branches delete <branch-id> --project-id <id>`.
+
+## Search: Meilisearch (P3-12)
+
+One index (default name `muakepedia`) holds every public entry: articles, concepts of the term base and approved classification nodes. Saves keep it current (hooks in `src/search/sync.ts`, run after the response); `pnpm search:reindex` rebuilds it from the database into `<index>_next` and swaps it in, so searching never stops. Without `MEILI_HOST` the site runs without search and saves skip the index.
+
+**Set up (Meilisearch Cloud):** create a project, then in Vercel set, for **Production only**:
+
+- `MEILI_HOST`: the project URL (e.g. `https://ms-….meilisearch.io`).
+- `MEILI_ADMIN_KEY` (sensitive): the project's **Default Admin API Key**. Server-side only, never `NEXT_PUBLIC_`. Not the master key.
+
+Then run `pnpm search:reindex` once with those values in your shell (or a pulled `.env`) and redeploy. To give Preview search as well, set the same host and key for Preview with `MEILI_INDEX=preview`: preview databases differ from production, and a shared index would mix them.
+
+**Rebuild** after changing `src/search/` (settings, folding, document shape), after restoring a database, or when the log shows "Search sync failed". A sync that fails never fails the save, so the index can lag until then.
+
+**Arabic:** Meilisearch's own Arabic handling (diacritics, alef forms, ة, the «ال» prefix) is kept; `src/search/fold.ts` adds ى/ي, ئ/ؤ, Persian letters, tatweel, Arabic-Indic digits and the article behind a proclitic («والكيمياء»), on documents and queries alike: P3-13 must pass every query through `foldQuery` and search with `locales: ['ara', 'eng']`. Synonyms come from the term base (a concept's terms) and the tree (a node's names and synonyms) and are written into the documents (`s_syn`), not into Meilisearch's synonym list, which stores many Arabic words in Persian spelling and then never matches.

@@ -26,6 +26,7 @@ import {
   PUBLIC_CONCEPT_STATUSES,
   RETIRED_STATUSES,
 } from '@/terminology/rules'
+import { syncConcept, unsyncConcept } from '@/search/sync'
 
 /*
  * Concepts (P2-26; Doc 1 §8, Doc 2 §7): the records of the term base, `MAC-…`, each with
@@ -316,8 +317,9 @@ export const Concepts: CollectionConfig = {
   custom: { totp: { disableAccessWrapper: { read: true } } },
   hooks: {
     beforeChange: [checkConcept],
-    afterChange: [logConcept],
+    afterChange: [logConcept, syncConcept],
     beforeDelete: [onlyEmptyDrafts],
+    afterDelete: [unsyncConcept],
   },
   fields: [
     {
