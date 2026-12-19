@@ -26,6 +26,9 @@ function safeHits(data: unknown): Suggestion[] {
   )
 }
 
+/** The address as a path on this site, whatever came back: a fixed `/`, then the rest. */
+const sitePath = (href: string): string => `/${href.replace(/^[/\\]+/, '')}`
+
 const MIN_CHARS = 2
 const DEBOUNCE_MS = 150
 
@@ -95,7 +98,7 @@ export function SearchField({
 
   const go = (hit: Suggestion) => {
     close()
-    router.push(hit.href)
+    router.push(sitePath(hit.href))
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -176,7 +179,7 @@ export function SearchField({
             className="group border-b border-rule"
           >
             <Link
-              href={hit.href}
+              href={sitePath(hit.href)}
               tabIndex={-1}
               onClick={close}
               className={`flex items-baseline justify-between gap-4 py-2.5 text-ink no-underline ${i === active ? 'text-rubric' : ''}`}
