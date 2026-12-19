@@ -114,6 +114,36 @@ test.describe('Public site', () => {
     })
   }
 
+  test('A–Z index page is a masthead section and its letters lead to their groups', async ({
+    page,
+  }) => {
+    const response = await page.goto('/%D8%A7%D9%84%D9%81%D9%87%D8%B1%D8%B3')
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText('الفهرس الألفبائي')
+    await expect(page.locator('header a[aria-current="page"]').first()).toHaveText('الفهرس')
+    // Built at deploy time (ISR): with no published article it says the index fills as they come.
+    const letters = page.getByRole('navigation', { name: 'حروف الفهرس' })
+    if (!(await letters.count())) {
+      await expect(page.getByText('لم تُنشر مقالات بعد')).toBeVisible()
+      return
+    }
+    const link = letters.locator('a').first()
+    const target = (await link.getAttribute('href')) as string
+    await link.click()
+    await expect(page).toHaveURL(new RegExp(`${encodeURI(target.slice(1))}$`))
+    const group = page.locator(`[id="${target.slice(1)}"]`)
+    await expect(group).toBeInViewport()
+    await expect(group.locator('xpath=ancestor::section').locator('li a').first()).toBeVisible()
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`A–Z index page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/%D8%A7%D9%84%D9%81%D9%87%D8%B1%D8%B3')
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(

@@ -317,6 +317,18 @@ The search page is the edition's index of hits, not an application screen.
 - **Unavailable:** with no search server, a centered lead notice under the full-ink rule and a link to the tree.
 - **Codes:** a code typed exactly (`MAA-…`, `MAC-…`, `MAK-…`) goes straight to its entry.
 
+### A–Z index (P3-14)
+
+The index is set like a dictionary's: initials in the margin, titles beside them.
+
+- **Title block:** as the tree's: the rubric headline «الفهرس الألفبائي», a lead line on how titles are filed (by the first letter after «ال», so «الخلية» is under خ), and a hairline-bounded label line with the article count.
+- **Letter strip:** the 28 letters in hijāʾī order on one line between hairlines (wrapping on phones), each a 44px-tall target in Amiri 1.25rem. A letter with entries is rubric bold and links to its group; one without is `ink-muted`, regular, and not a link. «أخرى» (titles with no Arabic initial) joins at the end in the label face, only when it has entries.
+- **Group:** from 48rem a 6rem start column holds the rubric initial in Amiri bold 3rem under the full-ink rule, with the count and «إلى الحروف» in the label face beneath; the entries sit beside it. Below 48rem the initial sits above its entries with the count and link on its baseline.
+- **Entry:** the title in Amiri 1.25rem `ink` (hover rubric with the underline), then the apparatus line: domain, English title (Latin run), code. Hairline below; two columns that read down from 40rem; no numerals.
+- **Order:** by the title with «ال» set aside and marks ignored, hamza forms of alif filed under ا; letters with no entries have no group.
+- **Empty:** before any article is published, a centered lead notice under the full-ink rule.
+- **Home teaser:** the last home section, «الفهرس الألفبائي» with the count as its note, the same strip linking into the index, and «الفهرس كاملًا» as a rubric label link at the end. Shown when the Home global's «إظهار مدخل الفهرس الألفبائي» is on and an article is published.
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.

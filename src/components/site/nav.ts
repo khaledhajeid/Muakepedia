@@ -4,6 +4,9 @@ import { publicPathOf } from '@/lib/arabicRoutes'
 /** The classification tree page (P3-03); node pages sit below it (P3-04). */
 export const TREE_PATH = '/التصنيف'
 
+/** The A–Z index (P3-14). */
+export const INDEX_PATH = '/الفهرس'
+
 /**
  * The site's sections, in the masthead and the footer (P3-01). A section is listed only
  * once its page exists: no link to a page that isn't there (DESIGN.md). Each joins with
@@ -20,6 +23,7 @@ export type NavLink = {
 
 export const SITE_SECTIONS: readonly NavLink[] = [
   { href: TREE_PATH, label: ar.treePage.nav, header: true },
+  { href: INDEX_PATH, label: ar.azPage.nav, header: true },
 ]
 
 export const headerLinks = (links: readonly NavLink[]) => links.filter((l) => l.header)

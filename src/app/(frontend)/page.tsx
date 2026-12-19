@@ -4,6 +4,8 @@ import { getPayload } from 'payload'
 import type { CSSProperties } from 'react'
 
 import { Apparatus, ArticleList, Section } from '@/components/site/entries'
+import { LetterStrip } from '@/components/site/LetterStrip'
+import { INDEX_PATH } from '@/components/site/nav'
 import { SearchForm } from '@/components/site/SearchForm'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
@@ -109,6 +111,26 @@ export default async function HomePage() {
         {home.latest.length > 0 && (
           <Section id="latest-heading" title={ar.home.latestHeading} note={ar.home.latestNote}>
             <ArticleList articles={home.latest} ordered />
+          </Section>
+        )}
+
+        {home.index.length > 0 && (
+          <Section
+            id="index-heading"
+            title={ar.azPage.homeHeading}
+            note={ar.counts.articles(home.index.reduce((sum, l) => sum + l.count, 0))}
+          >
+            <div className="mt-6">
+              <LetterStrip
+                counts={new Map(home.index.map((l) => [l.letter, l.count]))}
+                base={INDEX_PATH}
+              />
+            </div>
+            <p className="mt-4 text-end font-label text-sm">
+              <Link href={INDEX_PATH} className="text-rubric hover:text-rubric-hover">
+                {ar.azPage.homeLink}
+              </Link>
+            </p>
           </Section>
         )}
       </div>
