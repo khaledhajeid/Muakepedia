@@ -13,6 +13,19 @@ import { Highlighted } from './Highlighted'
 /** The suggestions route (src/app/(frontend)/search/suggest/route.ts). */
 export const SUGGEST_PATH = '/search/suggest'
 
+/** A path on this site (`/…`, not `//host`): the only kind of address a suggestion may link to. */
+const SITE_PATH = /^\/(?!\/)[^\s\\]*$/
+
+/** The suggestions in a response that are well-formed, with a same-site address. */
+function safeHits(data: unknown): Suggestion[] {
+  const hits = (data as { hits?: unknown } | null)?.hits
+  if (!Array.isArray(hits)) return []
+  return hits.filter(
+    (h): h is Suggestion =>
+      typeof h?.href === 'string' && SITE_PATH.test(h.href) && typeof h.title === 'string',
+  )
+}
+
 const MIN_CHARS = 2
 const DEBOUNCE_MS = 150
 
@@ -55,8 +68,8 @@ export function SearchField({
     const timer = setTimeout(() => {
       fetch(`${SUGGEST_PATH}?q=${encodeURIComponent(query)}`, { signal: controller.signal })
         .then((res) => (res.ok ? res.json() : { hits: [] }))
-        .then((data: { hits?: Suggestion[] }) => {
-          const list = Array.isArray(data.hits) ? data.hits : []
+        .then((data: unknown) => {
+          const list = safeHits(data)
           setFound((all) => ({ ...all, [query]: list }))
           setLast(list)
         })

@@ -106,3 +106,22 @@ describe('search field suggestions (P3-13)', () => {
     expect(screen.queryAllByRole('option').filter((o) => !o.closest('[hidden]'))).toHaveLength(0)
   })
 })
+
+describe('search field suggestions: addresses', () => {
+  it('drops a suggestion whose address is not a path on this site', async () => {
+    fetchMock.mockImplementationOnce(async () =>
+      Response.json({
+        hits: [
+          { ...hits[0], href: 'javascript:alert(1)' },
+          { ...hits[0], href: '//evil.example/x' },
+          hits[1],
+        ],
+      }),
+    )
+    render(<SearchForm />)
+    await type('خلي')
+    const options = screen.getAllByRole('option')
+    expect(options).toHaveLength(2)
+    expect(options[0].querySelector('a')?.getAttribute('href')).toBe('/t/MAC-000001')
+  })
+})
