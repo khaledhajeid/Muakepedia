@@ -10,6 +10,9 @@ export const INDEX_PATH = '/الفهرس'
 /** The authors (P3-15); each author's page sits below it. */
 export const AUTHORS_PATH = '/المؤلفون'
 
+/** About the encyclopedia and its team (P3-16). */
+export const ABOUT_PATH = '/عن-الموسوعة'
+
 /**
  * The site's sections, in the masthead and the footer (P3-01). A section is listed only
  * once its page exists: no link to a page that isn't there (DESIGN.md). Each joins with
@@ -28,6 +31,7 @@ export const SITE_SECTIONS: readonly NavLink[] = [
   { href: TREE_PATH, label: ar.treePage.nav, header: true },
   { href: INDEX_PATH, label: ar.azPage.nav, header: true },
   { href: AUTHORS_PATH, label: ar.authorPage.nav },
+  { href: ABOUT_PATH, label: ar.aboutPage.nav },
 ]
 
 export const headerLinks = (links: readonly NavLink[]) => links.filter((l) => l.header)

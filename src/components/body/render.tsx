@@ -330,7 +330,8 @@ function inlineText(state: unknown, ctx: BodyContext): ReactNode {
   ))
 }
 
-const hasText = (state: unknown) =>
+/** Whether a rich text holds anything but empty paragraphs. */
+export const hasText = (state: unknown) =>
   ((state as { root?: LexicalNode } | null)?.root?.children ?? []).some((p) => !isEmpty(p))
 
 /** Content followed by a space, or nothing when there is no content. */

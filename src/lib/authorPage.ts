@@ -9,6 +9,7 @@ import { domainsOf } from './azIndex'
 import { type ArticleTeaser, TEASER_SELECT, teaserOf, type TeaserRow } from './home'
 import { normalizeOrcid } from './orcid'
 import { PUBLIC_ARTICLES } from './publicArticles'
+import { publicImages } from './publicImages'
 import { publicPaths } from './publicPaths'
 
 /*
@@ -93,28 +94,7 @@ export async function authorsWithPages(payload: Payload, ids: number[]): Promise
 
 async function photoOf(payload: Payload, photo: ProfileRow['photo']): Promise<MediaView | null> {
   const id = relationId(photo ?? null)
-  if (id == null) return null
-  // Read as a visitor: only an approved image is shown.
-  const { docs } = await payload.find({
-    collection: 'media',
-    where: { and: [{ id: { equals: id } }, { mimeType: { contains: 'image' } }] },
-    limit: 1,
-    depth: 0,
-    ...visitor,
-  })
-  const m = docs[0]
-  if (!m?.url || !m.width || !m.height) return null
-  return {
-    id: m.id,
-    url: m.url,
-    width: m.width,
-    height: m.height,
-    alt: m.alt,
-    caption: m.caption,
-    credit: m.credit,
-    license: m.license,
-    sourceUrl: m.sourceUrl,
-  }
+  return id == null ? null : ((await publicImages(payload, [id])).get(id) ?? null)
 }
 
 /** An author's page by slug, or null when there is no such author or no public article credits them. */

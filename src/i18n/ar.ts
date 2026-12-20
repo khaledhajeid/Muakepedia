@@ -164,6 +164,12 @@ export const ar = {
     /** The byline card's link to the page. */
     pageLink: 'صفحة المؤلف',
   },
+  /** The about page and its team (P3-16). */
+  aboutPage: {
+    nav: 'عن الموسوعة',
+    /** The page's description when the about text has no introduction. */
+    description: 'موسوعة مُواكب عربي العلمية: رسالتها ومنهجها وفريق العمل فيها.',
+  },
   /** A classification node's public page (P3-04). */
   nodePage: {
     trail: 'مسار التصنيف',

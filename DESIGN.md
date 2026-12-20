@@ -337,6 +337,14 @@ An author's page is an entry of the edition, set like the node page's head; the 
 - **Authors' list:** the title block with the count line, then rows under the full-ink rule: the name in ink at 1.25rem over the title and affiliation and the English name (muted), the article count at the end in the label face. Only authors a public article credits are listed or have a page.
 - **Byline:** the author's card closes with «صفحة المؤلف» in the label face (rubric, underline on hover); a name with no card but a page is an ordinary ink link with a `rule-strong` underline.
 
+### About page (P3-16)
+
+The about page reads like an entry of the edition with its staff list after it.
+
+- **Text:** centered title block (rubric headline, the introduction at lead size beneath), then the about text in the reading measure, set by the article body's renderer and styles (rubric section headings, notes if any).
+- **Team:** an apparatus section (6rem full-ink rule, rubric title at 1.5rem, the introduction in the measure), then one part per group in a fixed order (leadership, editorial board, knowledge engineering, advisory board, technical team), each a rubric title at 1.25rem over a `rule-strong` line. Members are entries in one column on phones and two from 40rem, each closed by a hairline, never cards: the portrait when there is an approved image (5rem wide at 4:5, square-cornered, on the start side), the name in ink Amiri at 1.25rem (an ink link to the author page when the member has one), the role muted in the label face, the bio in Amiri. A group with no listed members is not shown; with none at all, there is no team section.
+- **Privacy:** only members who agreed to be listed appear, and no member's email is on the page. Writing to a member goes through the contact page (P3-18).
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.
