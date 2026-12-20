@@ -162,6 +162,29 @@ test.describe('Public site', () => {
     })
   }
 
+  const ABOUT = encodeURI('/عن-الموسوعة')
+
+  test('about page is a footer section and shows no email', async ({ page }) => {
+    const response = await page.goto(ABOUT)
+    expect(response?.status()).toBe(200)
+    // The title is the Super Admin's to edit; the page has one.
+    await expect(page.locator('h1')).toHaveCount(1)
+    await expect(page.locator('footer').getByRole('link', { name: 'عن الموسوعة' })).toHaveAttribute(
+      'href',
+      '/عن-الموسوعة',
+    )
+    // Team members' addresses never reach the page (only the site's contacts, in the footer).
+    await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0)
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`about page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(ABOUT)
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(
