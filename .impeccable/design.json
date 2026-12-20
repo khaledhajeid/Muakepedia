@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T20:33:33+00:00",
+  "generatedAt": "2026-12-20T20:00:26+00:00",
   "title": "Design System: Muakepedia",
   "extensions": {
     "colorMeta": {
@@ -222,7 +222,7 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Inner-page titles (search); rubric, centered."
+        "purpose": "Inner-page titles (search, tree, index, authors, about, node and author heads); rubric, centered."
       },
       "title": {
         "displayName": "Title",
@@ -260,8 +260,28 @@
       },
       {
         "name": "ease-control",
-        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
-        "purpose": "Icon-button, search-submit colour and search-field focus transitions (Tailwind default easing)."
+        "value": "150ms ease-out",
+        "purpose": "Icon buttons, search submit, nav sections, the search field focus line."
+      },
+      {
+        "name": "leaf-in",
+        "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Summoned leaves (cite, suggest, display, citation and note glosses) and their paper backdrop fade in; none under reduced motion."
+      },
+      {
+        "name": "disclosure-chevron",
+        "value": "200ms",
+        "purpose": "Tree and contents chevrons turn between closed and open."
+      },
+      {
+        "name": "leaf-hover-delay",
+        "value": "300ms",
+        "purpose": "Rest of the pointer before an author card or citation/note leaf opens."
+      },
+      {
+        "name": "suggest-debounce",
+        "value": "150ms",
+        "purpose": "Pause before search suggestions drop under the field."
       },
       {
         "name": "reduced-motion",
@@ -272,7 +292,23 @@
     "breakpoints": [
       {
         "name": "sm",
-        "value": "640px"
+        "value": "640px",
+        "purpose": "Wider gutter, two-column apparatus lists, taller title blocks."
+      },
+      {
+        "name": "roster",
+        "value": "40rem",
+        "purpose": "Ruled rows put the term beside its entries; index and team entries go to two columns."
+      },
+      {
+        "name": "md",
+        "value": "48rem",
+        "purpose": "Masthead sections replace the menu button; three-column colophon; index initials move to the margin."
+      },
+      {
+        "name": "lg",
+        "value": "64rem",
+        "purpose": "Article end margin (infobox, contents); search facets column; header search field."
       }
     ]
   },
@@ -305,9 +341,9 @@
       "name": "Masthead",
       "kind": "nav",
       "refersTo": "masthead",
-      "description": "Thin masthead over a full-ink rule: rubricated name at the start, icon actions at the end. No nav links until their pages exist.",
-      "html": "<header dir=\"rtl\" lang=\"ar\" class=\"ds-masthead\"><a class=\"ds-masthead-home\" href=\"#\"><span>موسوعة مُواكب عربي العلمية</span></a><div class=\"ds-masthead-actions\"><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"البحث في الموسوعة\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m20 20-4.8-4.8\"/></svg></button><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"الوضع الداكن\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z\"/></svg></button></div></header>",
-      "css": ".ds-masthead { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--rule-strong, #1e1e24); background: var(--paper, #f8f9fa); } .ds-masthead-home { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--rubric, #5c1d3a); } .ds-masthead-home span { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-weight: 700; font-size: 1.5rem; } .ds-masthead-actions { margin-inline-start: auto; display: flex; gap: 0.25rem; } .ds-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; color: var(--ink-muted, #55555f); transition: color 150ms; } .ds-icon-btn:hover { color: var(--rubric, #5c1d3a); } .ds-masthead-home:focus-visible, .ds-icon-btn:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; }"
+      "description": "Thin bar over a full-ink rule: rubric name at the start; sections (current one rubric with a full-ink underline), search and theme at the end. Sections show only once their pages exist.",
+      "html": "<header dir=\"rtl\" lang=\"ar\" class=\"ds-masthead\"><a class=\"ds-masthead-home\" href=\"#\">موسوعة مُواكب عربي العلمية</a><nav class=\"ds-masthead-nav\" aria-label=\"الأقسام\"><a class=\"ds-nav-link\" href=\"#\" aria-current=\"page\">شجرة التصنيف</a><a class=\"ds-nav-link\" href=\"#\">الفهرس الألفبائي</a><a class=\"ds-nav-link\" href=\"#\">المؤلفون</a></nav><div class=\"ds-masthead-actions\"><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"البحث في الموسوعة\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m20 20-4.8-4.8\"/></svg></button><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"الوضع الداكن\" aria-pressed=\"false\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z\"/></svg></button></div></header>",
+      "css": ".ds-masthead { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--rule-strong, #1e1e24); background: var(--paper, #f8f9fa); } .ds-masthead-home { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-weight: 700; font-size: 1.5rem; color: var(--rubric, #5c1d3a); text-decoration: none; } .ds-masthead-nav { margin-inline-start: auto; display: flex; gap: 0.25rem; } .ds-nav-link { display: flex; align-items: center; min-height: 44px; padding: 0 0.75rem; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.9375rem; color: var(--ink, #1e1e24); text-decoration: none; transition: color 150ms ease-out; } .ds-nav-link:hover { color: var(--rubric, #5c1d3a); } .ds-nav-link[aria-current=page] { color: var(--rubric, #5c1d3a); text-decoration: underline; text-decoration-color: var(--rule-strong, #1e1e24); text-underline-offset: 0.6em; } .ds-masthead-actions { display: flex; gap: 0.25rem; } .ds-icon-btn { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; color: var(--ink-muted, #55555f); transition: color 150ms ease-out; } .ds-icon-btn:hover { color: var(--rubric, #5c1d3a); } .ds-masthead-home:focus-visible, .ds-nav-link:focus-visible, .ds-icon-btn:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; }"
     },
     {
       "name": "Provenance Strip",
@@ -326,12 +362,36 @@
       "css": ".ds-apparatus { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); color: var(--ink, #1e1e24); } .ds-apparatus-rule { width: 6rem; margin: 0 0 2rem; border: 0; border-top: 1px solid var(--rule-strong, #1e1e24); } .ds-apparatus-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1.5rem; } .ds-apparatus-head h2 { margin: 0; font-size: 1.875rem; line-height: 1.2; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-apparatus-head p { margin: 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-apparatus-list { list-style: none; margin: 1.5rem 0 0; padding: 0; } .ds-apparatus-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--rule, #e8d5dd); font-size: 1.25rem; } .ds-code { flex-shrink: 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.75rem; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--ink-muted, #55555f); }"
     },
     {
-      "name": "Footer",
+      "name": "Article Entry",
+      "kind": "custom",
+      "refersTo": "apparatus-row",
+      "description": "Latest articles, search hits and index entries: Amiri title in ink (rubric on hover), then a muted apparatus line ending in the Latin code; hairline below, no numerals.",
+      "html": "<ul dir=\"rtl\" lang=\"ar\" class=\"ds-entries\"><li><a class=\"ds-entry-title\" href=\"#\">الخلية</a><p class=\"ds-entry-meta\"><span>علوم الحياة</span><span>مقالة تأسيسية</span><span lang=\"en\" dir=\"ltr\" class=\"ds-code\">MAA-000123</span></p></li><li><a class=\"ds-entry-title\" href=\"#\">التمثيل الضوئي</a><p class=\"ds-entry-meta\"><span>علوم الحياة</span><span lang=\"en\" dir=\"ltr\" class=\"ds-code\">MAA-000124</span></p></li></ul>",
+      "css": ".ds-entries { list-style: none; margin: 0; padding: 0; max-width: 40rem; } .ds-entries li { padding: 1rem 0; border-bottom: 1px solid var(--rule, #e8d5dd); } .ds-entry-title { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.25rem; color: var(--ink, #1e1e24); text-decoration: none; text-underline-offset: 0.35em; transition: color 160ms cubic-bezier(0.16,1,0.3,1); } .ds-entry-title:hover { color: var(--rubric, #5c1d3a); text-decoration: underline; } .ds-entry-title:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; } .ds-entry-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; margin: 0.5rem 0 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-code { font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.75rem; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--ink-muted, #55555f); }"
+    },
+    {
+      "name": "Summoned Leaf",
+      "kind": "custom",
+      "refersTo": "leaf",
+      "description": "The Printed-Leaf exception (cite, suggest, display dialogs): paper the measure wide between the full-ink rule and a hairline, rubric title with a 44px close; no shadow, side borders or radius.",
+      "html": "<div dir=\"rtl\" lang=\"ar\" class=\"ds-leaf\" role=\"dialog\" aria-labelledby=\"ds-leaf-t\"><div class=\"ds-leaf-head\"><h2 id=\"ds-leaf-t\">استشهد بهذه المقالة</h2><button class=\"ds-leaf-close\" type=\"button\" aria-label=\"إغلاق\"><svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></button></div><p class=\"ds-leaf-text\">العلي، س. (٢٠٢٦). الخلية. موسوعة مُواكب عربي العلمية.</p><p class=\"ds-leaf-note\">يشير الاستشهاد إلى الإصدار الثابت من المقالة.</p></div>",
+      "css": ".ds-leaf { width: min(40rem, calc(100vw - 2.5rem)); background: var(--paper, #f8f9fa); color: var(--ink, #1e1e24); border-top: 1px solid var(--rule-strong, #1e1e24); border-bottom: 1px solid var(--rule, #e8d5dd); padding: 0 0.25rem 1.25rem; } .ds-leaf-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule, #e8d5dd); } .ds-leaf-head h2 { margin: 0; font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.375rem; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-leaf-close { display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0; cursor: pointer; color: var(--ink-muted, #55555f); transition: color 150ms ease-out; } .ds-leaf-close:hover { color: var(--rubric, #5c1d3a); } .ds-leaf-close:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; } .ds-leaf-text { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.0625rem; line-height: 1.9; margin: 1rem 0; } .ds-leaf-note { margin: 0; padding-top: 0.75rem; border-top: 1px solid var(--rule, #e8d5dd); font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.8125rem; color: var(--ink-muted, #55555f); }"
+    },
+    {
+      "name": "Team Roster Entry",
+      "kind": "custom",
+      "refersTo": "team-entry",
+      "description": "About page staff list: a group title over a full-ink line, then entries (never cards), each with an optional square 4:5 portrait, ink name, muted role and Amiri bio, closed by a hairline. No emails.",
+      "html": "<section dir=\"rtl\" lang=\"ar\" class=\"ds-roster\"><h3>هيئة التحرير</h3><ul><li><div class=\"ds-portrait\" aria-hidden=\"true\"></div><div><h4><a href=\"#\">سارة العلي</a></h4><p class=\"ds-role\">رئيسة التحرير</p><p class=\"ds-bio\">أستاذة في علوم الحياة، تشرف على مراجعة مقالات الموسوعة.</p></div></li><li><div><h4>عمر الحسن</h4><p class=\"ds-role\">محرر علمي</p></div></li></ul></section>",
+      "css": ".ds-roster { font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); color: var(--ink, #1e1e24); } .ds-roster h3 { margin: 0; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule-strong, #1e1e24); font-size: 1.25rem; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-roster ul { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 2.5rem; } @media (min-width: 40rem) { .ds-roster ul { grid-template-columns: 1fr 1fr; } } .ds-roster li { display: flex; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--rule, #e8d5dd); } .ds-portrait { flex: none; width: 5rem; aspect-ratio: 4 / 5; background: var(--rule, #e8d5dd); } .ds-roster h4 { margin: 0; font-size: 1.25rem; font-weight: 400; } .ds-roster h4 a { color: var(--ink, #1e1e24); text-decoration: underline; text-decoration-color: var(--rule-strong, #1e1e24); text-underline-offset: 0.35em; } .ds-roster h4 a:hover { color: var(--rubric, #5c1d3a); } .ds-roster h4 a:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; } .ds-role { margin: 0.25rem 0 0; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-bio { margin: 0.5rem 0 0; font-size: 1.0625rem; line-height: 1.9; }"
+    },
+    {
+      "name": "Colophon",
       "kind": "custom",
       "refersTo": "footer",
-      "description": "Hairline-topped apparatus footer: publisher at the start, Latin wordmark at the end.",
-      "html": "<footer dir=\"rtl\" lang=\"ar\" class=\"ds-footer\"><p>تصدر عن مُواكب عربي</p><p lang=\"en\" dir=\"ltr\">Muakepedia</p></footer>",
-      "css": ".ds-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 2rem; padding: 2rem 1.25rem; border-top: 1px solid var(--rule, #e8d5dd); font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-footer p { margin: 0; }"
+      "description": "Hairline-topped footer: the encyclopedia, its pages and contacts in three columns from 48rem (rubric Amiri titles, label-face entries), then the licence line and Latin wordmark. Columns show only when they have entries.",
+      "html": "<footer dir=\"rtl\" lang=\"ar\" class=\"ds-colophon\"><div class=\"ds-colophon-cols\"><div><p class=\"ds-colophon-name\">موسوعة مُواكب عربي العلمية</p><p class=\"ds-colophon-muted\">موسوعة علمية عربية محكَّمة.</p><p class=\"ds-colophon-muted\">تصدر عن مُواكب عربي</p></div><section><h2>صفحات الموسوعة</h2><ul><li><a href=\"#\">شجرة التصنيف</a></li><li><a href=\"#\">عن الموسوعة</a></li></ul></section><section><h2>تواصل معنا</h2><dl><div><dt>الهاتف</dt><dd><a href=\"#\" lang=\"en\" dir=\"ltr\">+000 0000 0000</a></dd></div></dl></section></div><div class=\"ds-colophon-base\"><a href=\"#\" rel=\"license\" lang=\"en\" dir=\"ltr\">CC BY-SA 4.0</a><span lang=\"en\" dir=\"ltr\">Muakepedia</span></div></footer>",
+      "css": ".ds-colophon { border-top: 1px solid var(--rule, #e8d5dd); padding: 2.5rem 1.25rem 2rem; font-family: var(--font-label, 'Noto Sans Arabic', system-ui, sans-serif); font-size: 0.875rem; color: var(--ink-muted, #55555f); } .ds-colophon-cols { display: grid; gap: 2.5rem 3rem; } @media (min-width: 48rem) { .ds-colophon-cols { grid-template-columns: 1.4fr 1fr 1fr; } } .ds-colophon-name { margin: 0; font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.25rem; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-colophon-muted { margin: 0.5rem 0 0; } .ds-colophon h2 { margin: 0 0 0.75rem; font-family: var(--font-text, 'Amiri', 'Noto Naskh Arabic', serif); font-size: 1.125rem; font-weight: 700; color: var(--rubric, #5c1d3a); } .ds-colophon ul { list-style: none; margin: 0; padding: 0; } .ds-colophon ul a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink, #1e1e24); text-decoration: none; transition: color 150ms ease-out; } .ds-colophon ul a:hover { color: var(--rubric, #5c1d3a); } .ds-colophon dl { margin: 0; } .ds-colophon dl div { display: flex; gap: 0.75rem; align-items: baseline; } .ds-colophon dd { margin: 0; } .ds-colophon dd a, .ds-colophon-base a { color: var(--rubric, #5c1d3a); text-decoration: underline; text-decoration-color: var(--rule, #e8d5dd); text-underline-offset: 0.35em; } .ds-colophon a:focus-visible { outline: 2px solid var(--rubric, #5c1d3a); outline-offset: 3px; border-radius: 1px; } .ds-colophon-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--rule, #e8d5dd); }"
     }
   ],
   "narrative": {
