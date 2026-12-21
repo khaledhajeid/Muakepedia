@@ -3,10 +3,12 @@ import type { Payload } from 'payload'
 import { relationId } from '@/access/roles'
 import type { BodyData, MediaView } from '@/components/body/render'
 import { TEAM_GROUPS } from '@/collections/TeamMembers'
+import { CONTACT_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import type { About, Author, TeamMember } from '@/payload-types'
 
 import { authorsWithPages } from './authorPage'
+import { CONTACT_OPEN } from './contact'
 import { loadBodyData } from './body/load'
 import { publicImages } from './publicImages'
 import { publicPaths } from './publicPaths'
@@ -16,7 +18,8 @@ import { publicPaths } from './publicPaths'
  * global, then the team. Everything is read as a visitor: only members who agreed to be
  * listed are returned, and a member's email and contact consent are never selected (the
  * email is staff-only by field access too). Writing to a member goes through the contact
- * page (P3-18), which delivers the message on the server.
+ * page (P3-18), which delivers the message on the server: once its form is open
+ * (`CONTACT_OPEN`, P4-03), a member who agreed to messages gets a link to it, addressed by id.
  */
 
 export type TeamGroup = (typeof TEAM_GROUPS)[number]
@@ -29,6 +32,8 @@ export type TeamCard = {
   photo: MediaView | null
   /** The member's author page, when they have one (a public article credits them). */
   authorHref: string | null
+  /** The contact form addressed to the member, when they agreed to messages and it is open. */
+  contactHref: string | null
 }
 
 export type TeamSection = { group: TeamGroup; title: string; members: TeamCard[] }
@@ -47,7 +52,10 @@ const visitor = { overrideAccess: false as const }
 
 const text = (v: string | null | undefined) => v?.trim() || null
 
-/** What a visitor may see of a member; email and contact consent are not in it. */
+/**
+ * What a visitor may see of a member; never the email. Contact consent is read only once
+ * the contact form is open, to link to it.
+ */
 const MEMBER_SELECT = {
   name: true,
   role: true,
@@ -58,7 +66,11 @@ const MEMBER_SELECT = {
   author: true,
 } as const
 
-type MemberRow = Pick<TeamMember, 'id' | keyof typeof MEMBER_SELECT>
+type MemberRow = Pick<TeamMember, 'id' | keyof typeof MEMBER_SELECT> &
+  Partial<Pick<TeamMember, 'contactable'>>
+
+/** The contact form addressed to a member (the form takes `to` only from its own list). */
+export const contactHref = (id: number) => `${CONTACT_PATH}?to=${id}#write`
 
 const byName = new Intl.Collator('ar')
 
@@ -70,7 +82,7 @@ export async function loadTeam(payload: Payload): Promise<TeamSection[]> {
     where: { listed: { equals: true } },
     pagination: false,
     depth: 0,
-    select: MEMBER_SELECT,
+    select: CONTACT_OPEN ? { ...MEMBER_SELECT, contactable: true } : MEMBER_SELECT,
     ...visitor,
   })
   const rows = (docs as MemberRow[]).filter((m) => m.name?.trim())
@@ -116,6 +128,7 @@ export async function loadTeam(payload: Payload): Promise<TeamSection[]> {
           bio: text(m.bio),
           photo: photo != null ? (images.get(photo) ?? null) : null,
           authorHref: slug ? publicPaths.author(slug) : null,
+          contactHref: CONTACT_OPEN && m.contactable === true ? contactHref(m.id) : null,
         }
       }),
   })).filter((s) => s.members.length > 0)

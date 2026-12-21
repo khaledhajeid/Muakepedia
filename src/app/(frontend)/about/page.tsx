@@ -42,7 +42,8 @@ const paragraphs = (text: string | null) =>
  * measure (rendered like an article body), then the team by section. A member is an entry
  * ruled off from the next, never a card: the portrait when there is an approved one, the
  * name (linked to their author page when they have one), the role and the bio. No email
- * is on the page; writing to a member goes through the contact page.
+ * is on the page; writing to a member goes through the contact page (a link under the bio
+ * once its form is open, for members who agreed to messages).
  */
 export default async function AboutPage() {
   const page = await load()
@@ -126,6 +127,15 @@ function Member({ member }: { member: TeamCard }) {
             {line}
           </p>
         ))}
+        {member.contactHref && (
+          <Link
+            href={member.contactHref}
+            aria-label={ar.contactPage.writeToLabel(member.name)}
+            className="mt-2 inline-flex min-h-11 items-center font-label text-sm text-rubric no-underline hover:underline md:min-h-9"
+          >
+            {ar.contactPage.writeTo}
+          </Link>
+        )}
       </div>
     </li>
   )

@@ -353,6 +353,14 @@ The foundational documents are entries of the edition; the policies page is thei
 - **Document page:** the author page's head: a one-crumb trail back to the policies, the rubric headline, the hairline-bounded label line (the version in bold ink, «ساري منذ» and the date, and the PDF as a rubric link with a line download icon and its size when one is attached), then «اطبع أو احفظ PDF» as an action. The text follows in the reading measure through the article body's renderer; the HTML is the reference and the PDF a copy. Last, «سجل الإصدارات» as the article's versions section: the current version named «هذا الإصدار», the earlier published ones beneath with their dates and change summaries, newest first. Version numbers in Arabic-Indic digits.
 - **Print:** the article's print styles: actions hidden, a source line (the encyclopedia, the version, the address) under the head.
 
+### Contact page (P3-18)
+
+Set like the policies page: a centered title block (rubric headline «اتصل بنا», the introduction at lead size), then apparatus sections at 1.5rem.
+
+- **Channels:** «القنوات الرسمية», each channel set from the site settings a row closed by a hairline: its name muted in the label face (a 9rem column from 40rem, above the value on phones), the value at 1.25rem: email and phone as rubric links in the Latin run (`dir="ltr"`, tabular phone digits), the address in Amiri as written, accounts by platform name. With none set, a lead-size line says they are not yet announced.
+- **Form** (shown once P4-03 can receive it, `CONTACT_OPEN`): «راسلنا» with its note, the suggest leaf's ruled fields in the reading measure: «إلى» as a native list on the same baseline with the tree's chevron at the end (the editorial office first, then members who agreed to messages, grouped by team section, by id, never an address), name, email (with its privacy hint), subject, message, then the send action. Errors under each field in rubric; the first field at fault takes focus; after sending, a lead-size thank-you replaces the form.
+- **About page:** once the form is open, a member who agreed to messages gets «مراسلة» under the bio in the rubric label face (the accessible name adds theirs), opening the form addressed to them.
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.

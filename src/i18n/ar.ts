@@ -194,6 +194,44 @@ export const ar = {
     current: 'هذا الإصدار',
     printSource: 'موسوعة مُواكب عربي العلمية',
   },
+  /** The contact page (P3-18). */
+  contactPage: {
+    nav: 'اتصل بنا',
+    title: 'اتصل بنا',
+    intro:
+      'لأسئلتكم وملاحظاتكم على الموسوعة ومقالاتها، تواصلوا مع هيئة التحرير عبر القنوات الرسمية.',
+    description: 'القنوات الرسمية للتواصل مع موسوعة مُواكب عربي العلمية وهيئة تحريرها.',
+    channels: 'القنوات الرسمية',
+    /** Before the Super Admin sets any channel in the site settings. */
+    noChannels: 'لم تُعلَن قنوات التواصل الرسمية بعد.',
+    email: 'البريد الإلكتروني',
+    phone: 'الهاتف',
+    address: 'العنوان',
+    socials: 'حساباتنا',
+    /** The form (shown once P4-03 receives it). */
+    write: 'راسلنا',
+    writeNote: 'تصل رسالتك إلى من تختار، ولا يُنشر بريدك',
+    to: 'إلى',
+    office: 'هيئة التحرير',
+    members: 'أعضاء الفريق',
+    member: (name: string, role: string | null) => (role ? `${name}، ${role}` : name),
+    name: 'الاسم',
+    yourEmail: 'بريدك الإلكتروني',
+    emailHint: 'للرد عليك فقط. لا يُنشر ولا يُعطى لأحد.',
+    subject: 'الموضوع',
+    message: 'الرسالة',
+    send: 'أرسل الرسالة',
+    sending: 'جارٍ الإرسال…',
+    sent: 'وصلت رسالتك. شكرًا لك، وسنرد عليك على بريدك.',
+    sendFailed: 'تعذّر إرسال الرسالة. حاول مرة أخرى بعد قليل.',
+    required: 'هذا الحقل مطلوب.',
+    invalidEmail: 'اكتب بريدًا إلكترونيًا صحيحًا، مثل \u2066name@example.com\u2069.',
+    tooLong: (max: string) => `النص أطول من ${max} حرف.`,
+    recipient: 'اختر من تراسل.',
+    /** A member's link on the about page, with their name for screen readers. */
+    writeTo: 'مراسلة',
+    writeToLabel: (name: string) => `مراسلة ${name}`,
+  },
   /** A classification node's public page (P3-04). */
   nodePage: {
     trail: 'مسار التصنيف',
