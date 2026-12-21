@@ -215,6 +215,31 @@ test.describe('Public site', () => {
     })
   }
 
+  const CONTACT = encodeURI('/اتصل-بنا')
+
+  test('contact page is a footer section with the official channels and no form yet', async ({
+    page,
+  }) => {
+    const response = await page.goto(CONTACT)
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText('اتصل بنا')
+    await expect(page.locator('footer').getByRole('link', { name: 'اتصل بنا' })).toHaveAttribute(
+      'href',
+      '/اتصل-بنا',
+    )
+    await expect(page.getByRole('heading', { name: 'القنوات الرسمية' })).toBeVisible()
+    // The form joins with its endpoint (P4-03); until then nothing on the page can be sent.
+    await expect(page.locator('main form')).toHaveCount(0)
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`contact page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(CONTACT)
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(

@@ -161,7 +161,17 @@ describe('about page and team', () => {
     const team = await mine()
     expect(JSON.stringify(team)).not.toContain('@example.test')
     for (const m of team.flatMap((s) => s.members)) {
-      expect(Object.keys(m).sort()).toEqual(['authorHref', 'bio', 'id', 'name', 'photo', 'role'])
+      expect(Object.keys(m).sort()).toEqual([
+        'authorHref',
+        'bio',
+        'contactHref',
+        'id',
+        'name',
+        'photo',
+        'role',
+      ])
+      // No link to the contact form until it can be sent (CONTACT_OPEN, P4-03).
+      expect(m.contactHref).toBeNull()
     }
     // The page as a whole, too.
     expect(JSON.stringify(await loadAboutPage(payload))).not.toContain(`-${tag}@example.test`)
@@ -176,6 +186,7 @@ describe('about page and team', () => {
       bio: 'أستاذ الفيزياء.\nيكتب في البصريات.',
       photo: null,
       authorHref: publicPaths.author(published.slug as string),
+      contactHref: null,
     })
     expect(leadership.members[1].authorHref).toBeNull()
   })
