@@ -104,6 +104,7 @@ const PUBLIC_GLOBALS: Record<string, 'all' | 'filtered'> = {
   home: 'all',
   about: 'all',
   'editorial-policy': 'filtered', // the published version only
+  'theoretical-framework': 'filtered', // the published version only
   'editorial-standards': 'all',
 }
 
@@ -117,7 +118,7 @@ const grant = async (fn: Access | undefined, user: User | null): Promise<Grant> 
 }
 
 /** Kept with versions; `readVersions` only means something for these. */
-const VERSIONED = ['articles', 'editorial-policy']
+const VERSIONED = ['articles', 'editorial-policy', 'theoretical-framework']
 
 const isGlobal = (slug: string) => slug in PUBLIC_GLOBALS
 const opsOf = (slug: string) => [

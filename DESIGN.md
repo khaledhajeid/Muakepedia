@@ -345,6 +345,14 @@ The about page reads like an entry of the edition with its staff list after it.
 - **Team:** an apparatus section (6rem full-ink rule, rubric title at 1.5rem, the introduction in the measure), then one part per group in a fixed order (leadership, editorial board, knowledge engineering, advisory board, technical team), each a rubric title at 1.25rem over a `rule-strong` line. Members are entries in one column on phones and two from 40rem, each closed by a hairline, never cards: the portrait when there is an approved image (5rem wide at 4:5, square-cornered, on the start side), the name in ink Amiri at 1.25rem (an ink link to the author page when the member has one), the role muted in the label face, the bio in Amiri. A group with no listed members is not shown; with none at all, there is no team section.
 - **Privacy:** only members who agreed to be listed appear, and no member's email is on the page. Writing to a member goes through the contact page (P3-18).
 
+### Policy pages (P3-17)
+
+The foundational documents are entries of the edition; the policies page is their contents.
+
+- **Policies page:** centered title block (rubric headline «السياسات والمنهج», the introduction at lead size), then apparatus sections at 1.5rem: «الوثائق», each published document an entry (title in ink Amiri 1.25rem, the version and effective date muted in the label face, hairline below); before any is published, a lead-size line saying the documents appear once approved, never a draft. Then «قرارات الانتقاء» with its note: per dossier readers can see, the topic as an entry linking to its page, the date of selection and the code on the apparatus line, the published summary in Amiri beneath. Shown only when there is one.
+- **Document page:** the author page's head: a one-crumb trail back to the policies, the rubric headline, the hairline-bounded label line (the version in bold ink, «ساري منذ» and the date, and the PDF as a rubric link with a line download icon and its size when one is attached), then «اطبع أو احفظ PDF» as an action. The text follows in the reading measure through the article body's renderer; the HTML is the reference and the PDF a copy. Last, «سجل الإصدارات» as the article's versions section: the current version named «هذا الإصدار», the earlier published ones beneath with their dates and change summaries, newest first. Version numbers in Arabic-Indic digits.
+- **Print:** the article's print styles: actions hidden, a source line (the encyclopedia, the version, the address) under the head.
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.

@@ -2,11 +2,11 @@ import { APIError, type CollectionBeforeDeleteHook, type CollectionConfig } from
 
 import { relationId } from '@/access/roles'
 import { GROUP, notSuperAdmin, publicRead, superAdminOnly } from '@/globals/shared'
-import { POLICY_SLUG } from '@/globals/EditorialPolicy'
+import { POLICY_DOCUMENTS } from '@/globals/EditorialPolicy'
 import { ar } from '@/i18n/ar'
 
 /*
- * Official PDF files, such as the editorial policy's download (P1-17). PDF only, so nothing
+ * Official PDF files, such as the foundational documents' downloads (P1-17, P3-17). PDF only, so nothing
  * that a browser would run as a page lands on the files domain; only the Super Admin uploads,
  * changes or removes one. Files are public, like Media, and live on R2 in production.
  */
@@ -15,10 +15,12 @@ const t = ar.sitePages.documents
 
 export const DOCUMENT_MIME_TYPES = ['application/pdf']
 
-/** A document the editorial policy points at (published or draft) can't be deleted. */
+/** A document a foundational document points at (published or draft) can't be deleted. */
 const keepAttached: CollectionBeforeDeleteHook = async ({ id, req }) => {
-  const versions = [false, true].map((draft) =>
-    req.payload.findGlobal({ slug: POLICY_SLUG, depth: 0, draft, overrideAccess: true, req }),
+  const versions = POLICY_DOCUMENTS.flatMap((slug) =>
+    [false, true].map((draft) =>
+      req.payload.findGlobal({ slug, depth: 0, draft, overrideAccess: true, req }),
+    ),
   )
   for (const policy of await Promise.all(versions)) {
     if (relationId((policy as { pdf?: number | null }).pdf) === Number(id)) {

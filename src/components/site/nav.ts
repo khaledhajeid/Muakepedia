@@ -13,6 +13,9 @@ export const AUTHORS_PATH = '/المؤلفون'
 /** About the encyclopedia and its team (P3-16). */
 export const ABOUT_PATH = '/عن-الموسوعة'
 
+/** The policies and the foundational documents (P3-17). */
+export const POLICIES_PATH = '/السياسات'
+
 /**
  * The site's sections, in the masthead and the footer (P3-01). A section is listed only
  * once its page exists: no link to a page that isn't there (DESIGN.md). Each joins with
@@ -32,6 +35,7 @@ export const SITE_SECTIONS: readonly NavLink[] = [
   { href: INDEX_PATH, label: ar.azPage.nav, header: true },
   { href: AUTHORS_PATH, label: ar.authorPage.nav },
   { href: ABOUT_PATH, label: ar.aboutPage.nav },
+  { href: POLICIES_PATH, label: ar.policyPages.nav },
 ]
 
 export const headerLinks = (links: readonly NavLink[]) => links.filter((l) => l.header)

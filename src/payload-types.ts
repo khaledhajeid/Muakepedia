@@ -163,6 +163,7 @@ export interface Config {
     home: Home;
     about: About;
     'editorial-policy': EditorialPolicy;
+    'theoretical-framework': TheoreticalFramework;
     'editorial-standards': EditorialStandard;
     'payload-jobs-stats': PayloadJobsStat;
   };
@@ -171,6 +172,7 @@ export interface Config {
     home: HomeSelect<false> | HomeSelect<true>;
     about: AboutSelect<false> | AboutSelect<true>;
     'editorial-policy': EditorialPolicySelect<false> | EditorialPolicySelect<true>;
+    'theoretical-framework': TheoreticalFrameworkSelect<false> | TheoreticalFrameworkSelect<true>;
     'editorial-standards': EditorialStandardsSelect<false> | EditorialStandardsSelect<true>;
     'payload-jobs-stats': PayloadJobsStatsSelect<false> | PayloadJobsStatsSelect<true>;
   };
@@ -1822,7 +1824,7 @@ export interface TeamMember {
   createdAt: string;
 }
 /**
- * ملفات PDF الرسمية، مثل نسخة السياسة التحريرية للتنزيل.
+ * ملفات PDF الرسمية، مثل نسخ السياسة التحريرية والإطار النظري للتنزيل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "documents".
@@ -3313,12 +3315,50 @@ export interface About {
   createdAt?: string | null;
 }
 /**
- * النص المعتمد للسياسة التحريرية. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة.
+ * النص المعتمد للسياسة التحريرية والعلمية. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة. لا يظهر للقراء إلا بعد نشره.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "editorial-policy".
  */
 export interface EditorialPolicy {
+  id: number;
+  title: string;
+  /**
+   * مثل 1.0 أو 1.1. يلزم رقم جديد عند نشر أي تعديل على نص منشور.
+   */
+  versionLabel: string;
+  effectiveDate: string;
+  changeSummary?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * اختيارية: النسخة المعتمدة للتنزيل. يبقى النص أعلاه هو المرجع.
+   */
+  pdf?: (number | null) | Document;
+  _status?: ('draft' | 'published') | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * النص المعتمد للإطار النظري للموسوعة. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة. لا يظهر للقراء إلا بعد نشره.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "theoretical-framework".
+ */
+export interface TheoreticalFramework {
   id: number;
   title: string;
   /**
@@ -3562,6 +3602,22 @@ export interface AboutSelect<T extends boolean = true> {
  * via the `definition` "editorial-policy_select".
  */
 export interface EditorialPolicySelect<T extends boolean = true> {
+  title?: T;
+  versionLabel?: T;
+  effectiveDate?: T;
+  changeSummary?: T;
+  body?: T;
+  pdf?: T;
+  _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "theoretical-framework_select".
+ */
+export interface TheoreticalFrameworkSelect<T extends boolean = true> {
   title?: T;
   versionLabel?: T;
   effectiveDate?: T;
