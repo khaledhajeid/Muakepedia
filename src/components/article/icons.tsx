@@ -14,6 +14,8 @@ const PATHS = {
   display: 'M3 18l3.5-9 3.5 9M4.2 15h3.6M11 18l4.5-12 4.5 12M12.6 14h5.8',
   // A sheet coming out of a printer.
   print: 'M7 9V4h10v5M7 17H4.5V9h15v8H17M7 14h10v6H7z',
+  // An arrow down into a tray: a file to keep.
+  download: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14',
   // A chevron pointing down: a list that opens.
   expand: 'M6 9.5l6 6 6-6',
 } as const

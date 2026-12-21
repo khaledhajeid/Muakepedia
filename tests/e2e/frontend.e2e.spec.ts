@@ -185,6 +185,36 @@ test.describe('Public site', () => {
     })
   }
 
+  const POLICIES = encodeURI('/السياسات')
+
+  test('policies page is a footer section and leads to each published document', async ({
+    page,
+  }) => {
+    const response = await page.goto(POLICIES)
+    expect(response?.status()).toBe(200)
+    await expect(page.locator('h1')).toHaveText('السياسات والمنهج')
+    await expect(
+      page.locator('footer').getByRole('link', { name: 'السياسات والمنهج' }),
+    ).toHaveAttribute('href', '/السياسات')
+    // Documents appear only once published; follow one when there is.
+    const doc = page.locator('#documents ~ ul a, section[aria-labelledby="documents"] li a').first()
+    if (await doc.count()) {
+      await doc.click()
+      await expect(page.locator('h1')).toHaveCount(1)
+      await expect(page.getByRole('heading', { name: 'سجل الإصدارات' })).toBeVisible()
+      await expect(page.locator('[aria-current="true"]').first()).toContainText('هذا الإصدار')
+      await expectNoA11yViolations(page)
+    }
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`policies page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto(POLICIES)
+      await expectNoA11yViolations(page)
+    })
+  }
+
   test('footer states the licence', async ({ page }) => {
     await page.goto('/')
     await expect(page.locator('footer a[rel="license"]')).toHaveAttribute(

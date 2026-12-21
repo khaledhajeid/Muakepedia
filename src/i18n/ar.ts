@@ -170,6 +170,30 @@ export const ar = {
     /** The page's description when the about text has no introduction. */
     description: 'موسوعة مُواكب عربي العلمية: رسالتها ومنهجها وفريق العمل فيها.',
   },
+  /** The policies page and the foundational documents (P3-17). */
+  policyPages: {
+    nav: 'السياسات والمنهج',
+    title: 'السياسات والمنهج',
+    intro:
+      'الوثائق التي تحكم عمل الموسوعة: كيف تختار موضوعاتها، وكيف تُكتب مقالاتها وتُراجَع وتُصحَّح، وملخصات قرارات انتقاء ملفاتها البحثية.',
+    description:
+      'السياسة التحريرية والعلمية والإطار النظري لموسوعة مُواكب عربي العلمية، وملخصات قرارات انتقاء الملفات البحثية.',
+    documents: 'الوثائق',
+    /** Before any document is published. */
+    pending: 'تُنشر وثائق الموسوعة هنا بعد اعتمادها.',
+    selections: 'قرارات الانتقاء',
+    selectionsNote: 'ملخص كل قرار باختيار ملف بحثي',
+    trail: 'مسار الصفحة',
+    version: (label: string) => `الإصدار ${label}`,
+    effective: (date: string) => `ساري منذ ${date}`,
+    selectedOn: (date: string) => `اعتُمد الانتقاء في ${date}`,
+    pdf: 'تنزيل نسخة PDF',
+    pdfSize: (size: string) => `(${size})`,
+    print: 'اطبع أو احفظ',
+    versions: 'سجل الإصدارات',
+    current: 'هذا الإصدار',
+    printSource: 'موسوعة مُواكب عربي العلمية',
+  },
   /** A classification node's public page (P3-04). */
   nodePage: {
     trail: 'مسار التصنيف',
@@ -2353,9 +2377,19 @@ export const ar = {
       teamIntro: 'مقدمة قسم الفريق',
     },
     policy: {
-      label: 'السياسة التحريرية',
-      description:
-        'النص المعتمد للسياسة التحريرية. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة.',
+      /** Each foundational document's name and admin description (P3-17). */
+      documents: {
+        'editorial-policy': {
+          label: 'السياسة التحريرية والعلمية',
+          description:
+            'النص المعتمد للسياسة التحريرية والعلمية. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة. لا يظهر للقراء إلا بعد نشره.',
+        },
+        'theoretical-framework': {
+          label: 'الإطار النظري للموسوعية البحثية الانتقائية',
+          description:
+            'النص المعتمد للإطار النظري للموسوعة. لكل نشر رقم إصدار وتاريخ سريان، وتُحفظ الإصدارات السابقة. لا يظهر للقراء إلا بعد نشره.',
+        },
+      },
       title: 'العنوان',
       versionLabel: 'رقم الإصدار',
       versionHint: 'مثل 1.0 أو 1.1. يلزم رقم جديد عند نشر أي تعديل على نص منشور.',
@@ -2400,9 +2434,10 @@ export const ar = {
     documents: {
       singular: 'وثيقة',
       plural: 'الوثائق',
-      description: 'ملفات PDF الرسمية، مثل نسخة السياسة التحريرية للتنزيل.',
+      description: 'ملفات PDF الرسمية، مثل نسخ السياسة التحريرية والإطار النظري للتنزيل.',
       title: 'العنوان',
-      inUse: 'هذه الوثيقة مرفقة بالسياسة التحريرية؛ استبدلها هناك أولًا.',
+      inUse:
+        'هذه الوثيقة مرفقة بإحدى وثائق الموسوعة (السياسة التحريرية أو الإطار النظري)؛ استبدلها هناك أولًا.',
     },
   },
   audit: {
