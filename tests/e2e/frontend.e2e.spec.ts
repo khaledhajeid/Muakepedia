@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
+import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 
+import config from '../../src/payload.config.js'
 import { expectNoA11yViolations } from '../helpers/a11y'
+import { publishable } from '../helpers/checklist'
+import { cleanupTree, codeMaker } from '../helpers/tree'
 
 test.describe('Public site', () => {
   test('home page is Arabic, RTL and lists the domains', async ({ page }) => {
@@ -278,5 +282,122 @@ test.describe('Public site', () => {
   test('search page has no WCAG 2.2 AA violations', async ({ page }) => {
     await page.goto('/%D8%A8%D8%AD%D8%AB?q=test')
     await expectNoA11yViolations(page)
+  })
+})
+
+test.describe('Error pages', () => {
+  test('an unknown address is a 404 in the site frame, with the search and the ways on', async ({
+    page,
+  }) => {
+    for (const path of ['/no-such-page', '/%D8%BA%D9%8A%D8%B1-%D9%85%D9%88%D8%AC%D9%88%D8%AF/x']) {
+      const response = await page.goto(path)
+      expect(response?.status()).toBe(404)
+      await expect(page.locator('h1')).toHaveText('الصفحة غير موجودة')
+      await expect(page).toHaveTitle(/^الصفحة غير موجودة — /)
+      await expect(page.locator('footer')).toBeVisible()
+      const main = page.locator('main')
+      await expect(main.getByRole('search')).toBeVisible()
+      const ways = main.getByRole('navigation', { name: 'طرق أخرى' })
+      await expect(ways.getByRole('link', { name: 'شجرة التصنيف' })).toHaveAttribute(
+        'href',
+        '/التصنيف',
+      )
+      await expect(ways.getByRole('link', { name: 'الفهرس' })).toHaveAttribute('href', '/الفهرس')
+    }
+    // The search on the page leads to the search page.
+    const field = page.locator('main').getByRole('combobox')
+    await field.fill('خلية')
+    await field.press('Enter')
+    await expect(page).toHaveURL(/\/%D8%A8%D8%AD%D8%AB\?q=/)
+  })
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`the 404 page has no WCAG 2.2 AA violations (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+      await page.goto('/no-such-page')
+      await expectNoA11yViolations(page)
+    })
+  }
+
+  test("a hand-made redirect leads on; an archived article's addresses show its tombstone", async ({
+    page,
+  }, testInfo) => {
+    // Seeds through Payload: one project only, so two workers never push the dev schema at once
+    // (the admin suite is desktop-only for the same reason).
+    test.skip(testInfo.project.name !== 'chromium', 'seeds the database')
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const tag = `e2e-tombstone-${stamp}`
+    const { next: nextCode, issued } = codeMaker()
+    const node = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مدخل ${tag}`,
+        nameEn: `Node ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const from = `/${tag}`
+    try {
+      await payload.create({
+        collection: 'redirects',
+        data: { from, targetType: 'path', toPath: '/عن-الموسوعة' },
+        overrideAccess: true,
+      })
+      await page.goto(from)
+      await expect(page).toHaveURL(
+        /\/%D8%B9%D9%86-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9$/,
+      )
+
+      const article = await payload.create({
+        collection: 'articles',
+        data: {
+          titleAr: `مقالة مؤرشفة ${tag}`,
+          slug: `مؤرشفة-${tag}`,
+          primaryNode: node.id,
+          ...(await publishable(payload)),
+          _status: 'published',
+        },
+        overrideAccess: true,
+      })
+      await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: { archived: true },
+        overrideAccess: true,
+      })
+      for (const path of [
+        `/مقالة/مؤرشفة-${tag}`,
+        `/a/${article.code}`,
+        `/a/${article.code}/v/${article.versionNumber ?? '1.0'}`,
+      ]) {
+        const response = await page.goto(encodeURI(path))
+        expect(response?.status()).toBe(404)
+        await expect(page.locator('h1')).toHaveText(article.titleAr)
+        await expect(page).toHaveTitle(
+          `${article.titleAr} — مقالة مؤرشفة — موسوعة مُواكب عربي العلمية`,
+        )
+        await expect(page.locator('.mk-withdrawn__strip')).toContainText('مقالة مؤرشفة')
+        await expect(page.locator('.mk-withdrawn__strip')).toContainText(article.code!)
+        await expect(page.getByRole('link', { name: node.nameAr })).toBeVisible()
+        await expect(page.locator('main').getByRole('combobox')).toHaveValue(article.titleAr)
+      }
+      await expectNoA11yViolations(page)
+    } finally {
+      await payload.delete({
+        collection: 'redirects',
+        where: { from: { equals: from } },
+        overrideAccess: true,
+      })
+      await payload.delete({
+        collection: 'articles',
+        where: { titleAr: { like: tag } },
+        overrideAccess: true,
+      })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
   })
 })

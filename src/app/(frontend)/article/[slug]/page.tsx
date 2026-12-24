@@ -30,6 +30,7 @@ import { publicPaths } from '@/lib/publicPaths'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { resolveArticleSlug } from '@/lib/redirects'
 import { siteUrl } from '@/lib/siteUrl'
+import { loadTombstoneBySlug } from '@/lib/tombstone'
 import { loadWithdrawalNoticeById } from '@/lib/withdrawal'
 
 import 'katex/dist/katex.min.css'
@@ -48,6 +49,11 @@ const load = cache(async (slug: string) => {
   const resolved = await resolveArticleSlug(payload, slug)
   // An old slug or a merged article: on to the current address.
   if (resolved.kind === 'redirect') return { kind: 'redirect' as const, to: resolved.to }
+  // Archived with nowhere to go: the tombstone (P3-19).
+  if (resolved.kind === 'gone') {
+    const tombstone = await loadTombstoneBySlug(payload, slug)
+    return tombstone ? { kind: 'gone' as const, tombstone } : null
+  }
   if (resolved.kind !== 'article') return null
   const page = await loadArticlePage(payload, resolved.id)
   if (page) return { kind: 'page' as const, page }
@@ -58,6 +64,8 @@ const load = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const found = await load((await params).slug)
+  if (found?.kind === 'gone')
+    return { title: ar.errorPages.tombstone.title(found.tombstone.titleAr) }
   if (found?.kind === 'withdrawn')
     return {
       title: `${found.notice.titleAr} — ${ar.withdrawals.notice.label}`,
@@ -96,6 +104,8 @@ export default async function ArticlePage({ params }: Params) {
   // Location headers are ASCII: the Arabic path is sent percent-encoded.
   if (found.kind === 'redirect') permanentRedirect(encodeURI(found.to))
   if (found.kind === 'withdrawn') return <WithdrawalNotice notice={found.notice} />
+  // Sent as a 404; this segment's not-found.tsx shows the tombstone.
+  if (found.kind === 'gone') notFound()
 
   const { article, authors, infobox, lead, data, links, trail, minutes } = found.page
   const ctx = bodyContext(article.body, data)
