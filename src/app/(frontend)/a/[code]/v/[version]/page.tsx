@@ -24,6 +24,7 @@ import { loadArticleVersion } from '@/lib/articleVersion'
 import { articleCitations } from '@/lib/cite/article'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { publicPaths } from '@/lib/publicPaths'
+import { loadTombstoneByCode } from '@/lib/tombstone'
 import { loadWithdrawalNotice } from '@/lib/withdrawal'
 
 import 'katex/dist/katex.min.css'
@@ -56,7 +57,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const fixed = await load(code, version)
   if (!fixed) {
     const notice = await loadNotice(code)
-    return notice ? { title: `${notice.titleAr} — ${ar.withdrawals.notice.label}` } : {}
+    if (notice) return { title: `${notice.titleAr} — ${ar.withdrawals.notice.label}` }
+    const tombstone = await loadTombstoneByCode(await getPayload({ config }), code)
+    return tombstone ? { title: ar.errorPages.tombstone.title(tombstone.titleAr) } : {}
   }
   return {
     title: t.pageTitle(fixed.article.titleAr, displayVersion(fixed.version)),
@@ -76,6 +79,7 @@ export default async function ArticleVersionPage({ params }: Params) {
   if (!fixed) {
     const notice = await loadNotice(code)
     if (notice) return <WithdrawalNotice notice={notice} />
+    // An archived article's versions lead to its tombstone (not-found.tsx, P3-19).
     notFound()
   }
 

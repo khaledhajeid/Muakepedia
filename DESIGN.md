@@ -361,6 +361,14 @@ Set like the policies page: a centered title block (rubric headline «اتصل �
 - **Form** (shown once P4-03 can receive it, `CONTACT_OPEN`): «راسلنا» with its note, the suggest leaf's ruled fields in the reading measure: «إلى» as a native list on the same baseline with the tree's chevron at the end (the editorial office first, then members who agreed to messages, grouped by team section, by id, never an address), name, email (with its privacy hint), subject, message, then the send action. Errors under each field in rubric; the first field at fault takes focus; after sending, a lead-size thank-you replaces the form.
 - **About page:** once the form is open, a member who agreed to messages gets «مراسلة» under the bio in the rubric label face (the accessible name adds theirs), opening the form addressed to them.
 
+### Not-found, error and tombstone pages (P3-19)
+
+A page that isn't there is still a page of the edition, inside the masthead and footer, never a bare system screen.
+
+- **Not found (404):** set like the search page: centered rubric headline «الصفحة غير موجودة», the explanation at lead size in the measure (the link may have changed or been mistyped), the full search field, then «طرق أخرى» under a hairline: the start page, the tree and the A–Z index as rubric links in the label face, 44px tall. Any unknown address gets it (after a check for a hand-made redirect), and every page that finds nothing.
+- **Error (500):** the same frame: «تعذّر عرض الصفحة», saying the fault is ours, a «إعادة المحاولة» button (hairline full border, rubric label text), the error's reference muted in the label face with a note to quote it when writing to us, then the search and the ways on. If the layout itself fails, the same content renders in its own document, the theme following the system.
+- **Tombstone (archived article, 404):** set like the withdrawal notice: the strip «مقالة مؤرشفة» with the code, the title the link pointed at as the headline, one paragraph saying it was archived and its text and versions removed, «كانت ضمن» and the node it sat under after a hairline, then the search filled with its title and the ways on. Its slug, old slugs, code link and version links all show it.
+
 ### Classification node page
 
 A node's page is an entry of the edition, set like the article page's head.

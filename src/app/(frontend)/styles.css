@@ -254,6 +254,69 @@
     rotate: -90deg;
   }
 
+  /* Not-found and error pages (P3-19): the search page's title block, then the text in the
+     measure, the search, and the ways on under a hairline. */
+  .mk-lost__body {
+    max-width: var(--container-measure);
+    margin: 1.5rem auto 0;
+    font-size: 1.125rem;
+    line-height: 2;
+    text-align: center;
+    text-wrap: pretty;
+  }
+  .mk-lost__ref {
+    max-width: var(--container-measure);
+    margin: 1.25rem auto 0;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+    text-align: center;
+  }
+  .mk-lost__ref code {
+    font-family: var(--font-label);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .mk-lost__retry {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.5rem;
+  }
+  .mk-lost__retry button {
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--rule-strong);
+    font-family: var(--font-label);
+    font-size: 1rem;
+    color: var(--rubric);
+    cursor: pointer;
+    transition:
+      color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mk-lost__retry button:hover {
+    color: var(--rubric-hover);
+    border-color: var(--rubric);
+  }
+  .mk-lost__ways {
+    max-width: var(--container-measure);
+    margin: 3rem auto 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--rule);
+  }
+  .mk-lost__ways ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 2rem;
+    font-family: var(--font-label);
+  }
+  .mk-lost__ways a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
   /* Show the brand mark variant that matches the active theme */
   .theme-light-only {
     display: block;
