@@ -10,9 +10,9 @@ import { loadPoliciesHub, POLICIES_PATH } from '@/lib/policyPages'
 
 const t = ar.policyPages
 
-// A newly published document or selection appears within five minutes until on-demand
-// revalidation lands (P3-20).
-export const revalidate = 300
+// Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the
+// latest.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: t.title,

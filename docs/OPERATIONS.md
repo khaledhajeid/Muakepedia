@@ -138,3 +138,9 @@ Then run `pnpm search:reindex` once with those values in your shell (or a pulled
 **Rebuild** after changing `src/search/` (settings, folding, document shape), after restoring a database, or when the log shows "Search sync failed". A sync that fails never fails the save, so the index can lag until then.
 
 **Arabic:** Meilisearch's own Arabic handling (diacritics, alef forms, ة, the «ال» prefix) is kept; `src/search/fold.ts` adds ى/ي, ئ/ؤ, Persian letters, tatweel, Arabic-Indic digits and the article behind a proclitic («والكيمياء»), on documents and queries alike: every query goes through `foldQuery` and searches with `locales: ['ara', 'eng']` (`src/search/query.ts`). Synonyms come from the term base (a concept's terms) and the tree (a node's names and synonyms) and are written into the documents (`s_syn`), not into Meilisearch's synonym list, which stores many Arabic words in Persian spelling and then never matches.
+
+## Cached pages and revalidation (P3-20)
+
+Public pages are cached (ISR) and rebuilt on their first visit after a change, hourly at the latest. Anything published, unpublished, archived or withdrawn through the admin, the REST API or scheduled publishing refreshes the site by itself: no setting needed.
+
+Writes made **outside the site** (a script run with `pnpm payload run`, a seed, a data fix) happen in another process and can't drop the site's cache themselves. Run such scripts with `REVALIDATE_URL` set to the site's endpoint, e.g. `REVALIDATE_URL=https://<site>/api/revalidate pnpm payload run <script>`: each write then asks the site to refresh. The request is signed with a key derived from `PAYLOAD_SECRET`, so the script needs the same secret as the site; without the variable, the pages catch up within the hour. The end-to-end tests set it to the server under test (`playwright.config.ts`).

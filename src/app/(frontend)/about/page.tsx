@@ -15,9 +15,9 @@ import '../article.css'
 
 const t = ar.aboutPage
 
-// Edits and newly listed members appear within five minutes until on-demand revalidation
-// lands (P3-20).
-export const revalidate = 300
+// Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the
+// latest.
+export const revalidate = 3600
 
 const load = cache(async (): Promise<About> => loadAboutPage(await getPayload({ config })))
 

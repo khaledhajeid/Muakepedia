@@ -38,9 +38,13 @@ import '../../article.css'
 
 const t = ar.articlePage
 
-// Read on every request: a withdrawal, an archive or a new version shows at once (P2-19,
-// P2-20). Cached rendering with on-demand revalidation comes with P3-20.
-export const dynamic = 'force-dynamic'
+// Cached, built on first visit and rebuilt on the next visit after a publish, a withdrawal or
+// an archive (src/lib/revalidate.ts); hourly at the latest.
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
 
 type Params = { params: Promise<{ slug: string }> }
 

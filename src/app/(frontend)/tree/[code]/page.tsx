@@ -19,9 +19,9 @@ import type { PageLink } from '@/tree/public'
 
 const t = ar.nodePage
 
-// Built on first visit, then rebuilt every five minutes until on-demand revalidation lands
-// (P3-20). A merged node's code redirects to the node it was merged into.
-export const revalidate = 300
+// Built on first visit and rebuilt on the next visit after a publish (src/lib/revalidate.ts);
+// hourly at the latest. A merged node's code redirects to the node it was merged into.
+export const revalidate = 3600
 
 export async function generateStaticParams() {
   return []

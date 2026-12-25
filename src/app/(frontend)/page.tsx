@@ -12,9 +12,9 @@ import { ar } from '@/i18n/ar'
 import { loadHome } from '@/lib/home'
 import { publicPaths } from '@/lib/publicPaths'
 
-// Featured articles leave on their own date and new ones appear: rebuilt every five
-// minutes until on-demand revalidation on publish lands (P3-20).
-export const revalidate = 300
+// Rebuilt on the next visit after a publish (src/lib/revalidate.ts). Featured articles leave on
+// their own end date with no save to announce it: hourly at the latest.
+export const revalidate = 3600
 
 export default async function HomePage() {
   const home = await loadHome(await getPayload({ config }))

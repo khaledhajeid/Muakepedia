@@ -16,9 +16,9 @@ import { siteUrl } from '@/lib/siteUrl'
 
 const t = ar.authorPage
 
-// Built on first visit, then rebuilt every five minutes until on-demand revalidation lands
-// (P3-20).
-export const revalidate = 300
+// Built on first visit and rebuilt on the next visit after a publish (src/lib/revalidate.ts);
+// hourly at the latest.
+export const revalidate = 3600
 
 export async function generateStaticParams() {
   return []
