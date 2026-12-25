@@ -11,8 +11,14 @@ vi.mock('next/cache', () => ({
   },
 }))
 
-const { changesWhatReadersSee, PRIVATE_COLLECTIONS, revalidateSite, withRevalidation } =
-  await import('@/lib/revalidate')
+const {
+  changesWhatReadersSee,
+  PRIVATE_COLLECTIONS,
+  revalidateEndpoint,
+  revalidateSite,
+  revalidateToken,
+  withRevalidation,
+} = await import('@/lib/revalidate')
 
 /* On-demand revalidation (P3-20): which saves reach the cache, and how. */
 
@@ -62,9 +68,66 @@ describe('revalidation hooks', () => {
     }
   })
 
-  it('survives running outside a Next.js request', () => {
+  it('outside a Next.js request, does nothing unless a site is named', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch')
     outsideNext = true
-    expect(() => revalidateSite()).not.toThrow()
+    vi.stubEnv('REVALIDATE_URL', '')
+    await expect(revalidateSite()).resolves.toBeUndefined()
+    expect(fetchSpy).not.toHaveBeenCalled()
     outsideNext = false
+    vi.unstubAllEnvs()
+    fetchSpy.mockRestore()
+  })
+
+  it('outside a Next.js request, asks the named site with the key', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(null))
+    outsideNext = true
+    vi.stubEnv('PAYLOAD_SECRET', 'unit-secret')
+    vi.stubEnv('REVALIDATE_URL', 'http://localhost:3100/api/revalidate')
+    await revalidateSite()
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'http://localhost:3100/api/revalidate',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { authorization: `Bearer ${revalidateToken()}` },
+      }),
+    )
+    // An unreachable site is no error for the write that asked.
+    fetchSpy.mockRejectedValue(new Error('ECONNREFUSED'))
+    await expect(revalidateSite()).resolves.toBeUndefined()
+    outsideNext = false
+    vi.unstubAllEnvs()
+    fetchSpy.mockRestore()
+  })
+})
+
+describe('POST /api/revalidate', () => {
+  beforeEach(() => {
+    revalidatePath.mockReset()
+    vi.stubEnv('PAYLOAD_SECRET', 'unit-secret')
+  })
+
+  const call = (authorization?: string) =>
+    revalidateEndpoint.handler({
+      headers: new Headers(authorization ? { authorization } : {}),
+      t: (key: string) => key,
+    } as never) as Response
+
+  it('revalidates with the key', () => {
+    expect(call(`Bearer ${revalidateToken()}`).status).toBe(204)
+    expect(revalidatePath).toHaveBeenCalledWith('/', 'layout')
+  })
+
+  it('refuses without it or with another', () => {
+    expect(call().status).toBe(401)
+    expect(call('Bearer nope').status).toBe(401)
+    expect(call(`Bearer ${revalidateToken()}x`).status).toBe(401)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('refuses everything when no secret is configured', () => {
+    vi.stubEnv('PAYLOAD_SECRET', '')
+    expect(call('Bearer ').status).toBe(401)
+    expect(revalidatePath).not.toHaveBeenCalled()
   })
 })

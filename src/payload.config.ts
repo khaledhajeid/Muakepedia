@@ -46,7 +46,7 @@ import { dashboard } from './dashboard/config'
 import { runJobs } from './lib/jobsAccess'
 import { guardClientUploads } from './lib/clientUploadGuard'
 import { lockJobStats } from './lib/lockJobStats'
-import { withGlobalRevalidation, withRevalidation } from './lib/revalidate'
+import { revalidateEndpoint, withGlobalRevalidation, withRevalidation } from './lib/revalidate'
 import {
   isPendingPrefix,
   mediaPlacement,
@@ -146,6 +146,8 @@ export default buildConfig({
     TheoreticalFramework,
     EditorialStandards,
   ].map(withGlobalRevalidation),
+  // Revalidation asked for by writes made outside the site's process (P3-20).
+  endpoints: [revalidateEndpoint],
   // Background jobs: scheduled publishing of articles (`versions.drafts.schedulePublish`).
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
   jobs: {

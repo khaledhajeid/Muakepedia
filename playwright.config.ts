@@ -5,6 +5,10 @@ const PORT = Number(process.env.PORT ?? 3000)
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? `http://localhost:${PORT}`
 const isCI = !!process.env.CI
 
+// The tests write through Payload's local API, in this process rather than the site's: each
+// write asks the site under test to revalidate its cached pages (src/lib/revalidate.ts).
+process.env.REVALIDATE_URL ??= `${baseURL}/api/revalidate`
+
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,

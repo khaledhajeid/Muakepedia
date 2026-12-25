@@ -1,8 +1,11 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+
 import { revalidatePath } from 'next/cache'
 import type {
   CollectionAfterChangeHook,
   CollectionAfterDeleteHook,
   CollectionConfig,
+  Endpoint,
   GlobalAfterChangeHook,
   GlobalConfig,
 } from 'payload'
@@ -16,14 +19,70 @@ import type {
  *
  * Inside a Payload request (admin saves, the REST API, scheduled publishing) Next.js applies
  * the revalidation once the response is done, after Payload has committed its transaction.
- * Outside a Next.js request (scripts, seeds, tests) there is no cache to drop.
+ * Outside one (a script run with `payload run`, a seed, the end-to-end tests) the write
+ * happens in another process than the site's: with `REVALIDATE_URL` set to the site's
+ * `/api/revalidate`, that process asks the site to revalidate; without it, the pages catch
+ * up within the hour. (That request goes out before the script's transaction commits; a
+ * visit in those few milliseconds could cache the page as it was, until the hour is up.)
  */
-export function revalidateSite(): void {
+export async function revalidateSite(): Promise<void> {
+  if (revalidateHere()) return
+  const url = process.env.REVALIDATE_URL
+  const token = revalidateToken()
+  if (!url || !token) return
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(5000),
+    })
+  } catch {
+    // The site is down or unreachable: its pages catch up within the hour.
+  }
+}
+
+/** Marks the site stale in this process; false outside a Next.js request. */
+function revalidateHere(): boolean {
   try {
     revalidatePath('/', 'layout')
+    return true
   } catch {
-    // No Next.js request: nothing cached.
+    return false
   }
+}
+
+/**
+ * The key a process outside the site proves itself with: derived from the Payload secret,
+ * which the site and its scripts already share and which already signs every session.
+ */
+export function revalidateToken(): string | null {
+  const secret = process.env.PAYLOAD_SECRET
+  if (!secret) return null
+  return createHmac('sha256', secret).update('muakepedia:revalidate').digest('hex')
+}
+
+function sameToken(given: string, expected: string): boolean {
+  const a = Buffer.from(given)
+  const b = Buffer.from(expected)
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/**
+ * POST /api/revalidate — marks the whole site stale, for writes made outside the site's
+ * process. Only with the key; it reveals nothing and changes no content.
+ */
+export const revalidateEndpoint: Endpoint = {
+  path: '/revalidate',
+  method: 'post',
+  handler: (req) => {
+    const expected = revalidateToken()
+    const given = req.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
+    if (!expected || !sameToken(given, expected)) {
+      return Response.json({ message: req.t('error:unauthorized') }, { status: 401 })
+    }
+    revalidateHere()
+    return new Response(null, { status: 204 })
+  },
 }
 
 /** Collections no public page reads: changes to them never touch the cache. */
@@ -49,18 +108,18 @@ export function changesWhatReadersSee(doc: Status, previousDoc: Status): boolean
   return previousDoc?._status === 'published'
 }
 
-const afterChange: CollectionAfterChangeHook = ({ doc, previousDoc }) => {
-  if (changesWhatReadersSee(doc, previousDoc)) revalidateSite()
+const afterChange: CollectionAfterChangeHook = async ({ doc, previousDoc }) => {
+  if (changesWhatReadersSee(doc, previousDoc)) await revalidateSite()
   return doc
 }
 
-const afterDelete: CollectionAfterDeleteHook = ({ doc }) => {
-  if (changesWhatReadersSee(doc, null)) revalidateSite()
+const afterDelete: CollectionAfterDeleteHook = async ({ doc }) => {
+  if (changesWhatReadersSee(doc, null)) await revalidateSite()
   return doc
 }
 
-const globalAfterChange: GlobalAfterChangeHook = ({ doc, previousDoc }) => {
-  if (changesWhatReadersSee(doc, previousDoc)) revalidateSite()
+const globalAfterChange: GlobalAfterChangeHook = async ({ doc, previousDoc }) => {
+  if (changesWhatReadersSee(doc, previousDoc)) await revalidateSite()
   return doc
 }
 
