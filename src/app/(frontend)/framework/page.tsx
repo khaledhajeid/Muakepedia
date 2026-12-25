@@ -7,8 +7,9 @@ import { policyMetadata, readPolicy } from '../policies/document'
 
 import '../article.css'
 
-// A new version appears within five minutes until on-demand revalidation lands (P3-20).
-export const revalidate = 300
+// Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the
+// latest.
+export const revalidate = 3600
 
 export const generateMetadata = () => policyMetadata(FRAMEWORK_SLUG)
 

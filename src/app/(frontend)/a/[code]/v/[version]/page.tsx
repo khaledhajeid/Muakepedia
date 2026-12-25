@@ -32,8 +32,13 @@ import '../../../../article.css'
 
 const t = ar.articleVersion
 
-// A withdrawal or an archive takes effect at once (P2-20): read on every request.
-export const dynamic = 'force-dynamic'
+// Cached, built on first visit and rebuilt on the next visit after a publish, a withdrawal or
+// an archive (src/lib/revalidate.ts); hourly at the latest.
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
 
 type Params = { params: Promise<{ code: string; version: string }> }
 

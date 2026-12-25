@@ -16,8 +16,13 @@ import '../../article.css'
 const t = ar.dossiers
 const p = t.page
 
-// A dossier's status and articles change as it is produced: read on every request.
-export const dynamic = 'force-dynamic'
+// Cached, built on first visit and rebuilt on the next visit after a publish, a withdrawal or
+// an archive (src/lib/revalidate.ts); hourly at the latest.
+export const revalidate = 3600
+
+export async function generateStaticParams() {
+  return []
+}
 
 type Params = { params: Promise<{ code: string }> }
 

@@ -83,24 +83,3 @@ export const loadTombstoneByCode = cache(async (payload: Payload, rawCode: strin
   const code = decodeSegment(rawCode)?.toUpperCase()
   return code && ARTICLE_CODE.test(code) ? tombstoneFor(payload, { code: { equals: code } }) : null
 })
-
-/**
- * The tombstone for the address a not-found file is answering (`x-pathname`, set by the
- * proxy): `/مقالة/[slug]`, `/a/[code]` or `/a/[code]/v/[version]`. Null for any other path,
- * and for an article that isn't archived.
- */
-export async function loadTombstoneForPath(
-  payload: Payload,
-  pathname: string | null,
-): Promise<Tombstone | null> {
-  const segments = (pathname ?? '').split('/')
-  if (segments[0] !== '' || !segments[2]) return null
-  if (segments.length === 3 && decodeSegment(segments[1]) === 'مقالة')
-    return loadTombstoneBySlug(payload, segments[2])
-  if (
-    segments[1] === 'a' &&
-    (segments.length === 3 || (segments.length === 5 && segments[3] === 'v'))
-  )
-    return loadTombstoneByCode(payload, segments[2])
-  return null
-}

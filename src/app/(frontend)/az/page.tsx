@@ -15,8 +15,9 @@ export const metadata: Metadata = {
   description: t.intro,
 }
 
-// New publications appear within five minutes until on-demand revalidation lands (P3-20).
-export const revalidate = 300
+// Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the
+// latest.
+export const revalidate = 3600
 
 /**
  * One letter's group, set like a dictionary's: the rubric initial in the start column under

@@ -16,8 +16,9 @@ const t = ar.contactPage
 const platforms = ar.sitePages.settings.platforms
 
 // The channels come from the cached site settings (refreshed when the global is saved); the
-// recipients change with the team, so the page is rebuilt every five minutes until P3-20.
-export const revalidate = 300
+// recipients change with the team. Rebuilt on the next visit after a change
+// (src/lib/revalidate.ts); hourly at the latest.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: t.title,

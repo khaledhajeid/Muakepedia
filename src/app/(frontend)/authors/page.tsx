@@ -13,8 +13,9 @@ export const metadata: Metadata = {
   description: t.intro,
 }
 
-// New authors appear within five minutes until on-demand revalidation lands (P3-20).
-export const revalidate = 300
+// Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the
+// latest.
+export const revalidate = 3600
 
 /**
  * The authors (P3-15): everyone a public article credits, by name in the A–Z index's order,
