@@ -44,7 +44,8 @@ export default async function SearchPage({ searchParams }: Props) {
   if (req.q && req.page === 1 && !hasFilters(req)) {
     // Asked of the database first, so a pasted code works while the index is away (P3-21).
     const href = await entryHrefForCode(await getPayload({ config }), req.q)
-    if (href) redirect(href)
+    // Percent-encoded: a Location header carries no raw Arabic.
+    if (href) redirect(encodeURI(href))
   }
   const outcome = await runSearch(req)
 

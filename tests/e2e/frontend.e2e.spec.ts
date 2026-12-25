@@ -40,6 +40,17 @@ test.describe('Public site', () => {
     await expect(page.getByRole('combobox')).toHaveValue('خلية')
   })
 
+  test('a code typed into search goes straight to its entry', async ({ page }) => {
+    await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
+    const node = page.locator('main a[href^="/التصنيف/MAK-"]').first()
+    test.skip(!(await node.count()), 'no public node to look up')
+    const href = (await node.getAttribute('href')) as string
+    const code = href.split('/').pop() as string
+    const response = await page.goto(`/%D8%A8%D8%AD%D8%AB?q=${code.toLowerCase()}`)
+    expect(response?.status()).toBe(200)
+    await expect(page).toHaveURL(new RegExp(`${encodeURI(href)}$`))
+  })
+
   test('inner pages carry a masthead search field on wide screens', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     const icon = page.locator('header').getByRole('link', { name: 'البحث في الموسوعة' })
