@@ -8,7 +8,7 @@ import { forgetEnsuredIndex, rebuildIndex, searchClient } from '@/search'
 import { SEARCH_LOCALES } from '@/search/config'
 import type { SearchDocument } from '@/search/documents'
 import { foldQuery } from '@/search/fold'
-import { exactCodeHit, parseSearchParams, runSearch, suggest } from '@/search/query'
+import { parseSearchParams, runSearch, suggest } from '@/search/query'
 
 import { publishable, type Publishable } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
@@ -339,12 +339,6 @@ describe.skipIf(!available)('Search index', () => {
     expect(both.hits.map((h) => h.id)).toEqual(
       expect.arrayContaining([`article-${a.id}`, `article-${b.id}`]),
     )
-
-    // A code typed exactly is found, to go straight to the entry.
-    const typed = String(a.code).toLowerCase()
-    const byCode = await runSearch(parseSearchParams({ q: typed }))
-    if (byCode.state !== 'results') throw new Error(byCode.state)
-    expect(exactCodeHit(typed, byCode.hits)?.id).toBe(`article-${a.id}`)
 
     const suggestions = await suggest(`نواة ${tag}`)
     expect(suggestions.map((s) => s.code)).toEqual(expect.arrayContaining([a.code, b.code]))

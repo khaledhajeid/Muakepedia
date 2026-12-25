@@ -2,11 +2,15 @@ import type { Metadata, Viewport } from 'next'
 import { Amiri, Noto_Sans_Arabic } from 'next/font/google'
 import React from 'react'
 
+import { InitScript } from '@/components/site/InitScript'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { SiteSectionsProvider } from '@/components/site/SectionsContext'
 import { SiteHeader } from '@/components/site/SiteHeader'
+import { siteSections } from '@/components/site/nav'
 import { readingInitScript } from '@/components/site/reading'
 import { THEME_COLORS, themeInitScript } from '@/components/site/theme'
 import { ar } from '@/i18n/ar'
+import { loadSectionContent } from '@/lib/siteSections'
 import { siteUrl } from '@/lib/siteUrl'
 
 import './styles.css'
@@ -39,7 +43,8 @@ export const viewport: Viewport = {
   ],
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const sections = siteSections(await loadSectionContent()).map((s) => s.href)
   return (
     <html
       lang="ar"
@@ -48,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `${themeInitScript};${readingInitScript}` }} />
+        <InitScript code={`${themeInitScript};${readingInitScript}`} />
       </head>
       <body className="flex flex-col bg-paper text-ink antialiased">
         <a
@@ -59,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <SiteHeader />
         <main id="main" className="flex-1">
-          {children}
+          <SiteSectionsProvider hrefs={sections}>{children}</SiteSectionsProvider>
         </main>
         <SiteFooter />
       </body>

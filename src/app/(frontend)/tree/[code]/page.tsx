@@ -11,6 +11,7 @@ import { TREE_PATH } from '@/components/site/nav'
 import { NodeRow } from '@/components/tree/NodeRow'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
+import { arabicDigits } from '@/lib/arabicDigits'
 import { loadNodePage } from '@/lib/nodePage'
 import { publicPaths } from '@/lib/publicPaths'
 import { resolveNodeCode } from '@/lib/redirects'
@@ -38,11 +39,11 @@ const load = cache(async (code: string) => {
   return page ? { kind: 'page' as const, page } : null
 })
 
-/** Text as written: one paragraph per line the editor kept apart. */
+/** Text as written (Arabic text's digits Arabic-Indic): a paragraph per line kept apart. */
 const paragraphs = (text: string | null) =>
   (text ?? '')
     .split(/\n+/)
-    .map((line) => line.trim())
+    .map((line) => arabicDigits(line.trim()))
     .filter(Boolean)
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -76,7 +77,7 @@ function Items({ items }: { items: string[] }) {
     <ul className="mt-2">
       {items.map((item, i) => (
         <li key={i} className="border-b border-rule py-2 text-lg leading-relaxed">
-          {item}
+          {arabicDigits(item)}
         </li>
       ))}
     </ul>
@@ -166,7 +167,7 @@ export default async function NodePage({ params }: Params) {
         <p lang="en" dir="ltr" className="mt-2 text-base tracking-[0.04em] text-ink-muted">
           {node.nameEn}
         </p>
-        <p className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-1 border-y border-rule py-2 font-label text-sm text-ink-muted">
+        <p className="mt-6 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 border-y border-rule py-2 font-label text-sm text-ink-muted">
           <span>{t.levels[node.level]}</span>
           <span lang="en" dir="ltr" className="text-xs tracking-[0.08em] tabular-nums">
             {node.code}
@@ -182,65 +183,70 @@ export default async function NodePage({ params }: Params) {
       </header>
 
       {card && (
-        <div className="mx-auto max-w-measure">
-          {node.definition && (
-            <Part id="definition" title={t.definition}>
-              {paragraphs(node.definition).map((line, i) => (
-                <p key={i} className="mt-3 text-xl leading-loose">
-                  {line}
-                </p>
-              ))}
-              {node.definitionSource && (
-                <p className="mt-2 text-base leading-relaxed text-ink-muted">
-                  <span className="font-label text-sm">{t.source}: </span>
-                  {/* A Latin-script source keeps its own direction for its punctuation. */}
-                  <bdi>{node.definitionSource}</bdi>
-                </p>
-              )}
-            </Part>
-          )}
+        // In the measure, from the sections' start edge, so the page keeps one edge (P3-21).
+        <div className="mx-auto w-full max-w-4xl">
+          <div className="max-w-measure">
+            {node.definition && (
+              <Part id="definition" title={t.definition}>
+                {paragraphs(node.definition).map((line, i) => (
+                  <p key={i} className="mt-3 text-xl leading-loose">
+                    {line}
+                  </p>
+                ))}
+                {node.definitionSource && (
+                  <p className="mt-2 text-base leading-relaxed text-ink-muted">
+                    <span className="font-label text-sm">{t.source}: </span>
+                    {/* A Latin-script source keeps its own direction for its punctuation. */}
+                    <bdi>{arabicDigits(node.definitionSource)}</bdi>
+                  </p>
+                )}
+              </Part>
+            )}
 
-          {names && (
-            <dl className="mt-8 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 border-t border-rule pt-4">
-              {node.synonyms.length > 0 && (
-                <>
-                  <dt className="font-label text-sm leading-8 text-ink-muted">{t.synonyms}</dt>
-                  <dd className="text-lg">{node.synonyms.join('، ')}</dd>
-                </>
-              )}
-              {node.alternatesEn.length > 0 && (
-                <>
-                  <dt className="font-label text-sm leading-8 text-ink-muted">{t.alternatesEn}</dt>
-                  <dd className="text-lg">
-                    <span lang="en" dir="ltr">
-                      {node.alternatesEn.join(', ')}
-                    </span>
-                  </dd>
-                </>
-              )}
-            </dl>
-          )}
+            {names && (
+              <dl className="mt-8 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 border-t border-rule pt-4">
+                {node.synonyms.length > 0 && (
+                  <>
+                    <dt className="font-label text-sm leading-8 text-ink-muted">{t.synonyms}</dt>
+                    <dd className="text-lg">{node.synonyms.join('، ')}</dd>
+                  </>
+                )}
+                {node.alternatesEn.length > 0 && (
+                  <>
+                    <dt className="font-label text-sm leading-8 text-ink-muted">
+                      {t.alternatesEn}
+                    </dt>
+                    <dd className="text-lg">
+                      <span lang="en" dir="ltr">
+                        {node.alternatesEn.join(', ')}
+                      </span>
+                    </dd>
+                  </>
+                )}
+              </dl>
+            )}
 
-          {node.scope && (
-            <Part id="scope" title={t.scope}>
-              {paragraphs(node.scope).map((line, i) => (
-                <p key={i} className="mt-3 text-lg leading-loose">
-                  {line}
-                </p>
-              ))}
-            </Part>
-          )}
+            {node.scope && (
+              <Part id="scope" title={t.scope}>
+                {paragraphs(node.scope).map((line, i) => (
+                  <p key={i} className="mt-3 text-lg leading-loose">
+                    {line}
+                  </p>
+                ))}
+              </Part>
+            )}
 
-          {node.includes.length > 0 && (
-            <Part id="includes" title={t.includes}>
-              <Items items={node.includes} />
-            </Part>
-          )}
-          {node.excludes.length > 0 && (
-            <Part id="excludes" title={t.excludes}>
-              <Items items={node.excludes} />
-            </Part>
-          )}
+            {node.includes.length > 0 && (
+              <Part id="includes" title={t.includes}>
+                <Items items={node.includes} />
+              </Part>
+            )}
+            {node.excludes.length > 0 && (
+              <Part id="excludes" title={t.excludes}>
+                <Items items={node.excludes} />
+              </Part>
+            )}
+          </div>
         </div>
       )}
 
@@ -297,7 +303,7 @@ export default async function NodePage({ params }: Params) {
                   key={i}
                   className="py-1 ps-6 -indent-6 text-base leading-loose [overflow-wrap:anywhere]"
                 >
-                  <bdi>{source}</bdi>
+                  <bdi>{arabicDigits(source)}</bdi>
                 </li>
               ))}
             </ul>

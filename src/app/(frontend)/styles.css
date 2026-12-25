@@ -304,6 +304,14 @@
     padding-top: 0.5rem;
     border-top: 1px solid var(--rule);
   }
+  .mk-lost__ways-title {
+    margin-top: 0.75rem;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--ink-muted);
+    text-align: center;
+  }
   .mk-lost__ways ul {
     display: flex;
     flex-wrap: wrap;
@@ -338,4 +346,14 @@
       display: block;
     }
   }
+}
+
+/* A page with its own search field and the ways on (not found, error, tombstone): the
+   masthead keeps only its search icon, as on the home and search pages (P3-21).
+   Unlayered, so it outranks the breakpoint utilities on the two wrappers. */
+body:has(.mk-lost__ways) .mk-header-field {
+  display: none;
+}
+body:has(.mk-lost__ways) .mk-header-icon {
+  display: block;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { shellSettings } from '@/lib/siteSettings'
 
-import { ariaCurrent, headerLinks, isCurrent, type NavLink } from './nav'
+import { ariaCurrent, headerLinks, isCurrent, type NavLink, siteSections } from './nav'
 import { Masthead } from './SiteHeader'
 import { Colophon } from './SiteFooter'
 
@@ -84,6 +84,38 @@ describe('isCurrent', () => {
   })
 })
 
+describe('siteSections', () => {
+  const none = { articles: false, authors: false, about: false, policies: false, contact: false }
+  const hrefs = (content: Partial<typeof none>) =>
+    siteSections({ ...none, ...content }).map((l) => l.href)
+
+  it('lists only the tree while no other section has anything on it', () => {
+    expect(hrefs({})).toEqual(['/التصنيف'])
+  })
+
+  it('lists each section once it has something to show', () => {
+    expect(hrefs({ articles: true })).toEqual(['/التصنيف', '/الفهرس'])
+    expect(hrefs({ articles: true, authors: true })).toEqual(['/التصنيف', '/الفهرس', '/المؤلفون'])
+    expect(hrefs({ about: true, policies: true, contact: true })).toEqual([
+      '/التصنيف',
+      '/عن-الموسوعة',
+      '/السياسات',
+      '/اتصل-بنا',
+    ])
+  })
+
+  it('puts the tree, the index and about in the masthead row', () => {
+    const all = siteSections({
+      articles: true,
+      authors: true,
+      about: true,
+      policies: true,
+      contact: true,
+    })
+    expect(headerLinks(all).map((l) => l.href)).toEqual(['/التصنيف', '/الفهرس', '/عن-الموسوعة'])
+  })
+})
+
 describe('Masthead', () => {
   it('has no navigation while no section page exists', () => {
     const html = renderToStaticMarkup(<Masthead links={[]} banner={null} />)
@@ -93,13 +125,14 @@ describe('Masthead', () => {
     expect(html).toContain('href="/"')
   })
 
-  it('lists the sections wide and behind a closed menu narrow', () => {
-    const html = renderToStaticMarkup(<Masthead links={headerLinks(links)} banner={null} />)
+  it('lists the header sections wide and every section behind a closed menu narrow', () => {
+    const html = renderToStaticMarkup(<Masthead links={links} banner={null} />)
     expect(html.match(/<nav /g)).toHaveLength(2)
     expect(html).toMatch(/<button[^>]*aria-expanded="false"/)
-    expect(html).toMatch(/<nav [^>]*hidden=""/)
-    expect(html).toContain('شجرة التصنيف')
-    expect(html).not.toContain('السياسة التحريرية')
+    const [wide, menu] = html.split(/(?=<nav [^>]*hidden="")/)
+    expect(wide).toContain('شجرة التصنيف')
+    expect(wide).not.toContain('السياسة التحريرية')
+    expect(menu).toContain('السياسة التحريرية')
   })
 
   it('shows the banner text as text', () => {

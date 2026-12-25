@@ -79,6 +79,21 @@ describe('MetaStrip', () => {
     )
     expect(out).toBe('<dl class="mk-meta"></dl>')
   })
+
+  it('states no review when none is recorded, but still says one is due', () => {
+    const strip = (reviewDueAt?: string) =>
+      renderToStaticMarkup(
+        <MetaStrip
+          article={{ code: null, level: null, versionNumber: null, reviewLevel: 'none' }}
+          facts={metaFacts({ reviewDueAt }, new Date('2027-01-01T00:00:00Z'))}
+          minutes={0}
+        />,
+      )
+    expect(strip()).toBe('<dl class="mk-meta"></dl>')
+    const due = strip('2026-06-01T00:00:00Z')
+    expect(due).toContain('mk-meta__due')
+    expect(due).not.toContain('بلا مراجعة مسجلة')
+  })
 })
 
 describe('Byline', () => {

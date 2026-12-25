@@ -3,17 +3,19 @@ import Link from 'next/link'
 
 import { ar } from '@/i18n/ar'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
+import { loadSectionContent } from '@/lib/siteSections'
 
 import { HeaderSearch } from './HeaderSearch'
 import { MainNav } from './MainNav'
 import { MobileNav } from './MobileNav'
-import { headerLinks, type NavLink, SITE_SECTIONS } from './nav'
+import { headerLinks, type NavLink, siteSections } from './nav'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
  * The masthead: an optional notice line, then mark and rubricated name at the start, the
- * sections, search and theme at the end, over the full-ink rule. On narrow screens the
- * sections fold behind a menu button and open in the flow below the row.
+ * sections, search and theme at the end, over the full-ink rule. `links` are all the
+ * sections: the row shows those marked `header`; on narrow screens every section folds
+ * behind a menu button and opens in the flow below the row.
  */
 export function Masthead({ links, banner }: { links: readonly NavLink[]; banner: string | null }) {
   return (
@@ -46,7 +48,7 @@ export function Masthead({ links, banner }: { links: readonly NavLink[]; banner:
           <span className="text-lg font-bold text-rubric sm:text-2xl">{ar.site.name}</span>
         </Link>
         <div className="ms-auto flex items-center gap-x-4">
-          <MainNav links={links} />
+          <MainNav links={headerLinks(links)} />
           <div className="flex items-center gap-1">
             <HeaderSearch />
             {/* With sections, narrow screens switch the theme from the menu. */}
@@ -62,6 +64,6 @@ export function Masthead({ links, banner }: { links: readonly NavLink[]; banner:
 }
 
 export async function SiteHeader() {
-  const { banner } = await loadShellSettings()
-  return <Masthead links={headerLinks(SITE_SECTIONS)} banner={banner} />
+  const [{ banner }, content] = await Promise.all([loadShellSettings(), loadSectionContent()])
+  return <Masthead links={siteSections(content)} banner={banner} />
 }

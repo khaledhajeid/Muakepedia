@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
 
+import { EmptyNotice } from '@/components/site/entries'
 import { LetterStrip } from '@/components/site/LetterStrip'
 import { ar } from '@/i18n/ar'
 import { letterAnchor, OTHER, type LetterGroup } from '@/lib/alphabet'
@@ -104,9 +105,7 @@ export default async function AzIndexPage() {
             ))}
           </>
         ) : (
-          <p className="mx-auto max-w-measure border-t border-rule-strong pt-6 text-center text-lg">
-            {t.empty}
-          </p>
+          <EmptyNotice>{t.empty}</EmptyNotice>
         )}
       </div>
     </div>

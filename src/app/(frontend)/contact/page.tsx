@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 
 import { ContactForm } from '@/components/contact/ContactForm'
-import { Section } from '@/components/site/entries'
+import { EmptyNotice, Section } from '@/components/site/entries'
 import { CONTACT_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { CONTACT_OPEN, type SendContact } from '@/lib/contact'
@@ -47,11 +47,19 @@ export default async function ContactPage() {
     <div className="mx-auto max-w-page px-5 pb-8 sm:px-8">
       <header className="mx-auto max-w-measure pt-16 pb-6 text-center sm:pt-20">
         <h1 className="text-4xl leading-tight font-bold text-balance text-rubric">{t.title}</h1>
-        <p className="mt-6 text-xl leading-loose text-balance">{t.intro}</p>
+        <p className="mt-6 text-xl leading-loose text-balance">
+          {hasChannel ? t.intro : t.introPending}
+        </p>
       </header>
 
-      <Section id="channels" title={t.channels} size="md">
-        {hasChannel ? (
+      {!hasChannel && (
+        <div className="pt-4 pb-12">
+          <EmptyNotice>{t.noChannels}</EmptyNotice>
+        </div>
+      )}
+
+      {hasChannel && (
+        <Section id="channels" title={t.channels} size="md">
           <dl className="mt-2 max-w-measure">
             {email && (
               <Channel term={t.email}>
@@ -100,10 +108,8 @@ export default async function ContactPage() {
               </Channel>
             )}
           </dl>
-        ) : (
-          <p className="mt-6 max-w-measure text-lg leading-loose">{t.noChannels}</p>
-        )}
-      </Section>
+        </Section>
+      )}
 
       {send && (
         <Section id="write" title={t.write} note={t.writeNote} size="md">

@@ -2,10 +2,11 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { ar } from '@/i18n/ar'
+import { loadSectionContent } from '@/lib/siteSections'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import type { ShellSettings } from '@/lib/siteSettings'
 
-import { type NavLink, SITE_SECTIONS } from './nav'
+import { type NavLink, siteSections } from './nav'
 
 const LICENCE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/deed.ar'
 const platforms = ar.sitePages.settings.platforms
@@ -145,5 +146,6 @@ export function Colophon({
 }
 
 export async function SiteFooter() {
-  return <Colophon links={SITE_SECTIONS} settings={await loadShellSettings()} />
+  const [settings, content] = await Promise.all([loadShellSettings(), loadSectionContent()])
+  return <Colophon links={siteSections(content)} settings={settings} />
 }

@@ -4,6 +4,8 @@ import type { ReactNode } from 'react'
 import { ar } from '@/i18n/ar'
 import type { ArticleTeaser } from '@/lib/home'
 
+import { TREE_PATH } from './nav'
+
 /*
  * The edition's entry lists (DESIGN.md "Article entries"), shared by the home and the node
  * pages: a section opened by the apparatus rule, and articles as entries, never cards.
@@ -84,5 +86,26 @@ export function ArticleList({
         </li>
       ))}
     </List>
+  )
+}
+
+/**
+ * What a page says while it has nothing to list (P3-21): the notice at lead size in the
+ * measure under a full-ink rule, centered under the title block, then the way on to the
+ * classification tree, which always has something to read.
+ */
+export function EmptyNotice({ children }: { children: ReactNode }) {
+  return (
+    <div
+      data-empty=""
+      className="mx-auto max-w-measure border-t border-rule-strong pt-6 text-center"
+    >
+      <p className="text-lg leading-loose text-pretty">{children}</p>
+      <p className="mt-4 font-label">
+        <Link href={TREE_PATH} className="inline-flex min-h-11 items-center">
+          {ar.search.browseTree}
+        </Link>
+      </p>
+    </div>
   )
 }

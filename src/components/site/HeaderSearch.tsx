@@ -13,7 +13,9 @@ const iconLink =
 
 /**
  * The masthead's search: a field on wide screens, an icon to the search page on narrow
- * ones. The home and search pages carry their own field, so there it is the icon alone.
+ * ones. The home and search pages carry their own field, so there it is the icon alone;
+ * so are the not-found, error and tombstone pages, which styles.css finds by their ways
+ * on (`.mk-lost__ways`), since their address says nothing (P3-21).
  */
 export function HeaderSearch() {
   const pathname = usePathname()
@@ -26,10 +28,10 @@ export function HeaderSearch() {
   if (ownField) return link
   return (
     <>
-      <div className="hidden lg:block">
+      <div className="mk-header-field hidden lg:block">
         <SearchForm compact id="header-search" />
       </div>
-      <div className="lg:hidden">{link}</div>
+      <div className="mk-header-icon lg:hidden">{link}</div>
     </>
   )
 }

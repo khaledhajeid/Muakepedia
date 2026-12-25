@@ -169,15 +169,6 @@ export async function runSearch(req: SearchRequest): Promise<SearchOutcome> {
   }
 }
 
-const CODE = /^MA[AKCD]-[A-Z0-9]+$/
-
-/** The hit whose code the reader typed exactly («maa-000012» too), to go straight to it. */
-export function exactCodeHit(q: string, hits: SearchHit[]): SearchHit | null {
-  const code = q.trim().toUpperCase()
-  if (!CODE.test(code)) return null
-  return hits.find((hit) => hit.code === code) ?? null
-}
-
 export type Suggestion = Pick<SearchHit, 'kind' | 'code' | 'href' | 'title' | 'titleEn'>
 
 /** Up to `SUGGEST_LIMIT` entries for what the reader is typing; empty when there is no server. */
