@@ -62,7 +62,7 @@ export default async function HomePage() {
                 {domain.linked ? (
                   <Link
                     href={publicPaths.node(domain.code)}
-                    className="text-xl text-ink no-underline hover:text-rubric hover:underline"
+                    className="text-xl font-bold text-rubric no-underline hover:text-rubric-hover hover:underline"
                   >
                     {domain.name}
                   </Link>

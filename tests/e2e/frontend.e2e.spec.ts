@@ -1,10 +1,20 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 
 import config from '../../src/payload.config.js'
 import { expectNoA11yViolations } from '../helpers/a11y'
 import { publishable } from '../helpers/checklist'
 import { cleanupTree, codeMaker } from '../helpers/tree'
+
+/**
+ * A section is in the footer exactly when its page has something on it (P3-21): the page
+ * shows its empty notice (`[data-empty]`) when it hasn't, and the footer leaves it out.
+ */
+async function expectListedWhenFilled(page: Page, name: string, href: string) {
+  const link = page.locator('footer').getByRole('link', { name, exact: true })
+  if (await page.locator('main [data-empty]').count()) await expect(link).toHaveCount(0)
+  else await expect(link).toHaveAttribute('href', href)
+}
 
 test.describe('Public site', () => {
   test('home page is Arabic, RTL and lists the domains', async ({ page }) => {
@@ -32,16 +42,20 @@ test.describe('Public site', () => {
 
   test('inner pages carry a masthead search field on wide screens', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
+    const icon = page.locator('header').getByRole('link', { name: 'البحث في الموسوعة' })
+    // A page that isn't there carries its own field: the masthead keeps the icon only.
     await page.goto('/d/MAD-NOPE')
+    await expect(page.locator('main').getByRole('combobox')).toBeVisible()
+    await expect(page.locator('header').getByRole('combobox')).toBeHidden()
+    await expect(icon).toBeVisible()
+    await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
     const field = page.locator('header').getByRole('combobox')
     await field.fill('خلية')
     await field.press('Enter')
     await expect(page).toHaveURL(/\/%D8%A8%D8%AD%D8%AB\?q=/)
     // The search page has its own field: the masthead keeps the icon only.
     await expect(page.locator('header').getByRole('combobox')).toHaveCount(0)
-    await expect(
-      page.locator('header').getByRole('link', { name: 'البحث في الموسوعة' }),
-    ).toBeVisible()
+    await expect(icon).toBeVisible()
   })
 
   test('classification tree page opens branches by keyboard and filters', async ({ page }) => {
@@ -55,7 +69,7 @@ test.describe('Public site', () => {
       ).toHaveAttribute('aria-current', 'page')
 
     // Built at deploy time (ISR): before the tree's release is approved it says so.
-    const tree = page.locator('ul[aria-label="عقد شجرة التصنيف"]')
+    const tree = page.locator('ul[aria-label="مداخل شجرة التصنيف"]')
     if (!(await tree.count())) {
       await expect(page.getByText('شجرة التصنيف قيد الاعتماد')).toBeVisible()
       return
@@ -83,7 +97,7 @@ test.describe('Public site', () => {
 
   test('a tree row leads to its node page, within the tree section', async ({ page }) => {
     await page.goto('/%D8%A7%D9%84%D8%AA%D8%B5%D9%86%D9%8A%D9%81')
-    const first = page.locator('ul[aria-label="عقد شجرة التصنيف"] a').first()
+    const first = page.locator('ul[aria-label="مداخل شجرة التصنيف"] a').first()
     test.skip(!(await first.count()), 'no approved node yet')
     const name = (await first.innerText()).trim()
     await first.click()
@@ -118,19 +132,20 @@ test.describe('Public site', () => {
     })
   }
 
-  test('A–Z index page is a masthead section and its letters lead to their groups', async ({
+  test('A–Z index page is a masthead section once filled, its letters lead to their groups', async ({
     page,
   }) => {
     const response = await page.goto('/%D8%A7%D9%84%D9%81%D9%87%D8%B1%D8%B3')
     expect(response?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText('الفهرس الألفبائي')
-    await expect(page.locator('header a[aria-current="page"]').first()).toHaveText('الفهرس')
-    // Built at deploy time (ISR): with no published article it says the index fills as they come.
+    // With no published article it says the index fills as they come, and is no section yet.
     const letters = page.getByRole('navigation', { name: 'حروف الفهرس' })
     if (!(await letters.count())) {
       await expect(page.getByText('لم تُنشر مقالات بعد')).toBeVisible()
+      await expect(page.locator('header a[href="/الفهرس"]')).toHaveCount(0)
       return
     }
+    await expect(page.locator('header a[aria-current="page"]').first()).toHaveText('الفهرس')
     const link = letters.locator('a').first()
     const target = (await link.getAttribute('href')) as string
     await link.click()
@@ -148,14 +163,11 @@ test.describe('Public site', () => {
     })
   }
 
-  test('authors page is a footer section', async ({ page }) => {
+  test('authors page is a footer section once it lists an author', async ({ page }) => {
     const response = await page.goto('/%D8%A7%D9%84%D9%85%D8%A4%D9%84%D9%81%D9%88%D9%86')
     expect(response?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText('المؤلفون')
-    await expect(page.locator('footer').getByRole('link', { name: 'المؤلفون' })).toHaveAttribute(
-      'href',
-      '/المؤلفون',
-    )
+    await expectListedWhenFilled(page, 'المؤلفون', '/المؤلفون')
   })
 
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -168,15 +180,12 @@ test.describe('Public site', () => {
 
   const ABOUT = encodeURI('/عن-الموسوعة')
 
-  test('about page is a footer section and shows no email', async ({ page }) => {
+  test('about page is a footer section once it has text, and shows no email', async ({ page }) => {
     const response = await page.goto(ABOUT)
     expect(response?.status()).toBe(200)
     // The title is the Super Admin's to edit; the page has one.
     await expect(page.locator('h1')).toHaveCount(1)
-    await expect(page.locator('footer').getByRole('link', { name: 'عن الموسوعة' })).toHaveAttribute(
-      'href',
-      '/عن-الموسوعة',
-    )
+    await expectListedWhenFilled(page, 'عن الموسوعة', '/عن-الموسوعة')
     // Team members' addresses never reach the page (only the site's contacts, in the footer).
     await expect(page.locator('main a[href^="mailto:"]')).toHaveCount(0)
   })
@@ -191,15 +200,13 @@ test.describe('Public site', () => {
 
   const POLICIES = encodeURI('/السياسات')
 
-  test('policies page is a footer section and leads to each published document', async ({
+  test('policies page is a footer section once published, and leads to each document', async ({
     page,
   }) => {
     const response = await page.goto(POLICIES)
     expect(response?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText('السياسات والمنهج')
-    await expect(
-      page.locator('footer').getByRole('link', { name: 'السياسات والمنهج' }),
-    ).toHaveAttribute('href', '/السياسات')
+    await expectListedWhenFilled(page, 'السياسات والمنهج', '/السياسات')
     // Documents appear only once published; follow one when there is.
     const doc = page.locator('#documents ~ ul a, section[aria-labelledby="documents"] li a').first()
     if (await doc.count()) {
@@ -221,17 +228,17 @@ test.describe('Public site', () => {
 
   const CONTACT = encodeURI('/اتصل-بنا')
 
-  test('contact page is a footer section with the official channels and no form yet', async ({
+  test('contact page is a footer section once a channel is set, and has no form yet', async ({
     page,
   }) => {
     const response = await page.goto(CONTACT)
     expect(response?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText('اتصل بنا')
-    await expect(page.locator('footer').getByRole('link', { name: 'اتصل بنا' })).toHaveAttribute(
-      'href',
-      '/اتصل-بنا',
-    )
-    await expect(page.getByRole('heading', { name: 'القنوات الرسمية' })).toBeVisible()
+    await expectListedWhenFilled(page, 'اتصل بنا', '/اتصل-بنا')
+    // The channels when there are any, else the notice that none is announced yet.
+    const channels = page.getByRole('heading', { name: 'القنوات الرسمية' })
+    if (await page.locator('main [data-empty]').count()) await expect(channels).toHaveCount(0)
+    else await expect(channels).toBeVisible()
     // The form joins with its endpoint (P4-03); until then nothing on the page can be sent.
     await expect(page.locator('main form')).toHaveCount(0)
   })
@@ -302,7 +309,9 @@ test.describe('Error pages', () => {
         'href',
         '/التصنيف',
       )
-      await expect(ways.getByRole('link', { name: 'الفهرس' })).toHaveAttribute('href', '/الفهرس')
+      // The index is a way on once it is a section of the site, i.e. lists an article.
+      const listed = await page.locator('footer').getByRole('link', { name: 'الفهرس' }).count()
+      await expect(ways.getByRole('link', { name: 'الفهرس' })).toHaveCount(listed)
     }
     // The search on the page leads to the search page.
     const field = page.locator('main').getByRole('combobox')

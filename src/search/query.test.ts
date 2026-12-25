@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  exactCodeHit,
-  filterClauses,
-  MAX_PAGE,
-  parseSearchParams,
-  type SearchHit,
-  searchHref,
-} from './query'
+import { filterClauses, MAX_PAGE, parseSearchParams, searchHref } from './query'
 
 describe('parseSearchParams', () => {
   it('keeps checked values and drops the rest', () => {
@@ -74,16 +67,5 @@ describe('searchHref', () => {
     )
     expect(searchHref('/بحث', { domain: 'MAK-QZA', page: 2 })).toBe('/بحث?domain=MAK-QZA&page=2')
     expect(searchHref('/بحث', {})).toBe('/بحث')
-  })
-})
-
-describe('exactCodeHit', () => {
-  const hit = { code: 'MAA-000012', href: '/مقالة/x' } as SearchHit
-  it('finds the hit whose code was typed, in any case', () => {
-    expect(exactCodeHit(' maa-000012 ', [hit])).toBe(hit)
-  })
-  it('ignores words and other codes', () => {
-    expect(exactCodeHit('خلية', [hit])).toBeNull()
-    expect(exactCodeHit('MAA-000013', [hit])).toBeNull()
   })
 })

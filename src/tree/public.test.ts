@@ -105,7 +105,7 @@ describe('counts in Arabic', () => {
       '١٠٣ مقالات',
     ])
     expect(ar.counts.domains(7)).toBe('٧ مجالات')
-    expect(ar.counts.nodes(30)).toBe('٣٠ عقدة')
+    expect(ar.counts.nodes(30)).toBe('٣٠ مدخلًا')
   })
 })
 

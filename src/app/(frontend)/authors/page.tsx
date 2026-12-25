@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
 
+import { EmptyNotice } from '@/components/site/entries'
 import { ar } from '@/i18n/ar'
 import { loadAuthorIndex } from '@/lib/authorPage'
 
@@ -69,9 +70,7 @@ export default async function AuthorsPage() {
             ))}
           </ul>
         ) : (
-          <p className="mx-auto max-w-measure border-t border-rule-strong pt-6 text-center text-lg">
-            {t.empty}
-          </p>
+          <EmptyNotice>{t.empty}</EmptyNotice>
         )}
       </div>
     </div>

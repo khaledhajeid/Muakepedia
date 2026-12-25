@@ -25,7 +25,7 @@ export const ar = {
     footer: 'صفحات الموسوعة',
   },
   footer: {
-    pages: 'الموسوعة',
+    pages: 'الأقسام',
     contact: 'التواصل',
     email: 'البريد',
     phone: 'الهاتف',
@@ -36,13 +36,13 @@ export const ar = {
   search: {
     open: 'البحث في الموسوعة',
     label: 'ابحث في الموسوعة',
-    placeholder: 'مصطلح، أو موضوع، أو رمز مقالة',
+    placeholder: 'مصطلح، أو موضوع، أو رمز مدخل',
     placeholderShort: 'ابحث في الموسوعة',
     submit: 'بحث',
     pageTitle: 'البحث',
     /** The page title with the words searched for. */
     titleFor: (q: string) => `البحث عن «${q}»`,
-    hint: 'ابحث بالمصطلح العربي أو بالاسم الإنجليزي أو برمز المدخل، مثل MAA-000012.',
+    hint: 'ابحث بالمصطلح العربي أو بالاسم الإنجليزي أو برمز المدخل، مثل MAK-NSC.',
     unavailable: 'البحث غير متاح الآن. جرّب بعد قليل، أو تصفّح شجرة التصنيف.',
     browseTree: 'تصفّح شجرة التصنيف',
     /** «١٢ نتيجة» with Arabic number agreement. */
@@ -104,18 +104,20 @@ export const ar = {
     nav: 'شجرة التصنيف',
     title: 'شجرة التصنيف المعرفي',
     intro:
-      'تنتظم مقالات الموسوعة في شجرة من خمسة مستويات، من المجال المعرفي إلى الموضوع الدقيق. لكل عقدة رمز ثابت لا يتغير، وإلى جانبها عدد المقالات المنشورة فيها وفيما تحتها.',
+      'تنتظم مقالات الموسوعة في شجرة من خمسة مستويات، من المجال المعرفي إلى الموضوع الدقيق. لكل مدخل فيها رمز ثابت لا يتغير.',
+    /** Added to the introduction once an article is counted in the tree. */
+    introCounts: 'وإلى جانب كل مدخل عدد المقالات المنشورة فيه وفيما تحته.',
     /** `version` and `count` already in Arabic-Indic digits. */
     summary: (version: string, domains: string, nodes: string) =>
       `الإصدار ${version}، ${domains}، ${nodes}`,
     pending: 'شجرة التصنيف قيد الاعتماد، وتظهر هنا حين تعتمد القيادة العلمية إصدارها الأول.',
     filterLabel: 'تصفية الشجرة',
-    filterPlaceholder: 'اسم عقدة، أو مرادف، أو رمز',
+    filterPlaceholder: 'اسم مدخل، أو مرادف، أو رمز',
     expandAll: 'توسيع الكل',
     collapseAll: 'طي الكل',
-    treeLabel: 'عقد شجرة التصنيف',
+    treeLabel: 'مداخل شجرة التصنيف',
     results: 'نتائج التصفية',
-    noMatch: (q: string) => `لا عقدة تطابق «${q}».`,
+    noMatch: (q: string) => `لا مدخل يطابق «${q}».`,
     matches: (n: string) => `النتائج: ${n}`,
     within: 'ضمن',
     /** The disclosure beside a node's name, which opens its branches. */
@@ -169,6 +171,8 @@ export const ar = {
     nav: 'عن الموسوعة',
     /** The page's description when the about text has no introduction. */
     description: 'موسوعة مُواكب عربي العلمية: رسالتها ومنهجها وفريق العمل فيها.',
+    /** Before the about text or any team member is published. */
+    pending: 'يظهر هنا تعريف الموسوعة ورسالتها وفريق العمل فيها حين يُنشر.',
   },
   /** The policies page and the foundational documents (P3-17). */
   policyPages: {
@@ -199,7 +203,7 @@ export const ar = {
   errorPages: {
     notFound: {
       title: 'الصفحة غير موجودة',
-      body: 'لم نجد صفحة بهذا العنوان. ربما تغيّر الرابط أو كُتب خطأً. ابحث في الموسوعة، أو ابدأ من شجرة التصنيف أو الفهرس.',
+      body: 'لم نجد صفحة بهذا العنوان. ربما تغيّر الرابط أو كُتب خطأً. ابحث في الموسوعة، أو ابدأ من أحد الروابط أدناه.',
     },
     error: {
       title: 'تعذّر عرض الصفحة',
@@ -223,6 +227,9 @@ export const ar = {
     title: 'اتصل بنا',
     intro:
       'لأسئلتكم وملاحظاتكم على الموسوعة ومقالاتها، تواصلوا مع هيئة التحرير عبر القنوات الرسمية.',
+    /** The introduction while no channel is set: says what the page is for, promises none. */
+    introPending:
+      'هنا تُعلَن قنوات التواصل مع هيئة التحرير، لأسئلتكم وملاحظاتكم على الموسوعة ومقالاتها.',
     description: 'القنوات الرسمية للتواصل مع موسوعة مُواكب عربي العلمية وهيئة تحريرها.',
     channels: 'القنوات الرسمية',
     /** Before the Super Admin sets any channel in the site settings. */
@@ -306,13 +313,13 @@ export const ar = {
       const mod = n % 100
       return mod >= 3 && mod <= 10 ? `${d} مجالات` : `${d} مجالًا`
     },
-    /** «عقدة واحدة · عقدتان · ٥ عقد · ١٢ عقدة». */
+    /** The tree's nodes, as readers know them: «مدخل واحد · مدخلان · ٥ مداخل · ١٢ مدخلًا». */
     nodes: (n: number) => {
       const d = new Intl.NumberFormat('ar-u-nu-arab').format(n)
-      if (n === 1) return 'عقدة واحدة'
-      if (n === 2) return 'عقدتان'
+      if (n === 1) return 'مدخل واحد'
+      if (n === 2) return 'مدخلان'
       const mod = n % 100
-      return mod >= 3 && mod <= 10 ? `${d} عقد` : `${d} عقدة`
+      return mod >= 3 && mod <= 10 ? `${d} مداخل` : `${d} مدخلًا`
     },
   },
   /** Article levels (Doc 1 §9.2, table 11). */
@@ -778,7 +785,7 @@ export const ar = {
     aiUse: 'استعمال الذكاء الاصطناعي',
     acknowledgements: 'شكر وتقدير',
     licence: 'الترخيص',
-    licenceText: 'تُنشر المقالة بترخيص المشاع الإبداعي، النسبة والمشاركة بالمثل ٤٫٠',
+    licenceText: 'تُنشر المقالة بترخيص المشاع الإبداعي، النسبة والمشاركة بالمثل',
     feedback: 'ملاحظاتك',
     feedbackLink: 'أبلغ عن خطأ أو أرسل ملاحظة',
     feedbackSubject: (code: string) => `ملاحظة على المقالة ${code}`,

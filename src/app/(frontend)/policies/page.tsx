@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
 
-import { dateFormat, Section } from '@/components/site/entries'
+import { dateFormat, EmptyNotice, Section } from '@/components/site/entries'
 import { displayVersion } from '@/editorial/versions'
 import { ar } from '@/i18n/ar'
 import { loadPoliciesHub, POLICIES_PATH } from '@/lib/policyPages'
@@ -37,30 +37,38 @@ export default async function PoliciesPage() {
         <p className="mt-6 text-xl leading-loose text-balance">{t.intro}</p>
       </header>
 
-      <Section id="documents" title={t.documents} size="md">
-        {documents.length > 0 ? (
-          <ul className="mt-2">
-            {documents.map((doc) => (
-              <li key={doc.slug} className="border-b border-rule py-4">
-                <Link
-                  href={doc.href}
-                  className="text-xl text-ink no-underline hover:text-rubric hover:underline"
-                >
-                  {doc.title}
-                </Link>
-                <p className="mt-2 flex flex-wrap items-baseline gap-x-3 font-label text-sm text-ink-muted">
-                  <span>{t.version(displayVersion(doc.version.label))}</span>
-                  <time dateTime={doc.version.effectiveDate}>
-                    {t.effective(day(doc.version.effectiveDate))}
-                  </time>
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-6 max-w-measure text-lg leading-loose">{t.pending}</p>
-        )}
-      </Section>
+      {documents.length === 0 && selections.length === 0 && (
+        <div className="pt-4 pb-12">
+          <EmptyNotice>{t.pending}</EmptyNotice>
+        </div>
+      )}
+
+      {(documents.length > 0 || selections.length > 0) && (
+        <Section id="documents" title={t.documents} size="md">
+          {documents.length > 0 ? (
+            <ul className="mt-2">
+              {documents.map((doc) => (
+                <li key={doc.slug} className="border-b border-rule py-4">
+                  <Link
+                    href={doc.href}
+                    className="text-xl text-ink no-underline hover:text-rubric hover:underline"
+                  >
+                    {doc.title}
+                  </Link>
+                  <p className="mt-2 flex flex-wrap items-baseline gap-x-3 font-label text-sm text-ink-muted">
+                    <span>{t.version(displayVersion(doc.version.label))}</span>
+                    <time dateTime={doc.version.effectiveDate}>
+                      {t.effective(day(doc.version.effectiveDate))}
+                    </time>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-6 max-w-measure text-lg leading-loose">{t.pending}</p>
+          )}
+        </Section>
+      )}
 
       {selections.length > 0 && (
         <Section id="selections" title={t.selections} note={t.selectionsNote} size="md">

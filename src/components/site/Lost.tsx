@@ -1,22 +1,33 @@
+'use client'
+
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { type ReactNode, use, useId } from 'react'
 
 import { ar } from '@/i18n/ar'
 
 import { INDEX_PATH, TREE_PATH } from './nav'
 import { SearchForm } from './SearchForm'
+import { SiteSectionsContext } from './SectionsContext'
 
 const t = ar.errorPages
 
-/** The ways on from a page that isn't there: the start page, the tree and the A–Z index. */
+/**
+ * The ways on from a page that isn't there: the start page, the tree and the A–Z index (the
+ * index once it is listed, P3-21).
+ */
 export function LostWays() {
+  const sections = use(SiteSectionsContext)
+  const titleId = useId()
   const links = [
     { href: '/', label: t.home },
     { href: TREE_PATH, label: ar.treePage.nav },
-    { href: INDEX_PATH, label: ar.azPage.nav },
+    ...(sections.includes(INDEX_PATH) ? [{ href: INDEX_PATH, label: ar.azPage.nav }] : []),
   ]
   return (
-    <nav aria-label={t.ways} className="mk-lost__ways">
+    <nav aria-labelledby={titleId} className="mk-lost__ways">
+      <h2 id={titleId} className="mk-lost__ways-title">
+        {t.ways}
+      </h2>
       <ul>
         {links.map((l) => (
           <li key={l.href}>

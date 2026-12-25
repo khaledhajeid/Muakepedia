@@ -39,6 +39,8 @@ export function MetaStrip({
   minutes: number
 }) {
   const { code, level, versionNumber: version, reviewLevel } = article
+  // No recorded review is no fact about the article, so it isn't shown (P3-21).
+  const reviewed = reviewLevel && reviewLevel !== 'none' ? reviewLevel : null
   return (
     <dl className="mk-meta">
       {code && (
@@ -61,9 +63,9 @@ export function MetaStrip({
       )}
       {facts.publishedAt && <Fact term={t.published}>{date(facts.publishedAt)}</Fact>}
       {facts.reviewedAt && <Fact term={t.reviewed}>{date(facts.reviewedAt)}</Fact>}
-      {reviewLevel && (
+      {(reviewed || facts.reviewDue) && (
         <Fact term={t.review}>
-          <strong className="mk-meta__review">{t.reviewLevels[reviewLevel]}</strong>
+          {reviewed && <strong className="mk-meta__review">{t.reviewLevels[reviewed]}</strong>}
           {facts.reviewDue && <span className="mk-meta__due">{t.reviewDue}</span>}
         </Fact>
       )}

@@ -6,7 +6,7 @@ import { getPayload } from 'payload'
 import { cache } from 'react'
 
 import { ArticleBody, bodyContext, Footnotes, hasText } from '@/components/body/render'
-import { Section } from '@/components/site/entries'
+import { EmptyNotice, Section } from '@/components/site/entries'
 import { ABOUT_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { type AboutPage as About, loadAboutPage, type TeamCard } from '@/lib/aboutPage'
@@ -55,6 +55,12 @@ export default async function AboutPage() {
         <h1 className="text-4xl leading-tight font-bold text-balance text-rubric">{page.title}</h1>
         {page.intro && <p className="mt-6 text-xl leading-loose text-balance">{page.intro}</p>}
       </header>
+
+      {!page.intro && !hasText(page.body) && page.team.length === 0 && (
+        <div className="pb-12">
+          <EmptyNotice>{ar.aboutPage.pending}</EmptyNotice>
+        </div>
+      )}
 
       {ctx && hasText(page.body) && (
         <div className="mx-auto max-w-measure">

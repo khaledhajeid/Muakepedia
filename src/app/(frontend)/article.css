@@ -634,6 +634,8 @@
      text's full height so the contents can stay in view within it. */
   .mk-article__grid {
     display: grid;
+    /* A full measure even for a short text, so it lines up with the head (P3-21). */
+    grid-template-columns: minmax(0, var(--container-measure));
     justify-content: center;
   }
   .mk-article__grid > * {

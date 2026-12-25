@@ -180,7 +180,7 @@ A single centered column system. The page container is 72rem (`page`) with a 1.2
 
 Title blocks are centered with large vertical air (4rem top on phones, 6rem from 640px; 3.5–5rem below). Within a title block, elements stack at 1.5rem, the search field drops 3rem. Section headings and their notes sit on a shared baseline, start- and end-aligned, wrapping on narrow screens. The apparatus list is one column on phones and two columns from 640px, filled column-first (grid-flow column, 4 rows) with a 3rem column gap, so reading order runs down the first column before the second. The footer is separated by 6rem and a hairline.
 
-The masthead is a thin bar: mark and rubricated name at the start, sections and icon actions pushed to the end with `margin-inline-start: auto`. Sections are listed only when their pages exist.
+The masthead is a thin bar: mark and rubricated name at the start, sections and icon actions pushed to the end with `margin-inline-start: auto`. Sections are listed only when their pages exist and have something on them.
 
 **The Measure Rule.** No block of Arabic running text exceeds 40rem. Wider containers hold lists and structure, never prose.
 
@@ -192,7 +192,7 @@ The article page inherits this world: the 40rem `measure` token, the Amiri body 
 
 - **Byline:** «بقلم» and the names in the label face, `ink-muted`; a name with a public profile is a text button in `ink` with a dotted `rule-strong` underline (rubric on hover and while open) that opens the author's card. Names without a profile stay text; names do not link until author pages exist.
 - **Author card:** the one summoned leaf (see the Printed-Leaf Rule): opens after a 300ms rest of the pointer, or on click or Enter, stays while the pointer is on it, closes with Escape (focus back on the name) or when focus leaves. Below the byline line, the measure wide: the name in rubric Amiri bold 1.125rem, the English name and title/affiliation in muted label, a hairline, the bio in Amiri 1rem, the ORCID as a Latin run linking to orcid.org.
-- **Meta strip:** the provenance strip's form (hairlines above and below, centered, wrapping): pairs of a muted 0.75rem term and its value: code (tracked Latin code style), level, version (rubric bold link to the fixed, citable version), publication date, last review (only when on another day), the review passed (rubric bold; «due for review» muted beside it once the periodic date has passed), reading time. Dates and numbers in Arabic-Indic digits. A fact shows only when true of the article.
+- **Meta strip:** the provenance strip's form (hairlines above and below, centered, wrapping): pairs of a muted 0.75rem term and its value: code (tracked Latin code style), level, version (rubric bold link to the fixed, citable version), publication date, last review (only when on another day), the review passed (rubric bold; none when no review is recorded; «due for review» muted once the periodic date has passed), reading time. Dates and numbers in Arabic-Indic digits. A fact shows only when true of the article.
 
 **Action bar (P3-06).** Under the meta strip, centered: text-plus-icon buttons in the label face (0.9375rem, `rubric`, hover `rubric-hover`, 44px tall, no fill or border), like the search submit: «استشهد», «شارك», «العرض», «اطبع أو احفظ PDF» (P3-11), and «اقترح تعديلًا» once its endpoint exists (P4-01; until then the button is absent, never disabled). Cite shows only for an article with a version, since a citation points at the fixed version's address. Share opens the device's share sheet where there is one; otherwise it copies the article's address and the button reads «تم نسخ رابط المقالة» for a moment.
 
@@ -301,7 +301,7 @@ The tree page sets the classification as an apparatus of nested entries.
 - **Levels:** each level's list is inset and drawn with a 1px `rule` hairline down its start edge, never boxed.
 - **Controls:** the filter is a ruled field (label above in the label face, 1.125rem Amiri input, full-ink baseline that turns rubric and thickens on focus); expand and collapse are rubric text buttons in the label face. While filtering, the tree gives way to a results list: a muted count over the full-ink rule, then rows with the node's place («ضمن …») in muted label text beneath the name.
 - **Empty:** before any node is public, a centered lead-size notice under the full-ink rule.
-- **Links:** names link to the node's page (domains rubric, others `ink`; hover to `rubric-hover` with the underline). The disclosure is the chevron alone, a 28px target in the row's leading space, so no link sits inside a `<summary>`.
+- **Links:** names link to the node's page (domains rubric, others `ink`; hover to `rubric-hover` with the underline). The disclosure is the chevron alone in the row's leading space, so no link sits inside a `<summary>`; its glyph sits in 28px and its hit area reaches 44px into the start margin, clear of the name.
 
 ### Search page (P3-13)
 
@@ -365,7 +365,7 @@ Set like the policies page: a centered title block (rubric headline «اتصل �
 
 A page that isn't there is still a page of the edition, inside the masthead and footer, never a bare system screen.
 
-- **Not found (404):** set like the search page: centered rubric headline «الصفحة غير موجودة», the explanation at lead size in the measure (the link may have changed or been mistyped), the full search field, then «طرق أخرى» under a hairline: the start page, the tree and the A–Z index as rubric links in the label face, 44px tall. Any unknown address gets it (after a check for a hand-made redirect), and every page that finds nothing.
+- **Not found (404):** set like the search page: centered rubric headline «الصفحة غير موجودة», the explanation at lead size in the measure (the link may have changed or been mistyped), the full search field, then «طرق أخرى» (a muted label-face title) under a hairline: the start page, the tree and the A–Z index (once listed) as rubric links in the label face, 44px tall. Any unknown address gets it (after a check for a hand-made redirect), and every page that finds nothing.
 - **Error (500):** the same frame: «تعذّر عرض الصفحة», saying the fault is ours, a «إعادة المحاولة» button (hairline full border, rubric label text), the error's reference muted in the label face with a note to quote it when writing to us, then the search and the ways on. If the layout itself fails, the same content renders in its own document, the theme following the system.
 - **Tombstone (archived article, 404):** set like the withdrawal notice: the strip «مقالة مؤرشفة» with the code, the title the link pointed at as the headline, one paragraph saying it was archived and its text and versions removed, «كانت ضمن» and the node it sat under after a hairline, then the search filled with its title and the ways on. Its slug, old slugs, code link and version links all show it.
 
@@ -381,13 +381,17 @@ A node's page is an entry of the edition, set like the article page's head.
 
 - **Style:** full-width bar over a 1px full-ink rule; 40px brand mark (brand variant in light, light variant in dark) and the name in Amiri bold rubric (1.125rem on phones, 1.5rem from 640px); at the end, the sections, search and theme.
 - **Notice line:** when Site settings enable a banner, a centered label-face line in `ink` above the bar, closed by a hairline. Plain text, no colour fill.
-- **Sections:** label face, 0.9375rem, `ink`, 44px tall; hover to `rubric`; the current section in `rubric` with a `rule-strong` underline at 0.6em offset (`aria-current="page"`). Listed only once their pages exist (`SITE_SECTIONS`).
-- **Search:** on inner pages from 64rem, a compact ruled field (15rem, body size, short placeholder, icon-only submit) with the search field's focus treatment; elsewhere the search icon button. The home and search pages keep the icon only: their own field is the search.
-- **Mobile (below 48rem):** a menu icon button (lines, a cross when open; `rubric` while open) folds the sections. Open, they lie in the page flow under the bar as apparatus rows (Amiri 1.25rem, hairlines between), followed by the theme switch as a labelled row; nothing overlays the page. Escape and navigation close it. Without sections there is no menu button, and the theme switch stays in the bar.
+- **Sections:** label face, 0.9375rem, `ink`, 44px tall; hover to `rubric`; the current section in `rubric` with a `rule-strong` underline at 0.6em offset (`aria-current="page"`). The row carries the tree, the A–Z index and about; the menu and the footer carry every section. A section is listed only once its page has something on it (`siteSections`, P3-21): the tree always; the index once an article is public; the authors once one credits a listed author; about once it has text or a team; the policies once a document or selection summary is published; contact once a channel is set.
+- **Search:** on inner pages from 64rem, a compact ruled field (15rem, body size, short placeholder, icon-only submit) with the search field's focus treatment; elsewhere the search icon button. The home and search pages keep the icon only: their own field is the search. So do the not-found, error and tombstone pages, which carry the full field.
+- **Mobile (below 48rem):** a menu icon button (lines, a cross when open; `rubric` while open) folds every listed section. Open, they lie in the page flow under the bar as apparatus rows (Amiri 1.25rem, hairlines between), followed by the theme switch as a labelled row; nothing overlays the page. Escape and navigation close it. Without sections there is no menu button, and the theme switch stays in the bar.
+
+### Empty pages
+
+A page with nothing to list yet (A–Z index, authors, about, policies, contact) keeps its centered title block and says so in one place: the notice at lead size in the measure, centered under a full-ink rule, then «تصفّح شجرة التصنيف» as a rubric label-face link, 44px tall (`EmptyNotice`, P3-21). Its introduction promises nothing the page lacks (contact before any channel: «هنا تُعلَن قنوات التواصل…»). Such a page is out of the masthead, menu and footer until it fills.
 
 ### Footer (colophon)
 
-- **Structure:** a hairline above; from 48rem three columns (1.4 : 1 : 1): the encyclopedia (name in rubric Amiri bold 1.25rem, description and publisher in muted label), the sections, the contacts. Columns are titled in rubric Amiri bold 1.125rem. Below, a hairline the width of the content and a line with the licence (`CC BY-SA 4.0` link, `rel="license"`) at the start and the Latin wordmark at the end.
+- **Structure:** a hairline above; from 48rem three columns (1.4 : 1 : 1): the encyclopedia (name in rubric Amiri bold 1.25rem, description and publisher in muted label), the sections («الأقسام»), the contacts. Columns are titled in rubric Amiri bold 1.125rem. Below, a hairline the width of the content and a line with the licence (`CC BY-SA 4.0` link, `rel="license"`) at the start and the Latin wordmark at the end.
 - **Contacts:** a definition list in the label face, muted terms (البريد، الهاتف، العنوان) beside their values; email and phone are Latin runs and links (`mailto:`, `tel:`); accounts as text links named by platform after a hairline, no brand glyphs.
 - **Truth:** a column shows only when it has entries; contacts and accounts come from Site settings and show only when set.
 - **Targets:** links are 44px tall on touch widths, 36px from 48rem.
@@ -402,7 +406,7 @@ The entry list of the edition's apparatus.
 
 - **Row:** Arabic name in Amiri at lead size on the start side; the code in the tracked Latin code style, muted, on the end side; baseline-aligned; 16px vertical padding; 1px rose hairline below.
 - **Opening:** introduced by the short full-ink apparatus rule and a rubric title with a muted label note on the same baseline.
-- **State:** a row whose node has a page links its name (on the home, once the domains come from the approved tree); the documented fallback rows stay text.
+- **State:** a row whose node has a page links its name (on the home, once the domains come from the approved tree), set like the tree's domain rows: rubric bold, so it reads as a link at rest (P3-21); the documented fallback rows stay text in `ink`.
 
 ## Do's and Don'ts
 
