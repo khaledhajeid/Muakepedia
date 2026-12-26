@@ -1,13 +1,21 @@
 /*
- * Readers' suggestions on an article (docs/PLAN.md §5.1 item 2, §6 item 5; Doc 2 §9.1).
+ * Readers' feedback on an article (docs/PLAN.md §5.1 item 2, §6 item 5; Doc 2 §9.1, §14.2):
+ * a suggested edit, a report of an error, or a complaint about the article.
  *
- * P3-06 builds the suggest-edit leaf; the endpoint that receives a suggestion (validation,
- * Turnstile, rate limit, routing to the subtree's editors) is P4-01 and the inbox P4-02.
- * Until then the button stays off the page, so no form is offered that cannot be sent.
- * P4-01 turns `SUGGESTIONS_OPEN` on and passes its sender to the action bar; the limits and
- * the check below are shared by the form and that endpoint.
+ * The leaf (P3-06) and the endpoint (P4-01, src/feedback) share the kinds, the limits and the
+ * check below; the endpoint checks again with its own schema. The leaf is offered only when
+ * the endpoint can take it (Turnstile configured, src/feedback/config.ts). The inbox is P4-02.
  */
-export const SUGGESTIONS_OPEN = false
+
+/** Suggested edit, error report (Doc 2 §9.1), complaint (§14.2). */
+export const FEEDBACK_KINDS = ['suggestion', 'correction', 'complaint'] as const
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
+
+/** The action Turnstile's widget is rendered with and the endpoint expects back. */
+export const TURNSTILE_ACTION = 'feedback'
+
+export const isFeedbackKind = (value: unknown): value is FeedbackKind =>
+  FEEDBACK_KINDS.includes(value as FeedbackKind)
 
 export const SUGGESTION_LIMITS = {
   name: 120,
@@ -17,6 +25,7 @@ export const SUGGESTION_LIMITS = {
 } as const
 
 export type Suggestion = {
+  kind: FeedbackKind
   /** The article's code and the version read, so the editor sees the text the reader saw. */
   article: string
   version: string
@@ -31,7 +40,7 @@ export type SuggestionField = 'name' | 'email' | 'suggestion' | 'quote'
 export type SuggestionError = 'required' | 'email' | 'long'
 
 // One @, something on each side, a dot in the domain; the address is confirmed by use.
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /** What is wrong with a suggestion, field by field; empty when it can be sent. */
 export function checkSuggestion(
@@ -48,5 +57,13 @@ export function checkSuggestion(
   return errors
 }
 
-/** Sends a suggestion; resolves when it was received (P4-01 provides it). */
-export type SendSuggestion = (s: Suggestion) => Promise<void>
+/**
+ * Why the endpoint turned a message away: it fails the check (`invalid`, only when the form
+ * was bypassed), the anti-bot check failed or expired (`verify`), too many from this address
+ * (`limited`), or the article or the service is not there (`unavailable`).
+ */
+export type SendRefusal = 'invalid' | 'verify' | 'limited' | 'unavailable'
+export type SendResult = { ok: true } | { ok: false; reason: SendRefusal }
+
+/** Sends feedback with the Turnstile token; a server action (src/feedback/action.ts). */
+export type SendSuggestion = (s: Suggestion & { token: string }) => Promise<SendResult>

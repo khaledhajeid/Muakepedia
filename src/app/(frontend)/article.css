@@ -583,6 +583,78 @@
     line-height: 1.9;
   }
 
+  /* Feedback (P4-01): the kind as the display leaf's radio row, under the leaf's rule; then
+     Turnstile's widget, its height held so the foot doesn't jump when it draws. */
+  .mk-suggest__kinds {
+    margin-top: 0.75rem;
+  }
+  .mk-suggest__verify {
+    min-height: 4.0625rem;
+    margin-top: 1.5rem;
+  }
+
+  /* The disclosures' feedback line when it opens the leaf: a button set as the page's links. */
+  .mk-link-button {
+    color: var(--rubric);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+    text-decoration-color: var(--rule);
+    cursor: pointer;
+    transition:
+      color 150ms ease-out,
+      text-decoration-color 150ms ease-out;
+  }
+  .mk-link-button:hover {
+    color: var(--rubric-hover);
+    text-decoration-color: currentColor;
+  }
+
+  /* «اقترح تعديلًا» beside a selection (P4-01): an action set on paper inside a full-ink
+     border, square like the leaves and without a shadow; it settles in from just above. */
+  .mk-selection-suggest {
+    position: absolute;
+    z-index: 30;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.875rem 1rem;
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--rubric);
+    white-space: nowrap;
+    cursor: pointer;
+    animation: mk-selection-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: color 150ms ease-out;
+  }
+  .mk-selection-suggest:hover {
+    color: var(--rubric-hover);
+  }
+  .mk-selection-suggest svg {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  @keyframes mk-selection-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.25rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mk-selection-suggest {
+      animation: none;
+    }
+  }
+  @media print {
+    .mk-selection-suggest {
+      display: none;
+    }
+  }
+
   /* A choice on the same ruled baseline: the native list, its arrow drawn as the tree's
      chevron at the end of the line. */
   .mk-field__select {

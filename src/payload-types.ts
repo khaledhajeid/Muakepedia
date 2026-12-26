@@ -72,6 +72,7 @@ export interface Config {
     'revision-requests': RevisionRequest;
     'article-withdrawals': ArticleWithdrawal;
     'editorial-decisions': EditorialDecision;
+    feedback: Feedback;
     concepts: Concept;
     terms: Term;
     'concept-history': ConceptHistory;
@@ -126,6 +127,7 @@ export interface Config {
     'revision-requests': RevisionRequestsSelect<false> | RevisionRequestsSelect<true>;
     'article-withdrawals': ArticleWithdrawalsSelect<false> | ArticleWithdrawalsSelect<true>;
     'editorial-decisions': EditorialDecisionsSelect<false> | EditorialDecisionsSelect<true>;
+    feedback: FeedbackSelect<false> | FeedbackSelect<true>;
     concepts: ConceptsSelect<false> | ConceptsSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     'concept-history': ConceptHistorySelect<false> | ConceptHistorySelect<true>;
@@ -1727,6 +1729,31 @@ export interface EditorialDecision {
   createdAt: string;
 }
 /**
+ * ما أرسله القرّاء من صفحات المقالات: اقتراحات التعديل وبلاغات الأخطاء والشكاوى، مؤرخة بتاريخ وصولها. يرى المحرر ما يخص المقالات في نطاقه عدا الشكاوى، ويرى المشرف العام كل شيء. لا تُحذف.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feedback".
+ */
+export interface Feedback {
+  id: number;
+  kind: 'suggestion' | 'correction' | 'complaint';
+  article?: (number | null) | Article;
+  articleCode: string;
+  version?: string | null;
+  quote?: string | null;
+  message: string;
+  name: string;
+  email: string;
+  receivedAt: string;
+  /**
+   * محررو النطاق الذي كانت فيه المقالة عند وصول الملاحظة. الشكاوى للمشرف العام وحده.
+   */
+  routedEditors?: (number | User)[] | null;
+  ipKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * قائمة فحص الجودة كما وقّعها المحرر العلمي لكل إصدار منشور. تُحفظ عند النشر ولا تُعدَّل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2038,6 +2065,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'editorial-decisions';
         value: number | EditorialDecision;
+      } | null)
+    | ({
+        relationTo: 'feedback';
+        value: number | Feedback;
       } | null)
     | ({
         relationTo: 'concepts';
@@ -2415,6 +2446,25 @@ export interface EditorialDecisionsSelect<T extends boolean = true> {
   withdrawal?: T;
   recordedBy?: T;
   recordedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feedback_select".
+ */
+export interface FeedbackSelect<T extends boolean = true> {
+  kind?: T;
+  article?: T;
+  articleCode?: T;
+  version?: T;
+  quote?: T;
+  message?: T;
+  name?: T;
+  email?: T;
+  receivedAt?: T;
+  routedEditors?: T;
+  ipKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }

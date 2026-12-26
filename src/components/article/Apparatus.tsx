@@ -12,6 +12,8 @@ import {
 import { publicPaths } from '@/lib/publicPaths'
 import type { Article } from '@/payload-types'
 
+import { FeedbackButton } from './FeedbackButton'
+
 const t = ar.articleApparatus
 
 export const LICENCE_URL = 'https://creativecommons.org/licenses/by-sa/4.0/'
@@ -112,15 +114,19 @@ const paragraphs = (text: string | null | undefined) =>
 /**
  * Who answers for the article and what it declares (Doc 2 §8, §10): the scientific editor,
  * the reviewers who agreed to be named, conflicts of interest, substantial AI use, the
- * acknowledgements, the licence and where to send a correction. The rules for what is public
+ * acknowledgements, the licence and where to send a correction: the page's feedback leaf when
+ * it takes feedback (P4-01), else a mail to the site's address. The rules for what is public
  * are applied here too, so a staff preview shows what readers will see.
  */
 export function CreditsSection({
   article,
   contactEmail,
+  feedbackOpen = false,
 }: {
   article: CreditsArticle
   contactEmail?: string | null
+  /** The page's action bar takes feedback; the line opens its leaf as an error report. */
+  feedbackOpen?: boolean
 }) {
   const editor = article.scientificEditorName?.trim()
   const reviewers = (article.creditedReviewers ?? []).filter((r) => r.name?.trim())
@@ -184,12 +190,20 @@ export function CreditsSection({
             </a>
           </p>
         </Row>
-        {mailto && (
+        {feedbackOpen ? (
           <Row term={t.feedback}>
             <p>
-              <a href={mailto}>{t.feedbackLink}</a>
+              <FeedbackButton>{t.feedbackLink}</FeedbackButton>
             </p>
           </Row>
+        ) : (
+          mailto && (
+            <Row term={t.feedback}>
+              <p>
+                <a href={mailto}>{t.feedbackLink}</a>
+              </p>
+            </Row>
+          )
         )}
       </dl>
     </section>

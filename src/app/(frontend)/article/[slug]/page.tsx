@@ -22,6 +22,8 @@ import { Bibliography } from '@/components/body/Bibliography'
 import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { TREE_PATH } from '@/components/site/nav'
+import { sendFeedback } from '@/feedback/action'
+import { feedbackSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
 import { correctionNotice } from '@/lib/articleApparatus'
 import { loadArticlePage, metaFacts } from '@/lib/articlePage'
@@ -115,6 +117,8 @@ export default async function ArticlePage({ params }: Params) {
   const ctx = bodyContext(article.body, data)
   const notice = correctionNotice(article.changelog, article.versionNumber)
   const { email } = await loadShellSettings()
+  // Feedback names the article by its code; it is taken only once Turnstile is set up.
+  const siteKey = article.code ? feedbackSiteKey() : undefined
   const url = new URL(publicPaths.article(article.slug!), siteUrl()).href
   // The live version, cited at its fixed address.
   const citations =
@@ -185,12 +189,13 @@ export default async function ArticlePage({ params }: Params) {
         )}
         <Byline authors={authors} />
         <MetaStrip article={article} facts={metaFacts(article)} minutes={minutes} />
-        {/* Suggest edit joins with its endpoint (P4-01, `SUGGESTIONS_OPEN`). */}
         <ActionBar
           title={article.titleAr}
           url={url}
           citations={citations}
           article={article.code ?? ''}
+          send={sendFeedback}
+          siteKey={siteKey}
         />
         {notice && <CorrectionNotice entry={notice} />}
         {article.code && citations && (
@@ -208,7 +213,7 @@ export default async function ArticlePage({ params }: Params) {
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} citations={ctx.citedFrom} />
         <ArticleLinksSection links={links} />
-        <CreditsSection article={article} contactEmail={email} />
+        <CreditsSection article={article} contactEmail={email} feedbackOpen={!!siteKey} />
         <VersionsSection
           code={article.code}
           changelog={article.changelog}

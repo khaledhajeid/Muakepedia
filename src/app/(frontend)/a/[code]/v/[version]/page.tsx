@@ -19,6 +19,8 @@ import { Byline } from '@/components/article/Byline'
 import { Bibliography } from '@/components/body/Bibliography'
 import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
 import { displayVersion } from '@/editorial/versions'
+import { sendFeedback } from '@/feedback/action'
+import { feedbackSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
 import { loadArticleVersion } from '@/lib/articleVersion'
 import { articleCitations } from '@/lib/cite/article'
@@ -90,6 +92,7 @@ export default async function ArticleVersionPage({ params }: Params) {
 
   const { article, authors, infobox, lead, data, links, current, publishedOn, laterNotices } = fixed
   const { email } = await loadShellSettings()
+  const siteKey = feedbackSiteKey()
   const earlier = current !== fixed.version
   const ctx = bodyContext(article.body, data)
   // This version, at its own fixed address: what is shared is what is cited.
@@ -150,6 +153,8 @@ export default async function ArticleVersionPage({ params }: Params) {
           url={citations.url}
           citations={citations}
           article={article.code ?? code}
+          send={sendFeedback}
+          siteKey={siteKey}
         />
         <PrintSource code={article.code ?? code} version={fixed.version} url={citations.url} />
       </header>
@@ -164,7 +169,7 @@ export default async function ArticleVersionPage({ params }: Params) {
         <Footnotes state={article.body} ctx={ctx} />
         <Bibliography data={data} citations={ctx.citedFrom} />
         <ArticleLinksSection links={links} />
-        <CreditsSection article={article} contactEmail={email} />
+        <CreditsSection article={article} contactEmail={email} feedbackOpen={!!siteKey} />
         <VersionsSection
           code={article.code ?? code}
           changelog={fixed.history}
