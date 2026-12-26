@@ -4,36 +4,25 @@ import { useRef, useState } from 'react'
 
 import { ar } from '@/i18n/ar'
 import type { ArticleCitations } from '@/lib/cite/article'
-import { type SendSuggestion, SUGGESTION_LIMITS } from '@/lib/feedback'
+import type { FeedbackKind, SendSuggestion } from '@/lib/feedback'
 
 import { CiteLeaf } from './CiteLeaf'
 import { DisplayLeaf } from './DisplayLeaf'
+import { useOpenFeedback } from './FeedbackButton'
 import { Icon } from './icons'
+import { selectedPassage } from './selection'
+import { SelectionSuggest } from './SelectionSuggest'
 import { SuggestLeaf } from './SuggestLeaf'
 import { useCopy } from './useCopy'
 
 const t = ar.articleActions
 
-/** The selector of the article's running text, where a selection counts as a quote. */
-const TEXT = '.mk-article__text'
-
-/**
- * The passage selected in the article's text, collapsed and capped; empty when nothing is
- * selected there (a selection in the byline or elsewhere on the page is not a quote).
- */
-function selectedPassage(from: Element): string {
-  const text = from.closest('article')?.querySelector(TEXT)
-  const selection = window.getSelection()
-  if (!text || !selection || selection.isCollapsed || !selection.rangeCount) return ''
-  const range = selection.getRangeAt(0)
-  if (!text.contains(range.commonAncestorContainer)) return ''
-  return selection.toString().replace(/\s+/g, ' ').trim().slice(0, SUGGESTION_LIMITS.quote)
-}
-
 /**
  * The article's action bar (P3-06, P3-11; docs/PLAN.md §5.1 item 2): suggest an edit, cite,
- * share, display, print. Suggest shows only when there is a way to send it (`send`, from
- * P4-01). Share uses the device's share sheet where there is one, else copies the address.
+ * share, display, print. Suggest shows only when there is a way to send it (`send` and the
+ * Turnstile `siteKey`, P4-01); with it, selecting text in the article offers it beside the
+ * selection, and the disclosures' feedback line opens it as an error report. Share uses the
+ * device's share sheet where there is one, else copies the address.
  * Print opens the browser's print dialog, where the page can also be saved as PDF; the print
  * stylesheet lays it out as a document.
  */
@@ -43,6 +32,7 @@ export function ActionBar({
   citations,
   article,
   send,
+  siteKey,
 }: {
   title: string
   /** The address shared: the article's own page, or the fixed version on a version's page. */
@@ -50,11 +40,15 @@ export function ActionBar({
   /** The version's citations; none for an article published before versions existed. */
   citations?: ArticleCitations
   article: string
-  /** A server action (P4-01); the suggest button shows only with it. */
+  /** The feedback endpoint's server action (P4-01); the suggest button shows only with it. */
   send?: SendSuggestion
+  /** Turnstile's site key, set when feedback is open. */
+  siteKey?: string
 }) {
   const [leaf, setLeaf] = useState<'cite' | 'suggest' | 'display' | null>(null)
+  const [kind, setKind] = useState<FeedbackKind>('suggestion')
   const [quote, setQuote] = useState('')
+  const feedback = send && siteKey ? { send, siteKey } : null
   // Taken on pointerdown, before a click could clear the selection; kept for the click.
   const pending = useRef<string | null>(null)
   const { state: shareState, copy } = useCopy()
@@ -68,15 +62,25 @@ export function ActionBar({
     await copy(url)
   }
 
-  const openSuggest = (button: Element) => {
-    setQuote(pending.current ?? selectedPassage(button))
+  const openSuggest = (from: Element, as: FeedbackKind = 'suggestion') => {
+    setQuote(pending.current ?? selectedPassage(from))
     pending.current = null
+    setKind(as)
     setLeaf('suggest')
   }
 
+  const bar = useRef<HTMLDivElement>(null)
+  useOpenFeedback(
+    feedback
+      ? (as) => {
+          if (bar.current) openSuggest(bar.current, as)
+        }
+      : null,
+  )
+
   return (
-    <div className="mk-actions" role="group" aria-label={t.label}>
-      {send && (
+    <div ref={bar} className="mk-actions" role="group" aria-label={t.label}>
+      {feedback && (
         <button
           type="button"
           className="mk-action"
@@ -131,16 +135,28 @@ export function ActionBar({
         <CiteLeaf open={leaf === 'cite'} onClose={() => setLeaf(null)} citations={citations} />
       )}
       <DisplayLeaf open={leaf === 'display'} onClose={() => setLeaf(null)} />
-      {send && (
-        <SuggestLeaf
-          open={leaf === 'suggest'}
-          onClose={() => setLeaf(null)}
-          quote={quote}
-          onClearQuote={() => setQuote('')}
-          article={article}
-          version={citations?.version ?? ''}
-          send={send}
-        />
+      {feedback && (
+        <>
+          <SelectionSuggest
+            hidden={leaf !== null}
+            onPick={(quoted) => {
+              pending.current = quoted
+              if (bar.current) openSuggest(bar.current)
+            }}
+          />
+          <SuggestLeaf
+            open={leaf === 'suggest'}
+            onClose={() => setLeaf(null)}
+            kind={kind}
+            onKind={setKind}
+            quote={quote}
+            onClearQuote={() => setQuote('')}
+            article={article}
+            version={citations?.version ?? ''}
+            send={feedback.send}
+            siteKey={feedback.siteKey}
+          />
+        </>
       )}
     </div>
   )

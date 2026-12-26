@@ -1550,8 +1550,8 @@ test.describe('Admin Panel', () => {
       await visitor.mouse.move(0, 0)
       await expect(card).toBeHidden()
 
-      // The action bar (P3-06): no suggest button until its endpoint exists (P4-01).
-      await expect(visitor.getByRole('button', { name: 'اقترح تعديلًا' })).toHaveCount(0)
+      // The action bar (P3-06): suggest is on with Turnstile's keys (the next test sends one).
+      await expect(visitor.getByRole('button', { name: 'اقترح تعديلًا' })).toHaveCount(1)
       // Cite: this version at its fixed address, APA 7 first, the other formats as tabs.
       const cite = visitor.getByRole('button', { name: 'استشهد' })
       await cite.click()
@@ -1634,6 +1634,175 @@ test.describe('Admin Panel', () => {
       })
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
       await payload.delete({ collection: 'authors', id: author.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
+    }
+  })
+
+  test('a reader reports an error from a selection; it reaches the scope’s editor', async ({
+    browser,
+  }, testInfo) => {
+    test.setTimeout(120_000)
+    const payload = await getPayload({ config })
+    const stamp = Date.now()
+    const { next: nextCode, issued } = codeMaker()
+    const tag = `e2e-feedback-${stamp}`
+    const domain = await payload.create({
+      collection: 'classification-nodes',
+      data: {
+        code: nextCode(),
+        nameAr: `مجال ${tag}`,
+        nameEn: `Domain ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
+    })
+    const editor = await payload.create({
+      collection: 'users',
+      data: {
+        email: `${tag}-editor@example.test`,
+        password: `e2e-Local-Only-${stamp}!`,
+        role: 'editor',
+        scopeNodes: [domain.id],
+      },
+      overrideAccess: true,
+    })
+    const sentence = 'بلغت درجة الحرارة مئة وخمسين درجة في التجربة الأولى.'
+    const text = (t: string) => ({
+      type: 'text',
+      version: 1,
+      text: t,
+      format: 0,
+      mode: 'normal',
+      style: '',
+      detail: 0,
+    })
+    const ready = await publishable(payload)
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة للملاحظات ${tag}`,
+        primaryNode: domain.id,
+        ...ready,
+        body: {
+          root: {
+            type: 'root',
+            version: 1,
+            direction: 'rtl',
+            format: '',
+            indent: 0,
+            children: [
+              {
+                type: 'paragraph',
+                version: 1,
+                direction: 'rtl',
+                format: '',
+                indent: 0,
+                textFormat: 0,
+                children: [text(sentence)],
+              },
+            ],
+          },
+        },
+        _status: 'published',
+      } as never,
+      overrideAccess: true,
+    })
+    try {
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+      // Turnstile stands in on the page (it hands over a token at once); the server still asks
+      // Cloudflare's siteverify with the test secret.
+      await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: `window.turnstile = {
+            render(el, o) { el.textContent = 'تحقق'; setTimeout(() => o.callback('XXXX.DUMMY.TOKEN.XXXX')); return 'w' },
+            reset() {}, remove() {},
+          }`,
+        }),
+      )
+      const visitor = await context.newPage()
+      await visitor.goto(`/a/${article.code}`)
+
+      // Selecting a passage offers the leaf beside it, with the passage quoted.
+      await visitor
+        .locator('.mk-article__text p')
+        .first()
+        .evaluate((p) => {
+          const range = document.createRange()
+          range.selectNodeContents(p)
+          getSelection()!.removeAllRanges()
+          getSelection()!.addRange(range)
+        })
+      const beside = visitor.locator('.mk-selection-suggest')
+      await expect(beside).toBeVisible()
+      await visitor.screenshot({ path: testInfo.outputPath('feedback-selection.png') })
+      await beside.click()
+      const leaf = visitor.getByRole('dialog', { name: 'ملاحظة على المقالة' })
+      await expect(leaf).toBeVisible()
+      await expect(leaf.locator('blockquote')).toHaveText(sentence)
+      await expect(leaf.getByRole('radio', { name: 'اقتراح تعديل' })).toBeChecked()
+      await expect(beside).toHaveCount(0)
+      await visitor.screenshot({ path: testInfo.outputPath('feedback-leaf-open.png') })
+
+      await leaf.getByRole('radio', { name: 'بلاغ عن خطأ' }).check()
+      await leaf.getByLabel('الاسم').fill('قارئة')
+      await leaf.getByLabel('البريد الإلكتروني').fill('reader@example.com')
+      await leaf.getByLabel('الخطأ وصوابه').fill('الصواب مئة وعشرون درجة، كما في المصدر.')
+      await expect(leaf.getByRole('group', { name: 'التحقق من الإرسال' })).toHaveText('تحقق')
+      await expectNoA11yViolations(visitor)
+      await visitor.screenshot({ path: testInfo.outputPath('feedback-leaf.png') })
+      await leaf.getByRole('button', { name: 'أرسل البلاغ' }).click()
+      await expect(leaf.getByText('وصلت ملاحظتك. شكرًا لك.')).toBeVisible()
+
+      const { docs } = await payload.find({
+        collection: 'feedback',
+        where: { articleCode: { equals: article.code } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(docs).toHaveLength(1)
+      expect(docs[0]).toMatchObject({
+        kind: 'correction',
+        quote: sentence,
+        message: 'الصواب مئة وعشرون درجة، كما في المصدر.',
+        version: '1.0',
+      })
+      expect(docs[0].routedEditors).toEqual([editor.id])
+
+      // The disclosures' feedback line opens the leaf as an error report.
+      await visitor.keyboard.press('Escape')
+      await expect(leaf).toBeHidden()
+      await visitor.getByRole('button', { name: 'أبلغ عن خطأ أو أرسل ملاحظة' }).click()
+      await expect(leaf).toBeVisible()
+      await expect(leaf.getByRole('radio', { name: 'بلاغ عن خطأ' })).toBeChecked()
+      await visitor.keyboard.press('Escape')
+
+      // On a phone the button stays inside the window.
+      await visitor.setViewportSize({ width: 360, height: 800 })
+      await visitor
+        .locator('.mk-article__text p')
+        .first()
+        .evaluate((p) => {
+          p.scrollIntoView({ block: 'center' })
+          const range = document.createRange()
+          range.selectNodeContents(p)
+          getSelection()!.removeAllRanges()
+          getSelection()!.addRange(range)
+        })
+      const box = (await beside.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(360)
+      await visitor.screenshot({ path: testInfo.outputPath('feedback-mobile.png') })
+      await context.close()
+    } finally {
+      await payload.delete({
+        collection: 'feedback',
+        where: { articleCode: { equals: article.code } },
+        overrideAccess: true,
+      })
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await payload.delete({ collection: 'users', id: editor.id, overrideAccess: true })
       await cleanupTree(payload, { tag, codes: issued })
     }
   })

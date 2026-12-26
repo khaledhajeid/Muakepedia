@@ -144,3 +144,23 @@ Then run `pnpm search:reindex` once with those values in your shell (or a pulled
 Public pages are cached (ISR) and rebuilt on their first visit after a change, hourly at the latest. Anything published, unpublished, archived or withdrawn through the admin, the REST API or scheduled publishing refreshes the site by itself: no setting needed.
 
 Writes made **outside the site** (a script run with `pnpm payload run`, a seed, a data fix) happen in another process and can't drop the site's cache themselves. Run such scripts with `REVALIDATE_URL` set to the site's endpoint, e.g. `REVALIDATE_URL=https://<site>/api/revalidate pnpm payload run <script>`: each write then asks the site to refresh. The request is signed with a key derived from `PAYLOAD_SECRET`, so the script needs the same secret as the site; without the variable, the pages catch up within the hour. The end-to-end tests set it to the server under test (`playwright.config.ts`).
+
+## Reader feedback: Turnstile and the rate limit (P4-01)
+
+Readers send suggestions, error reports and complaints from article pages; the form appears only
+when both Turnstile keys are set, and the endpoint refuses everything without them.
+
+1. Cloudflare dashboard → Turnstile → **Add widget**: mode _Managed_, hostnames the production
+   domain (and `muakepedia.vercel.app` until the domain exists; add Preview hostnames if Preview
+   should take feedback).
+2. Vercel → Settings → Environment Variables: `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
+   (Production; Preview too, or Cloudflare's test keys there). Both are server-side only. Redeploy
+   so the article pages are rebuilt with the form.
+3. Local and CI use Cloudflare's test keys (always pass): site `1x00000000000000000000AA`, secret
+   `1x0000000000000000000000000000000AA`.
+
+The Turnstile script loads only when a reader opens the feedback leaf. Rate limit: 3 messages in
+10 minutes and 10 a day per address, counted in the `feedback` table; the address is stored only
+as a keyed hash (HMAC with `PAYLOAD_SECRET`), unreadable through the API. Messages go to the
+active editors whose scope holds the article's node (complaints to the Super Admin only) and are
+never deleted. Email notifications come with P4-04; the inbox with P4-02.

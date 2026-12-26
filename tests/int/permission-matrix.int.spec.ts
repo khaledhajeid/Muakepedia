@@ -78,6 +78,7 @@ const STAFF_COLLECTIONS = [
   'editorial-decisions', // editors and the Super Admin; append-only (no update or delete)
   'dossier-assessments', // each assessor their own, the Super Admin all; never deleted
   'dossier-decisions', // the Super Admin decides; editors read; append-only
+  'feedback', // the endpoint writes; Super Admin all, editors their scope minus complaints
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
@@ -699,7 +700,9 @@ describe('Permission matrix (PLAN §8)', () => {
     })
   })
 
-  it.todo('feedback inbox: Super Admin all; editors their scope (P4-02)')
+  // Reading feedback (Super Admin all; editors their scope, complaints aside) is covered in
+  // feedback.int.spec.ts; working it (status, assignment, outcome) comes with the inbox.
+  it.todo('feedback inbox: status, assignment and outcome by who may (P4-02)')
 
   it('site pages, team and policy: Super Admin only', async () => {
     const before = await payload.findGlobal({ slug: 'home', depth: 0, overrideAccess: true })

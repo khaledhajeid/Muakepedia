@@ -20,6 +20,7 @@ import { DossierDecisions } from './collections/DossierDecisions'
 import { Dossiers } from './collections/Dossiers'
 import { Concepts } from './collections/Concepts'
 import { EditorialDecisions } from './collections/EditorialDecisions'
+import { Feedback } from './collections/Feedback'
 import { Terms } from './collections/Terms'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
@@ -116,6 +117,7 @@ export default buildConfig({
     RevisionRequests,
     Withdrawals,
     EditorialDecisions,
+    Feedback,
     Concepts,
     Terms,
     ConceptHistory,
