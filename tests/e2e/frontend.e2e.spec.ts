@@ -372,6 +372,29 @@ test.describe('Error pages', () => {
         /\/%D8%B9%D9%86-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%88%D8%B9%D8%A9$/,
       )
 
+      // A merged node's page leads on to the node it was merged into (its Arabic path is
+      // percent-encoded in the Location header, or the server answers 500).
+      const merged = await payload.create({
+        collection: 'classification-nodes',
+        data: {
+          code: nextCode(),
+          nameAr: `مدخل مدمج ${tag}`,
+          nameEn: `Merged ${tag}`,
+          level: 'L1',
+          status: 'approved',
+        } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+        overrideAccess: true,
+      })
+      await payload.update({
+        collection: 'classification-nodes',
+        id: merged.id,
+        data: { status: 'archived', mergedInto: node.id },
+        overrideAccess: true,
+      })
+      const moved = await page.goto(encodeURI(`/التصنيف/${merged.code}`))
+      expect(moved?.status()).toBe(200)
+      await expect(page).toHaveURL(new RegExp(`${encodeURI(`/التصنيف/${node.code}`)}$`))
+
       const article = await payload.create({
         collection: 'articles',
         data: {

@@ -122,7 +122,7 @@ function Links({ links }: { links: PageLink[] }) {
 export default async function NodePage({ params }: Params) {
   const found = await load((await params).code)
   if (!found) notFound()
-  if (found.kind === 'redirect') permanentRedirect(found.to)
+  if (found.kind === 'redirect') permanentRedirect(encodeURI(found.to))
 
   const { node, trail, children, count, links, linkedFrom, articles, related } = found.page
   const url = new URL(publicPaths.node(node.code), siteUrl()).href

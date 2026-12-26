@@ -123,7 +123,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default async function ConceptPage({ params }: Params) {
   const page = await load((await params).code)
   if (!page) notFound()
-  if (page.kind === 'redirect') permanentRedirect(page.to)
+  if (page.kind === 'redirect') permanentRedirect(encodeURI(page.to))
 
   const { concept, terms, sources } = page
   const status = concept.status as ConceptStatus
