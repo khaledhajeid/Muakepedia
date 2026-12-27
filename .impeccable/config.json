@@ -32,6 +32,11 @@
         "value": "sf mono",
         "createdAt": "2026-12-05T22:44:58.362Z",
         "reason": "Claude: admin-only monospace stack for LaTeX/mhchem source fields (code input), not site typography"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "tahoma",
+        "createdAt": "2026-12-27T23:56:37.942Z"
       }
     ]
   }

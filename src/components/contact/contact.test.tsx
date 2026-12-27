@@ -153,7 +153,7 @@ describe('ContactForm', () => {
       fireEvent.click(screen.getByRole('button', { name: t.send }))
       await screen.findByText(text)
       expect((screen.getByLabelText(t.message) as HTMLTextAreaElement).value).toBe('نص الرسالة')
-      expect(turnstile.reset).toHaveBeenCalledWith('widget-1')
+      await waitFor(() => expect(turnstile.reset).toHaveBeenCalledWith('widget-1'))
     },
   )
 
