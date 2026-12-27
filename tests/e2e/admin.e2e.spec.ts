@@ -1638,7 +1638,7 @@ test.describe('Admin Panel', () => {
     }
   })
 
-  test('a reader reports an error from a selection; it reaches the scope’s editor', async ({
+  test('a reader reports an error from a selection; it reaches the scope’s editor and closes in the inbox', async ({
     browser,
   }, testInfo) => {
     test.setTimeout(120_000)
@@ -1769,6 +1769,28 @@ test.describe('Admin Panel', () => {
         version: '1.0',
       })
       expect(docs[0].routedEditors).toEqual([editor.id])
+
+      // The inbox (P4-02): the Super Admin closes it with an outcome and the reply.
+      await page.goto(`/admin/collections/feedback/${docs[0].id}`)
+      await expect(page.getByText('الصواب مئة وعشرون درجة، كما في المصدر.')).toBeVisible()
+      await page.locator('#field-outcome').click()
+      await page.getByRole('option', { name: 'قُبلت', exact: true }).click()
+      await page.locator('#field-reply').fill('صُحّحت الدرجة في الإصدار التالي. شكرًا لك.')
+      await page.locator('#field-status').click()
+      await page.getByRole('option', { name: 'مغلقة', exact: true }).click()
+      await page.getByRole('button', { name: /^حفظ/ }).first().click()
+      await expect
+        .poll(async () => {
+          const f = await payload.findByID({
+            collection: 'feedback',
+            id: docs[0].id,
+            depth: 0,
+            overrideAccess: true,
+          })
+          return [f.status, f.outcome, f.reply]
+        })
+        .toEqual(['closed', 'accepted', 'صُحّحت الدرجة في الإصدار التالي. شكرًا لك.'])
+      await page.screenshot({ path: testInfo.outputPath('feedback-inbox.png'), fullPage: true })
 
       // The disclosures' feedback line opens the leaf as an error report.
       await visitor.keyboard.press('Escape')

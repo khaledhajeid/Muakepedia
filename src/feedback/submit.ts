@@ -67,6 +67,7 @@ export async function submitFeedback(input: unknown, deps: SubmitDeps): Promise<
         routedEditors,
         ipKey: key,
         receivedAt: now.toISOString(),
+        status: 'new',
       },
     })
     return { ok: true }

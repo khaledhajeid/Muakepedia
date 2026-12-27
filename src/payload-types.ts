@@ -182,6 +182,7 @@ export interface Config {
   widgets: {
     'pending-revisions': PendingRevisionsWidget;
     'my-queue': MyQueueWidget;
+    'open-feedback': OpenFeedbackWidget;
     'review-due': ReviewDueWidget;
     'recent-activity': RecentActivityWidget;
     production: ProductionWidget;
@@ -1729,7 +1730,7 @@ export interface EditorialDecision {
   createdAt: string;
 }
 /**
- * ما أرسله القرّاء من صفحات المقالات: اقتراحات التعديل وبلاغات الأخطاء والشكاوى، مؤرخة بتاريخ وصولها. يرى المحرر ما يخص المقالات في نطاقه عدا الشكاوى، ويرى المشرف العام كل شيء. لا تُحذف.
+ * ما أرسله القرّاء من صفحات المقالات: اقتراحات التعديل وبلاغات الأخطاء والشكاوى، مؤرخة بتاريخ وصولها، الأقدم أولًا. يرى المحرر ما يخص المقالات في نطاقه عدا الشكاوى، وما أُسند إليه؛ ويرى المشرف العام كل شيء. لا تُحذف، ولا يُعدَّل ما أرسله القارئ.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feedback".
@@ -1744,7 +1745,48 @@ export interface Feedback {
   message: string;
   name: string;
   email: string;
+  /**
+   * لا يراها القارئ. تُضاف ولا تُعدَّل، ويُسجَّل كاتبها وتاريخها تلقائيًا.
+   */
+  notes?:
+    | {
+        text: string;
+        by?: (number | null) | User;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  outcome?: ('accepted' | 'partly' | 'declined') | null;
+  /**
+   * ما يُبلَّغ به المرسل: النتيجة وأسبابها، وما عُدِّل إن عُدِّل.
+   */
+  reply?: string | null;
+  complainant?: ('reader' | 'author' | 'reviewer' | 'other') | null;
+  /**
+   * أسباب القرار كما تُحفظ في سجل القرارات التحريرية.
+   */
+  rationale?: string | null;
+  /**
+   * تُقيَّم الشكوى ممن لم يشارك في القرار المعترض عليه متى أمكن.
+   */
+  independent?: boolean | null;
+  independenceNote?: string | null;
+  /**
+   * تصير «قيد النظر» حين تُسند أو تُكتب عليها ملاحظة. الإغلاق نهائي، ويتطلب النتيجة والرد.
+   */
+  status: 'new' | 'inProgress' | 'closed';
+  /**
+   * محرر يقع المقال في نطاقه، أو المشرف العام. الشكوى يسندها المشرف العام وحده إلى من ليس من مؤلفي المقالة.
+   */
+  assignee?: (number | null) | User;
   receivedAt: string;
+  /**
+   * متى أُبلغ المرسل بالنتيجة. لا يكون في المستقبل.
+   */
+  toldAt?: string | null;
+  closedAt?: string | null;
+  closedBy?: (number | null) | User;
+  decision?: (number | null) | EditorialDecision;
   /**
    * محررو النطاق الذي كانت فيه المقالة عند وصول الملاحظة. الشكاوى للمشرف العام وحده.
    */
@@ -2462,7 +2504,27 @@ export interface FeedbackSelect<T extends boolean = true> {
   message?: T;
   name?: T;
   email?: T;
+  notes?:
+    | T
+    | {
+        text?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  outcome?: T;
+  reply?: T;
+  complainant?: T;
+  rationale?: T;
+  independent?: T;
+  independenceNote?: T;
+  status?: T;
+  assignee?: T;
   receivedAt?: T;
+  toldAt?: T;
+  closedAt?: T;
+  closedBy?: T;
+  decision?: T;
   routedEditors?: T;
   ipKey?: T;
   updatedAt?: T;
@@ -3790,6 +3852,16 @@ export interface PendingRevisionsWidget {
  * via the `definition` "my-queue_widget".
  */
 export interface MyQueueWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "open-feedback_widget".
+ */
+export interface OpenFeedbackWidget {
   data?: {
     [k: string]: unknown;
   };

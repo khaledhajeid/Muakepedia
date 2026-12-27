@@ -58,10 +58,10 @@ const trimmed = (value: string | null | undefined) => value?.trim() || null
 export async function logDecision(
   req: PayloadRequest,
   data: RequiredDataFromCollectionSlug<typeof DECISIONS_SLUG>,
-): Promise<void> {
+): Promise<EditorialDecision> {
   req.context[SERVER_DECISION] = true
   try {
-    await req.payload.create({ collection: DECISIONS_SLUG, data, overrideAccess: true, req })
+    return await req.payload.create({ collection: DECISIONS_SLUG, data, overrideAccess: true, req })
   } finally {
     delete req.context[SERVER_DECISION]
   }

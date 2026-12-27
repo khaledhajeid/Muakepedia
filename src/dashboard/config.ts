@@ -28,6 +28,12 @@ export const dashboard: DashboardConfig = {
       minWidth: 'small',
     },
     {
+      slug: 'open-feedback',
+      label: t.feedback.label,
+      Component: `${dir}/FeedbackWidget#FeedbackWidget`,
+      minWidth: 'small',
+    },
+    {
       slug: 'review-due',
       label: t.review.label,
       Component: `${dir}/ReviewDueWidget#ReviewDueWidget`,
@@ -63,6 +69,7 @@ export const dashboard: DashboardConfig = {
           ? [
               half('pending-revisions'),
               half('my-queue'),
+              half('open-feedback'),
               half('review-due'),
               half('recent-activity'),
               half('production'),
@@ -71,10 +78,11 @@ export const dashboard: DashboardConfig = {
           : role === 'superAdmin'
             ? [
                 half('pending-revisions'),
+                half('open-feedback'),
                 half('review-due'),
                 half('production'),
                 half('quality'),
-                { widgetSlug: 'recent-activity', width: 'full' },
+                half('recent-activity'),
               ]
             : []
     return [...layout, { widgetSlug: 'collections', width: 'full' }]
