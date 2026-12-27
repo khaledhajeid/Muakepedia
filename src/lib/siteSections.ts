@@ -4,6 +4,7 @@ import { cache } from 'react'
 
 import { hasText } from '@/components/body/render'
 import type { SectionContent } from '@/components/site/nav'
+import { contactSiteKey } from '@/feedback/config'
 
 import { loadTeam } from './aboutPage'
 import { loadAuthorIndex } from './authorPage'
@@ -18,7 +19,7 @@ const visitor = { overrideAccess: false as const }
  * listed only when its page has something on it: the A–Z index once an article is public,
  * the authors once one credits a listed author, about once it has text or a team, the
  * policies once a document or a selection summary is published, contact once an official
- * channel is set. Once per request (masthead, footer and not-found page share it). Cached
+ * channel is set or its form is open (P4-03). Once per request (masthead, footer and not-found page share it). Cached
  * pages recompute it when they are rebuilt, which every publish triggers (P3-20).
  */
 export const loadSectionContent = cache(async (): Promise<SectionContent> => {
@@ -37,8 +38,8 @@ export const loadSectionContent = cache(async (): Promise<SectionContent> => {
     authors: authors.length > 0,
     about: Boolean(about.intro?.trim()) || hasText(about.body ?? null) || team.length > 0,
     policies: policies.documents.length > 0 || policies.selections.length > 0,
-    contact: Boolean(
-      settings.email || settings.phone || settings.address || settings.socials.length,
-    ),
+    contact:
+      Boolean(settings.email || settings.phone || settings.address || settings.socials.length) ||
+      Boolean(contactSiteKey()),
   }
 })

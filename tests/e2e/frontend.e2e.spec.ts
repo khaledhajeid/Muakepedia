@@ -239,19 +239,76 @@ test.describe('Public site', () => {
 
   const CONTACT = encodeURI('/اتصل-بنا')
 
-  test('contact page is a footer section once a channel is set, and has no form yet', async ({
+  test('contact page is a footer section with its form once Turnstile is configured', async ({
     page,
   }) => {
     const response = await page.goto(CONTACT)
     expect(response?.status()).toBe(200)
     await expect(page.locator('h1')).toHaveText('اتصل بنا')
+    // The form is on with Turnstile's keys (CI's test keys), so the page is never empty and the
+    // footer lists it, channels or not; Turnstile waits for the reader.
+    await expect(page.locator('main [data-empty]')).toHaveCount(0)
     await expectListedWhenFilled(page, 'اتصل بنا', '/اتصل-بنا')
-    // The channels when there are any, else the notice that none is announced yet.
-    const channels = page.getByRole('heading', { name: 'القنوات الرسمية' })
-    if (await page.locator('main [data-empty]').count()) await expect(channels).toHaveCount(0)
-    else await expect(channels).toBeVisible()
-    // The form joins with its endpoint (P4-03); until then nothing on the page can be sent.
-    await expect(page.locator('main form')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'راسلنا' })).toBeVisible()
+    await expect(page.locator('main form')).toHaveCount(1)
+    await expect(page.getByRole('group', { name: 'التحقق من الإرسال' })).toHaveCount(0)
+  })
+
+  test('a reader writes to the editorial office and the message reaches the inbox', async ({
+    browser,
+  }, testInfo) => {
+    // One project sends: messages from one address are rate-limited.
+    test.skip(testInfo.project.name !== 'chromium', 'writes to the database')
+    const payload = await getPayload({ config })
+    const subject = `سؤال من الاختبار ${Date.now()}`
+    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL })
+    // Turnstile stands in on the page (it hands over a token at once); the server still asks
+    // Cloudflare's siteverify with the test secret.
+    await context.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: `window.turnstile = {
+          render(el, o) { el.textContent = 'تحقق'; setTimeout(() => o.callback('XXXX.DUMMY.TOKEN.XXXX')); return 'w' },
+          reset() {}, remove() {},
+        }`,
+      }),
+    )
+    try {
+      const page = await context.newPage()
+      await page.goto(CONTACT)
+      const form = page.locator('main form')
+      await form.getByLabel('الاسم').fill('قارئة')
+      await form.getByLabel('بريدك الإلكتروني').fill('reader@example.com')
+      await form.getByLabel('الموضوع').fill(subject)
+      await form.getByLabel('الرسالة').fill('متى تُنشر مقالة البصريات؟')
+      await expect(form.getByRole('group', { name: 'التحقق من الإرسال' })).toHaveText('تحقق')
+      await expectNoA11yViolations(page)
+      await page.screenshot({ path: testInfo.outputPath('contact-form.png'), fullPage: true })
+      await form.getByRole('button', { name: 'أرسل الرسالة' }).click()
+      await expect(page.getByText('وصلت رسالتك. شكرًا لك، وسنرد عليك على بريدك.')).toBeVisible()
+
+      const { docs } = await payload.find({
+        collection: 'contact-messages',
+        where: { subject: { equals: subject } },
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(docs).toHaveLength(1)
+      expect(docs[0]).toMatchObject({
+        recipient: 'office',
+        name: 'قارئة',
+        email: 'reader@example.com',
+        message: 'متى تُنشر مقالة البصريات؟',
+        status: 'new',
+      })
+    } finally {
+      await context.close()
+      await payload.delete({
+        collection: 'contact-messages',
+        where: { subject: { equals: subject } },
+        overrideAccess: true,
+      })
+    }
   })
 
   for (const colorScheme of ['light', 'dark'] as const) {

@@ -230,6 +230,9 @@ export const ar = {
     /** The introduction while no channel is set: says what the page is for, promises none. */
     introPending:
       'هنا تُعلَن قنوات التواصل مع هيئة التحرير، لأسئلتكم وملاحظاتكم على الموسوعة ومقالاتها.',
+    /** No channel set, but the form is open (P4-03). */
+    introForm:
+      'لأسئلتكم وملاحظاتكم على الموسوعة ومقالاتها، راسلوا هيئة التحرير أو أحد أعضاء الفريق من النموذج أدناه.',
     description: 'القنوات الرسمية للتواصل مع موسوعة مُواكب عربي العلمية وهيئة تحريرها.',
     channels: 'القنوات الرسمية',
     /** Before the Super Admin sets any channel in the site settings. */
@@ -238,7 +241,7 @@ export const ar = {
     phone: 'الهاتف',
     address: 'العنوان',
     socials: 'حساباتنا',
-    /** The form (shown once P4-03 receives it). */
+    /** The form (shown once Turnstile is configured; P4-03 receives it). */
     write: 'راسلنا',
     writeNote: 'تصل رسالتك إلى من تختار، ولا يُنشر بريدك',
     to: 'إلى',
@@ -254,6 +257,14 @@ export const ar = {
     sending: 'جارٍ الإرسال…',
     sent: 'وصلت رسالتك. شكرًا لك، وسنرد عليك على بريدك.',
     sendFailed: 'تعذّر إرسال الرسالة. حاول مرة أخرى بعد قليل.',
+    /** Refusals from the endpoint (P4-03), each named. */
+    limited: 'أُرسلت من هذا الاتصال رسائل كثيرة في وقت قصير. حاول مرة أخرى لاحقًا.',
+    invalid: 'لم تُقبل الرسالة. راجع الحقول ثم أعد الإرسال.',
+    recipientGone: 'لم يعد من اخترته يستقبل الرسائل. اختر هيئة التحرير أو عضوًا آخر.',
+    verify: 'التحقق من الإرسال',
+    verifyPending: 'انتظر اكتمال التحقق أدناه، ثم أرسل.',
+    verifyFailed: 'لم يكتمل التحقق. أعد المحاولة.',
+    verifyUnavailable: 'تعذّر تحميل التحقق. تحقّق من اتصالك ثم أعد تحميل الصفحة.',
     required: 'هذا الحقل مطلوب.',
     invalidEmail: 'اكتب بريدًا إلكترونيًا صحيحًا، مثل \u2066name@example.com\u2069.',
     tooLong: (max: string) => `النص أطول من ${max} حرف.`,
@@ -916,6 +927,54 @@ export const ar = {
     },
   },
   /** Readers' feedback as the endpoint received it (P4-01; Doc 2 §9.1, §14.2). */
+  /** Messages from the contact page and their inbox (P4-03). */
+  contactMessages: {
+    singular: 'رسالة تواصل',
+    plural: 'رسائل التواصل',
+    description:
+      'ما يصل من صفحة «اتصل بنا»: إلى هيئة التحرير، ونسخة مما أُرسل إلى أعضاء الفريق. لا يُغيَّر ما كتبه المرسل ولا تُحذف رسالة.',
+    recipient: 'إلى',
+    recipients: { office: 'هيئة التحرير', member: 'عضو في الفريق' },
+    member: 'العضو',
+    memberName: 'اسم العضو عند الإرسال',
+    name: 'اسم المرسل',
+    email: 'بريد المرسل',
+    subject: 'الموضوع',
+    message: 'الرسالة',
+    notes: 'ملاحظات داخلية',
+    note: 'ملاحظة',
+    notesHint: 'لا يراها المرسل. تُضاف ولا تُعدَّل، ويُسجَّل كاتبها ووقتها.',
+    noteBy: 'كتبها',
+    noteAt: 'في',
+    status: 'الحالة',
+    statusHint: 'تصير «قيد المعالجة» بأول ملاحظة. الإغلاق نهائي.',
+    statuses: { new: 'جديدة', inProgress: 'قيد المعالجة', closed: 'مغلقة' },
+    receivedAt: 'وصلت في',
+    deliveredAt: 'أُرسلت إلى العضو في',
+    deliveredAtHint: 'فارغ إن لم يُرسَل البريد (البريد غير مُعَدّ أو تعذّر الإرسال).',
+    repliedAt: 'أُرسل الرد الآلي في',
+    repliedAtHint: 'فارغ إن لم يُرسَل الرد الآلي.',
+    closedAt: 'أُغلقت في',
+    closedBy: 'أغلقها',
+    /** The emails the endpoint sends (src/contact/mail.ts). */
+    mail: {
+      replySubject: 'وصلت رسالتك إلى موسوعة مُواكب عربي العلمية',
+      replyGreeting: 'مرحبًا،',
+      replyBody:
+        'شكرًا لك على مراسلة موسوعة مُواكب عربي العلمية. وصلت رسالتك، وسيُرد عليك على هذا البريد.',
+      replyReference: (n: number) => `رقم رسالتك: ${n}`,
+      replyNote:
+        'هذا رد آلي فلا تُجب عنه. إن لم تكن أنت من أرسل الرسالة فتجاهل هذا البريد، ولن يصلك غيره.',
+      memberSubject: (subject: string) => `رسالة من قارئ عبر الموسوعة: ${subject}`,
+      memberGreeting: (name: string) => `مرحبًا ${name}،`,
+      memberIntro:
+        'كتب إليك قارئ من صفحة «اتصل بنا» في موسوعة مُواكب عربي العلمية. رُدّ على هذا البريد ليصل ردك إليه مباشرة.',
+      from: 'من',
+      subject: 'الموضوع',
+      memberNote: (n: number) =>
+        `رقم الرسالة: ${n}. تحفظ هيئة التحرير نسخة منها. لا يظهر بريدك للقارئ إلا إن رددت عليه.`,
+    },
+  },
   feedback: {
     singular: 'ملاحظة قارئ',
     plural: 'ملاحظات القرّاء',

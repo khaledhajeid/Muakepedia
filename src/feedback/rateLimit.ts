@@ -3,8 +3,9 @@ import { createHmac } from 'node:crypto'
 import type { Payload } from 'payload'
 
 /*
- * Rate limit on the feedback endpoint, counted in the database (no shared memory between
- * Vercel functions): at most 3 messages in 10 minutes and 10 in a day from one address. The
+ * Rate limit on the feedback and contact endpoints, counted in the database (no shared memory
+ * between Vercel functions): at most 3 messages in 10 minutes and 10 in a day from one address,
+ * for each form (each collection counts its own). The
  * address itself is never stored, only a keyed hash of it (HMAC with the Payload secret), which
  * nobody can read through the API, Super Admin included.
  */
@@ -35,11 +36,19 @@ export function ipKey(ip: string | null, secret: string): string {
 export const reached = (counts: readonly number[]): boolean =>
   LIMITS.some((limit, i) => (counts[i] ?? 0) >= limit.max)
 
-export async function overLimit(payload: Payload, key: string, now = new Date()): Promise<boolean> {
+/** The collections an endpoint records its messages in, each with `ipKey` and `receivedAt`. */
+export type LimitedCollection = 'feedback' | 'contact-messages'
+
+export async function overLimit(
+  payload: Payload,
+  key: string,
+  now = new Date(),
+  collection: LimitedCollection = 'feedback',
+): Promise<boolean> {
   const counts = await Promise.all(
     LIMITS.map(async ({ windowMs }) => {
       const { totalDocs } = await payload.count({
-        collection: 'feedback',
+        collection,
         overrideAccess: true,
         where: {
           ipKey: { equals: key },

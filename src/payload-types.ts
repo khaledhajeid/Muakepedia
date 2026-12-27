@@ -92,6 +92,7 @@ export interface Config {
     'tree-releases': TreeRelease;
     redirects: Redirect;
     'team-members': TeamMember;
+    'contact-messages': ContactMessage;
     documents: Document;
     'audit-log': AuditLog;
     'totp-attempts': TotpAttempt;
@@ -147,6 +148,7 @@ export interface Config {
     'tree-releases': TreeReleasesSelect<false> | TreeReleasesSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
+    'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
@@ -1893,6 +1895,51 @@ export interface TeamMember {
   createdAt: string;
 }
 /**
+ * ما يصل من صفحة «اتصل بنا»: إلى هيئة التحرير، ونسخة مما أُرسل إلى أعضاء الفريق. لا يُغيَّر ما كتبه المرسل ولا تُحذف رسالة.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-messages".
+ */
+export interface ContactMessage {
+  id: number;
+  recipient: 'office' | 'member';
+  member?: (number | null) | TeamMember;
+  memberName?: string | null;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  /**
+   * لا يراها المرسل. تُضاف ولا تُعدَّل، ويُسجَّل كاتبها ووقتها.
+   */
+  notes?:
+    | {
+        text: string;
+        by?: (number | null) | User;
+        at?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * تصير «قيد المعالجة» بأول ملاحظة. الإغلاق نهائي.
+   */
+  status: 'new' | 'inProgress' | 'closed';
+  receivedAt: string;
+  /**
+   * فارغ إن لم يُرسَل البريد (البريد غير مُعَدّ أو تعذّر الإرسال).
+   */
+  deliveredAt?: string | null;
+  /**
+   * فارغ إن لم يُرسَل الرد الآلي.
+   */
+  repliedAt?: string | null;
+  closedAt?: string | null;
+  closedBy?: (number | null) | User;
+  ipKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * ملفات PDF الرسمية، مثل نسخ السياسة التحريرية والإطار النظري للتنزيل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2187,6 +2234,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'team-members';
         value: number | TeamMember;
+      } | null)
+    | ({
+        relationTo: 'contact-messages';
+        value: number | ContactMessage;
       } | null)
     | ({
         relationTo: 'documents';
@@ -3227,6 +3278,36 @@ export interface TeamMembersSelect<T extends boolean = true> {
   listed?: T;
   email?: T;
   contactable?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-messages_select".
+ */
+export interface ContactMessagesSelect<T extends boolean = true> {
+  recipient?: T;
+  member?: T;
+  memberName?: T;
+  name?: T;
+  email?: T;
+  subject?: T;
+  message?: T;
+  notes?:
+    | T
+    | {
+        text?: T;
+        by?: T;
+        at?: T;
+        id?: T;
+      };
+  status?: T;
+  receivedAt?: T;
+  deliveredAt?: T;
+  repliedAt?: T;
+  closedAt?: T;
+  closedBy?: T;
+  ipKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }

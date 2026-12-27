@@ -93,6 +93,9 @@ export const PRIVATE_COLLECTIONS = new Set([
   'article-checklists',
   'review-reports',
   'node-proposals',
+  // Readers' messages (P4-01, P4-03): staff-only inboxes.
+  'feedback',
+  'contact-messages',
 ])
 
 type Status = { _status?: unknown } | null | undefined
