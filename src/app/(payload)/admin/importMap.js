@@ -55,6 +55,7 @@ import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload
 import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { PendingWidget as PendingWidget_d7c057f78d8359c6624fc5cf6ff45917 } from '../../../components/admin/dashboard/PendingWidget'
 import { QueueWidget as QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee } from '../../../components/admin/dashboard/QueueWidget'
+import { FeedbackWidget as FeedbackWidget_10f0c949c73c83f402d65d2245115bae } from '../../../components/admin/dashboard/FeedbackWidget'
 import { ReviewDueWidget as ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a } from '../../../components/admin/dashboard/ReviewDueWidget'
 import { ActivityWidget as ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9 } from '../../../components/admin/dashboard/ActivityWidget'
 import { ProductionWidget as ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6 } from '../../../components/admin/dashboard/ProductionWidget'
@@ -121,6 +122,7 @@ export const importMap = {
   "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,
   "/components/admin/dashboard/PendingWidget#PendingWidget": PendingWidget_d7c057f78d8359c6624fc5cf6ff45917,
   "/components/admin/dashboard/QueueWidget#QueueWidget": QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee,
+  "/components/admin/dashboard/FeedbackWidget#FeedbackWidget": FeedbackWidget_10f0c949c73c83f402d65d2245115bae,
   "/components/admin/dashboard/ReviewDueWidget#ReviewDueWidget": ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a,
   "/components/admin/dashboard/ActivityWidget#ActivityWidget": ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9,
   "/components/admin/dashboard/ProductionWidget#ProductionWidget": ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6,

@@ -299,7 +299,7 @@ describe('Feedback endpoint', () => {
       expect(docs[0].ipKey).toBeUndefined()
     })
 
-    it('nobody creates, changes or deletes a message through the API', async () => {
+    it('nobody creates or deletes a message through the API, or changes what was sent', async () => {
       const [f] = await stored(live.code!)
       const data = {
         kind: 'suggestion',
@@ -309,19 +309,20 @@ describe('Feedback endpoint', () => {
         name: 'س',
         email: 'r@example.com',
         receivedAt: new Date().toISOString(),
+        status: 'new',
       } as const
       for (const user of [superAdmin, top]) {
         await expect(
           payload.create({ collection: 'feedback', data, ...as(user) }),
         ).rejects.toThrow()
-        await expect(
-          payload.update({
-            collection: 'feedback',
-            id: f.id,
-            data: { message: 'غير' },
-            ...as(user),
-          }),
-        ).rejects.toThrow()
+        // Staff work a message (P4-02) but never change what the sender sent.
+        const updated = await payload.update({
+          collection: 'feedback',
+          id: f.id,
+          data: { message: 'غير' },
+          ...as(user),
+        })
+        expect(updated.message).toBe(f.message)
         await expect(
           payload.delete({ collection: 'feedback', id: f.id, ...as(user) }),
         ).rejects.toThrow()

@@ -8,7 +8,7 @@ import { loadStandards } from '@/editorial/load'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
 import type { SourceTier } from '@/lib/csl'
-import type { Article, AuditLog, RevisionRequest, User } from '@/payload-types'
+import type { Article, AuditLog, Feedback, RevisionRequest, User } from '@/payload-types'
 import { arabicEquivalents } from '@/terminology/load'
 import { PUBLIC_CONCEPT_STATUSES, termSourcesOf } from '@/terminology/rules'
 
@@ -161,6 +161,59 @@ export async function pendingRevisions(req: PayloadRequest): Promise<PendingRevi
       submitter: personOf(r.submitter),
       editor: personOf(r.assignedEditor),
       submittedAt: r.submittedAt ?? null,
+    })),
+  }
+}
+
+/* ---------------------------------------------------------- open feedback */
+
+export type OpenFeedback = {
+  total: number
+  items: {
+    id: number
+    kind: Feedback['kind']
+    status: Feedback['status']
+    article: string | null
+    assignee: Person | null
+    receivedAt: string
+  }[]
+}
+
+/**
+ * Readers' messages not yet closed (P4-02), oldest first, as the viewer may read them: the
+ * Super Admin all, an editor their scope's suggestions and error reports and what is assigned
+ * to them. Reviewers have no inbox.
+ */
+export async function openFeedback(req: PayloadRequest): Promise<OpenFeedback | null> {
+  const user = await verifiedViewer(req)
+  if (!user || user.role === 'reviewer') return null
+  const { docs, totalDocs } = await req.payload.find({
+    collection: 'feedback',
+    where: { status: { not_equals: 'closed' } },
+    sort: 'receivedAt',
+    limit: LIST_LIMIT,
+    depth: 1,
+    populate: { articles: { titleAr: true }, users: { name: true, email: true } },
+    select: {
+      kind: true,
+      status: true,
+      article: true,
+      articleCode: true,
+      assignee: true,
+      receivedAt: true,
+    },
+    overrideAccess: false,
+    req,
+  })
+  return {
+    total: totalDocs,
+    items: (docs as Feedback[]).map((f) => ({
+      id: f.id,
+      kind: f.kind,
+      status: f.status,
+      article: (typeof f.article === 'object' && f.article?.titleAr) || f.articleCode,
+      assignee: personOf(f.assignee),
+      receivedAt: f.receivedAt,
     })),
   }
 }
