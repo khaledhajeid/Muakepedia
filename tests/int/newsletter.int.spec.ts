@@ -11,8 +11,8 @@ import type { NewsletterSubscriber, User } from '@/payload-types'
 /*
  * The newsletter (P4-05): double opt-in. An address is kept waiting and sent a confirmation
  * link; only that link subscribes it, here and at Resend; the welcome carries the link to
- * leave. The answer never says whether an address was on the list, a repeat within ten
- * minutes sends nothing, expired requests are deleted, and nobody writes an address through
+ * leave. The answer never says whether an address was on the list, a repeat within a day
+ * sends nothing, expired requests are cleared, and nobody writes an address through
  * the API.
  */
 
@@ -129,10 +129,10 @@ describe('Newsletter', () => {
     expect(contacts.subscribe).not.toHaveBeenCalled()
   })
 
-  it('sends no second confirmation within ten minutes, and a fresh link after', async () => {
+  it('sends no second confirmation within a day, and a fresh link after', async () => {
     sent.length = 0
     const email = nextEmail()
-    const start = new Date(Date.now() - 60 * 60_000)
+    const start = new Date(Date.now() - 2 * RESEND_AFTER_MS)
     await subscribe({ email, token: 't' }, deps({ now: start }))
     const first = linkToken(sent[0], 'confirm')!
 
@@ -280,6 +280,27 @@ describe('Newsletter', () => {
     expect(await byEmail(stale)).toBeDefined()
     await subscribe({ email: nextEmail(), token: 't' }, deps())
     expect(await byEmail(stale)).toBeUndefined()
+  })
+
+  it('keeps an expired request from a former subscriber, back to unsubscribed', async () => {
+    sent.length = 0
+    contacts.remove.mockClear()
+    const email = nextEmail()
+    const long = (days: number) => new Date(Date.now() - days * 86_400_000)
+    await subscribe({ email, token: 't' }, deps({ now: long(20) }))
+    expect(await confirm(linkToken(sent[0], 'confirm')!, deps({ now: long(20) }))).toEqual({
+      ok: true,
+    })
+    expect(await unsubscribe(linkToken(sent[1], 'unsubscribe')!, deps())).toEqual({ ok: true })
+    // Asked again, never confirmed; the link expires.
+    await subscribe({ email, token: 't' }, deps({ now: long(9) }))
+    expect((await byEmail(email))?.status).toBe('pending')
+
+    await subscribe({ email: nextEmail(), token: 't' }, deps())
+    const kept = await byEmail(email)
+    expect(kept?.status).toBe('unsubscribed')
+    expect(kept?.confirmedAt).toBeTruthy()
+    expect(contacts.remove).not.toHaveBeenCalled()
   })
 
   it('is read by the Super Admin only, and written by nobody through the API', async () => {

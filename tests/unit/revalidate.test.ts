@@ -62,6 +62,12 @@ describe('revalidation hooks', () => {
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
+  it('counts every reader-written collection as private', () => {
+    for (const slug of ['feedback', 'contact-messages', 'newsletter-subscribers']) {
+      expect(PRIVATE_COLLECTIONS.has(slug)).toBe(true)
+    }
+  })
+
   it('leaves private collections alone', () => {
     for (const slug of PRIVATE_COLLECTIONS) {
       expect(hooked(slug).hooks?.afterChange).toHaveLength(1)

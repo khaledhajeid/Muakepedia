@@ -96,6 +96,8 @@ export const PRIVATE_COLLECTIONS = new Set([
   // Readers' messages (P4-01, P4-03): staff-only inboxes.
   'feedback',
   'contact-messages',
+  // The newsletter's list (P4-05): written on every sign-up, read by no public page.
+  'newsletter-subscribers',
 ])
 
 type Status = { _status?: unknown } | null | undefined

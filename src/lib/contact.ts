@@ -35,9 +35,12 @@ export type ContactMessage = {
 export type ContactField = keyof ContactMessage
 export type ContactError = 'required' | 'email' | 'long' | 'recipient'
 
-// One @, something on each side, a dot in the domain, and none of the characters that would let
-// one address pass for several in a header (the member's reply goes back to it).
-export const CONTACT_EMAIL = /^[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+$/
+// Payload's own rule for `email` fields (payload/dist/fields/validations.js), so nothing passes
+// here that saving then refuses: no quotes, spaces, '..', commas or angle brackets, so one
+// address can never pass for several in a header (the member's reply goes back to it), and an
+// ASCII domain with a TLD of two letters or more.
+export const CONTACT_EMAIL =
+  /^(?!.*\.\.)[\w!#$%&'*+/=?^`{|}~-](?:[\w!#$%&'*+/=?^`{|}~.-]*[\w!#$%&'*+/=?^`{|}~-])?@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/i
 
 /** Whether `to` has the shape of a recipient: the office or a positive integer id. */
 export const isRecipientValue = (to: string) => to === OFFICE || /^[1-9][0-9]{0,8}$/.test(to)

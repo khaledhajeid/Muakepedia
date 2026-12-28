@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 import { z } from 'zod'
 
 import { NEWSLETTER_SLUG } from '@/collections/NewsletterSubscribers'
@@ -26,8 +26,8 @@ import { CONFIRM_TTL_MS, checkToken, makeToken, tokenId } from './tokens'
  * Subscribing checks the address, the rate limit and the Turnstile token (as the feedback and
  * contact endpoints), then emails a confirmation link to the address. The answer is the same
  * whatever the address's standing, so the form tells nobody who is on the list; an address
- * already subscribed gets no email, and one asked for again within `RESEND_AFTER_MS` gets no
- * second one, so the form cannot be used to flood an inbox. Nothing anyone types reaches the
+ * already subscribed gets no email, and one asked for again within `RESEND_AFTER_MS` (a day)
+ * gets no second one, so the form cannot be used to flood an inbox. Nothing anyone types reaches the
  * email but the address itself.
  *
  * Confirming and leaving follow the links in those emails (src/newsletter/tokens.ts), each a
@@ -37,8 +37,12 @@ import { CONFIRM_TTL_MS, checkToken, makeToken, tokenId } from './tokens'
  * the error.
  */
 
-/** A second confirmation to the same address no sooner than this. */
-export const RESEND_AFTER_MS = 10 * 60_000
+/**
+ * A second confirmation to the same address no sooner than this. Repeats for one address keep
+ * to one row, so the rate limit by sender never counts them: this hold is what keeps the form
+ * from flooding a stranger's inbox, at most one email a day (as the contact auto-reply).
+ */
+export const RESEND_AFTER_MS = 24 * 60 * 60_000
 
 export type NewsletterDeps = {
   payload: Payload
@@ -88,21 +92,33 @@ async function findById(payload: Payload, id: number) {
   return (docs[0] as NewsletterSubscriber | undefined) ?? null
 }
 
-/** Deletes waiting addresses whose link has expired: an address nobody confirmed is not kept. */
+/**
+ * Clears waiting addresses whose link has expired: an address nobody confirmed is not kept.
+ * One that never reached Resend is deleted; one that was subscribed before and asked again
+ * (still a contact at Resend, marked unsubscribed) goes back to unsubscribed, so its record
+ * stays, and erasing it from the admin still removes it at Resend.
+ */
 async function pruneExpired(payload: Payload, now: Date) {
-  await payload
-    .delete({
+  const expired: Where[] = [
+    { status: { equals: 'pending' } },
+    { requestedAt: { less_than: new Date(now.getTime() - CONFIRM_TTL_MS).toISOString() } },
+  ]
+  try {
+    await payload.update({
+      collection: NEWSLETTER_SLUG,
+      ...local,
+      where: { and: [...expired, { confirmedAt: { exists: true } }] },
+      data: { status: 'unsubscribed' },
+    })
+    await payload.delete({
       collection: NEWSLETTER_SLUG,
       ...local,
       context: { newsletterPrune: true },
-      where: {
-        and: [
-          { status: { equals: 'pending' } },
-          { requestedAt: { less_than: new Date(now.getTime() - CONFIRM_TTL_MS).toISOString() } },
-        ],
-      },
+      where: { and: [...expired, { confirmedAt: { exists: false } }] },
     })
-    .catch((err) => payload.logger.error({ err, msg: 'newsletter: could not prune' }))
+  } catch (err) {
+    payload.logger.error({ err, msg: 'newsletter: could not prune' })
+  }
 }
 
 const contactsOf = (deps: NewsletterDeps) =>

@@ -29,12 +29,23 @@ describe('contactInput', () => {
       { name: '  ' },
       { email: 'a@b.c, d@e.f' },
       { email: 'Name <a@b.c>' },
+      // What Payload's email field would refuse on save.
+      { email: 'name@example.c' },
+      { email: 'a..b@example.com' },
+      { email: 'name@مثال.com' },
+      { email: 'name@-example.com' },
       { subject: 'x'.repeat(201) },
       { message: 'x'.repeat(5001) },
       { token: '' },
       { token: 'x'.repeat(2049) },
     ]) {
       expect(contactInput.safeParse({ ...ok, ...bad }).success).toBe(false)
+    }
+  })
+
+  it('takes the addresses Payload saves', () => {
+    for (const email of ["o'brien+tag@sub.example.co", 'a.b-c@ex--ample.org']) {
+      expect(contactInput.safeParse({ ...ok, email }).success).toBe(true)
     }
   })
 
