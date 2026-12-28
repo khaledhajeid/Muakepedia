@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache, type ReactNode } from 'react'
 
+import { JsonLd } from '@/components/site/JsonLd'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { ArticleList, Section } from '@/components/site/entries'
 import { TREE_PATH } from '@/components/site/nav'
@@ -16,6 +17,7 @@ import { loadNodePage } from '@/lib/nodePage'
 import { publicPaths } from '@/lib/publicPaths'
 import { resolveNodeCode } from '@/lib/redirects'
 import { siteUrl } from '@/lib/siteUrl'
+import { breadcrumbLd } from '@/seo/site'
 import type { PageLink } from '@/tree/public'
 
 const t = ar.nodePage
@@ -126,7 +128,11 @@ export default async function NodePage({ params }: Params) {
 
   const { node, trail, children, count, links, linkedFrom, articles, related } = found.page
   const url = new URL(publicPaths.node(node.code), siteUrl()).href
-  const jsonLd = {
+  const crumbs = [
+    { href: TREE_PATH, name: ar.treePage.nav },
+    ...trail.map((n) => ({ href: publicPaths.node(n.code), name: n.nameAr })),
+  ]
+  const term = {
     '@context': 'https://schema.org',
     '@type': 'DefinedTerm',
     '@id': url,
@@ -142,25 +148,16 @@ export default async function NodePage({ params }: Params) {
       url: new URL(TREE_PATH, siteUrl()).href,
     },
   }
+  const jsonLd = trail.length > 0 ? [term, breadcrumbLd(crumbs)] : term
   const names = node.synonyms.length > 0 || node.alternatesEn.length > 0
   const card =
     node.definition || node.scope || names || node.includes.length > 0 || node.excludes.length > 0
 
   return (
     <div className="mx-auto max-w-page px-5 sm:px-8">
-      <script
-        type="application/ld+json"
-        // Escaped so no value can close the script element.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd data={jsonLd} />
       <header className="mx-auto max-w-measure pt-12 pb-10 text-center sm:pt-16">
-        <Breadcrumbs
-          label={t.trail}
-          crumbs={[
-            { href: TREE_PATH, name: ar.treePage.nav },
-            ...trail.map((n) => ({ href: publicPaths.node(n.code), name: n.nameAr })),
-          ]}
-        />
+        <Breadcrumbs label={t.trail} crumbs={crumbs} />
         <h1 className="mt-8 text-4xl leading-tight font-bold text-balance text-rubric">
           {node.nameAr}
         </h1>

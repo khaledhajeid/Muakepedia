@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 
 import { EmptyNotice } from '@/components/site/entries'
+import { AUTHORS_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { loadAuthorIndex } from '@/lib/authorPage'
 
@@ -12,6 +13,7 @@ const t = ar.authorPage
 export const metadata: Metadata = {
   title: t.title,
   description: t.intro,
+  alternates: { canonical: AUTHORS_PATH },
 }
 
 // Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the

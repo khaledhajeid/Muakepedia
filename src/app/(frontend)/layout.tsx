@@ -12,6 +12,7 @@ import { THEME_COLORS, themeInitScript } from '@/components/site/theme'
 import { ar } from '@/i18n/ar'
 import { loadSectionContent } from '@/lib/siteSections'
 import { siteUrl } from '@/lib/siteUrl'
+import { openGraph, RSS_PATH, twitter } from '@/seo/site'
 
 import './styles.css'
 
@@ -34,6 +35,10 @@ export const metadata: Metadata = {
   title: { default: ar.site.name, template: `%s — ${ar.site.name}` },
   description: ar.site.description,
   applicationName: ar.site.name,
+  // Card defaults (P5-01): a page without its own title and description is previewed by its
+  // <title> and description; one with an image of its own gives it (src/seo/site.ts).
+  openGraph: openGraph(),
+  twitter: twitter(),
 }
 
 export const viewport: Viewport = {
@@ -54,6 +59,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     >
       <head>
         <InitScript code={`${themeInitScript};${readingInitScript}`} />
+        {/* Here, not in `alternates`, which a page's canonical would replace. */}
+        <link rel="alternate" type="application/rss+xml" title={ar.site.name} href={RSS_PATH} />
       </head>
       <body className="flex flex-col bg-paper text-ink antialiased">
         <a
