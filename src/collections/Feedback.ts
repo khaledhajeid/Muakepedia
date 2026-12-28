@@ -1,5 +1,6 @@
 import type {
   Access,
+  CollectionAfterChangeHook,
   CollectionBeforeChangeHook,
   CollectionConfig,
   FieldAccess,
@@ -52,7 +53,8 @@ import { logDecision } from './EditorialDecisions'
  * - Work: a status, who has it, internal notes (append-only, signed and dated by the server),
  *   then closing with an outcome and the reply the sender is told, and the date they were told.
  *   Closing emails the sender the outcome and the reply and dates it (P4-04), unless staff
- *   recorded telling them already; a failed email is logged and the date left for staff.
+ *   recorded telling them already; a failed email is logged and the date left for staff. The
+ *   email goes only once the close is written (`settle`), never for a close that is refused.
  *   Closing a complaint records its outcome in the decision log (P2-25).
  * - `ipKey` is the keyed hash the rate limit counts (src/feedback/rateLimit.ts); nobody reads it
  *   through the API.
@@ -61,6 +63,9 @@ import { logDecision } from './EditorialDecisions'
 export const FEEDBACK_SLUG = 'feedback' as const
 
 const t = ar.feedback
+
+/** Set while the server records, after a close, when the sender was told and the decision. */
+const SETTLED = 'mk:feedback:settled'
 
 const never = () => false
 const neverField: FieldAccess = () => false
@@ -147,7 +152,7 @@ const trimmed = (value: string | null | undefined) => value?.trim() || null
 async function tellSender(
   req: PayloadRequest,
   before: FeedbackDoc,
-  settling: { outcome: string | null; reply: string | null },
+  settling: { outcome?: string | null; reply?: string | null },
 ): Promise<boolean> {
   const send = mailer(req.payload)
   if (!send || !before.email || !settling.outcome || !settling.reply) return false
@@ -196,6 +201,7 @@ const work: CollectionBeforeChangeHook<FeedbackDoc> = async ({
   const before = originalDoc as FeedbackDoc
   const user = activeUser(req.user)
   const now = new Date()
+  const settled = req.context[SETTLED] === true
   const next: Partial<FeedbackDoc> = { ...data }
 
   // What the sender sent stays as it was.
@@ -204,7 +210,7 @@ const work: CollectionBeforeChangeHook<FeedbackDoc> = async ({
   // Only the server records who closed it and the decision entry.
   next.closedAt = before.closedAt
   next.closedBy = before.closedBy
-  next.decision = before.decision
+  next.decision = settled ? (data.decision ?? null) : before.decision
 
   if (before.status === 'closed') {
     next.status = 'closed'
@@ -255,32 +261,63 @@ const work: CollectionBeforeChangeHook<FeedbackDoc> = async ({
         fail(req, 'status', t.errors.closerAuthor)
       }
     }
-    // Everything checked: the sender is told by email, unless staff already told them.
-    if (!next.toldAt && (await tellSender(req, before, settling))) next.toldAt = now.toISOString()
-    if (complaint) {
-      const entry = await logDecision(req, {
-        kind: 'complaint',
-        summary: t.decisionSummary(before.articleCode),
-        article: articleId,
-        decision: settling.reply!,
-        rationale: settling.rationale!,
-        decidedBy: user?.id ?? null,
-        decidedAt: now.toISOString(),
-        complaint: {
-          complainant: settling.complainant as (typeof COMPLAINANTS)[number],
-          receivedAt: before.receivedAt,
-          outcome: COMPLAINT_OUTCOME[settling.outcome as keyof typeof COMPLAINT_OUTCOME],
-          independent: settling.independent,
-          independenceNote: settling.independenceNote,
-          notifiedAt: next.toldAt ?? null,
-        },
-      })
-      next.decision = entry.id
-    }
     next.closedAt = now.toISOString()
     next.closedBy = user?.id ?? null
   }
   return next
+}
+
+/**
+ * After a close is written: the sender is told by email, unless staff recorded telling them,
+ * and a complaint's outcome goes in the decision log with when they were told. It runs once
+ * the close itself is written, every rule checked (the entry's rules too, in `work`), so a
+ * close refused for any reason is never announced; only the writes recording it come after.
+ */
+const settle: CollectionAfterChangeHook<FeedbackDoc> = async ({
+  doc,
+  previousDoc,
+  operation,
+  req,
+}) => {
+  if (operation !== 'update' || doc.status !== 'closed' || previousDoc?.status === 'closed') {
+    return doc
+  }
+  const toldAt = doc.toldAt ?? ((await tellSender(req, doc, doc)) ? new Date().toISOString() : null)
+  let decision: number | null = null
+  if (isComplaint(doc)) {
+    const entry = await logDecision(req, {
+      kind: 'complaint',
+      summary: t.decisionSummary(doc.articleCode),
+      article: relationId(doc.article ?? null),
+      decision: doc.reply!,
+      rationale: doc.rationale!,
+      decidedBy: relationId(doc.closedBy ?? null),
+      decidedAt: doc.closedAt ?? new Date().toISOString(),
+      complaint: {
+        complainant: doc.complainant as (typeof COMPLAINANTS)[number],
+        receivedAt: doc.receivedAt,
+        outcome: COMPLAINT_OUTCOME[doc.outcome as keyof typeof COMPLAINT_OUTCOME],
+        independent: doc.independent !== false,
+        independenceNote: doc.independenceNote ?? null,
+        notifiedAt: toldAt,
+      },
+    })
+    decision = entry.id
+  }
+  if (toldAt === (doc.toldAt ?? null) && decision === null) return doc
+  req.context[SETTLED] = true
+  try {
+    return (await req.payload.update({
+      collection: FEEDBACK_SLUG,
+      id: doc.id,
+      data: { toldAt, decision },
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })) as FeedbackDoc
+  } finally {
+    delete req.context[SETTLED]
+  }
 }
 
 const readOnly = { readOnly: true } as const
@@ -303,7 +340,7 @@ export const Feedback: CollectionConfig = {
   },
   access: { read: mine, update: mine, create: never, delete: never },
   defaultSort: 'receivedAt',
-  hooks: { beforeChange: [work] },
+  hooks: { beforeChange: [work], afterChange: [settle] },
   fields: [
     {
       name: 'kind',
