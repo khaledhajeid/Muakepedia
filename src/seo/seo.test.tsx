@@ -68,7 +68,8 @@ describe('structured data', () => {
     const html = renderToStaticMarkup(<JsonLd data={{ name: '</script><script>alert(1)' }} />)
     expect(html).not.toContain('</script><script>')
     expect(html).toContain('\\u003c/script>')
-    expect(JSON.parse(html.replace(/^<script[^>]*>|<\/script>$/g, ''))).toEqual({
+    const json = html.slice(html.indexOf('>') + 1, html.lastIndexOf('</'))
+    expect(JSON.parse(json)).toEqual({
       name: '</script><script>alert(1)',
     })
   })
