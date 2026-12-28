@@ -16,7 +16,7 @@ import { contactInput } from './schema'
  * limit and the Turnstile token, in that order (as the feedback endpoint, P4-01), finds where it
  * goes (the office, or a member still listed and still agreeing to messages), keeps it in the
  * contact inbox, dated by the server, then sends it on to the member (or tells the Super Admins
- * of a message to the office) and answers the sender.
+ * of a message to the office) and answers the sender, once a day at most for one address.
  * An email that fails does not lose the message: it stays in the inbox, and the record says
  * which emails went. Never throws: the reader gets a reason, the log the error.
  */
@@ -33,6 +33,30 @@ export type ContactDeps = {
 
 const refuse = (reason: ContactRefusal): ContactResult => ({ ok: false, reason })
 
+/** One auto-reply to an address in this long, however many messages name it (P4-06). */
+export const AUTO_REPLY_WINDOW_MS = 24 * 60 * 60_000
+
+/**
+ * Whether `email` was answered within the window. The auto-reply goes to whatever address the
+ * form was given, so without this the form could be used to fill a stranger's inbox.
+ */
+async function repliedRecently(payload: Payload, email: string, id: number, now: Date) {
+  const { totalDocs } = await payload.count({
+    collection: 'contact-messages',
+    overrideAccess: true,
+    where: {
+      and: [
+        { email: { equals: email } },
+        { id: { not_equals: id } },
+        {
+          repliedAt: { greater_than: new Date(now.getTime() - AUTO_REPLY_WINDOW_MS).toISOString() },
+        },
+      ],
+    },
+  })
+  return totalDocs > 0
+}
+
 export async function submitContact(input: unknown, deps: ContactDeps): Promise<ContactResult> {
   const { payload, ip, now = new Date() } = deps
   const keys = turnstileKeys()
@@ -44,7 +68,7 @@ export async function submitContact(input: unknown, deps: ContactDeps): Promise<
   const { token, to, ...message } = parsed.data
 
   let id: number
-  let mails: { member: Mail | null; reply: Mail }
+  let mails: { member: Mail | null; reply: Mail | null }
   try {
     const key = ipKey(ip, secret)
     if (await overLimit(payload, key, now, 'contact-messages')) return refuse('limited')
@@ -77,7 +101,9 @@ export async function submitContact(input: unknown, deps: ContactDeps): Promise<
     id = doc.id
     mails = {
       member: recipient.kind === 'member' ? toMember(recipient, message, id) : null,
-      reply: autoReply(message.email, id),
+      reply: (await repliedRecently(payload, message.email, id, now))
+        ? null
+        : autoReply(message.email, id),
     }
   } catch (error) {
     payload.logger.error({ err: error }, 'contact: could not record a message')

@@ -14,7 +14,10 @@ const text = (max: number) => z.string().trim().max(max)
 export const contactInput = z.object({
   to: z.string().trim().refine(isRecipientValue),
   name: text(L.name).min(1),
-  email: text(L.email).regex(CONTACT_EMAIL),
+  // Lowercased, so the auto-reply's daily limit counts one address however it is typed.
+  email: text(L.email)
+    .regex(CONTACT_EMAIL)
+    .transform((e) => e.toLowerCase()),
   subject: text(L.subject)
     .min(1)
     .transform((s) => s.replace(/[\r\n\u2028\u2029]+/g, ' ')),
