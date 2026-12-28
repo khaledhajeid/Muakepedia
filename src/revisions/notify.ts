@@ -1,7 +1,8 @@
 import type { PayloadRequest } from 'payload'
 
 import { relationId } from '@/access/roles'
-import { emailHTML, siteURL } from '@/auth/invite'
+import { adminURL } from '@/email/site'
+import { renderEmail } from '@/email/template'
 import { ar } from '@/i18n/ar'
 import type { RevisionRequest, User } from '@/payload-types'
 
@@ -63,11 +64,12 @@ export async function notify(req: PayloadRequest, request: RevisionRequest, noti
     await req.payload.sendEmail({
       to: recipient.email,
       subject: t[notice].subject(title),
-      html: emailHTML({
+      ...renderEmail({
+        preview: body,
         greeting: recipient.name ? `${ar.email.hello} ${recipient.name}،` : `${ar.email.hello}،`,
-        body: text ? `${body}\n\n${t.commentIntro} ${text}` : body,
-        action: t.action,
-        url: `${siteURL()}/admin/collections/revision-requests/${request.id}`,
+        body: [body],
+        quote: text ? { label: t.commentIntro, text } : undefined,
+        action: { label: t.action, url: adminURL(`collections/revision-requests/${request.id}`) },
         footer: t.footer,
       }),
     })

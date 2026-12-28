@@ -113,6 +113,30 @@ Staff invites and password resets are sent through [Resend](https://resend.com).
 
 **Links never use the request's address.** They are always built from `NEXT_PUBLIC_SERVER_URL`, so a forged `Host` header can't redirect a token to another site. On Preview this means links point to production unless the variable is set for Preview too.
 
+### Emails and notices (P4-04)
+
+Every email is set by one house template (`src/email/template.ts`): Arabic, right to left, the
+site's name over a short rule, the action as a link, a dark scheme where the client supports it,
+and the same words as plain text. No web fonts or images, so nothing in an email calls a third
+party. What goes out:
+
+| Email                           | To                                                                                                | Carries                                                                    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Invite, password reset          | The account                                                                                       | A set-password link                                                        |
+| Revision request, node proposal | The other side of the step                                                                        | The step, the last comment or reasons, a link to the admin                 |
+| New reader feedback             | The scope's editors; the Super Admins for a complaint or when no editor's scope holds the article | Kind, article, code and a link; nothing the reader wrote                   |
+| Feedback closed                 | The sender                                                                                        | Outcome, the reply staff wrote, the article link; nothing the sender wrote |
+| Contact message to the office   | The Super Admins                                                                                  | The message's number and a link; nothing the sender wrote                  |
+| Contact message to a member     | The member (reply goes to the reader)                                                             | The message                                                                |
+| Contact auto-reply              | The sender                                                                                        | Fixed words and the message's number                                       |
+
+The reader-facing notices (feedback, contact) are sent only when `RESEND_API_KEY` is set, so a
+date such as the feedback's `toldAt` or the contact message's `repliedAt` is never recorded for an
+email that never left. **Closing a feedback message** emails the sender and fills `toldAt` (and a
+complaint's decision-log `notifiedAt`), unless staff entered `toldAt` before closing because they
+told the sender another way; if the email fails the message still closes and `toldAt` stays empty
+for staff to fill. A failed email is logged by message number, never by address.
+
 ## Reference import: Crossref and DataCite (P2-09)
 
 Pasting a DOI on a new reference looks it up server-side in Crossref (`api.crossref.org`), then DataCite (`api.datacite.org`) for DOIs Crossref doesn't know. No account or key is needed. Optionally set `CROSSREF_MAILTO` (not sensitive) to a shared project contact address: Crossref then serves the requests from its "polite" pool, which is faster and more reliable. Without it lookups still work. If both services are down, editors see a message and can enter the reference by hand; BibTeX and RIS pastes never leave the server.
@@ -163,7 +187,7 @@ The Turnstile script loads only when a reader opens the feedback leaf. Rate limi
 10 minutes and 10 a day per address, counted in the `feedback` table; the address is stored only
 as a keyed hash (HMAC with `PAYLOAD_SECRET`), unreadable through the API. Messages go to the
 active editors whose scope holds the article's node (complaints to the Super Admin only) and are
-never deleted. Email notifications come with P4-04; the inbox with P4-02.
+never deleted. They are worked in the inbox (P4-02); the emails are in «Emails and notices» below.
 
 ## Contact form: inbox, delivery and auto-reply (P4-03)
 

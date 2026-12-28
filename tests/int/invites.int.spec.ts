@@ -1,13 +1,8 @@
 import { createLocalReq, getPayload, type Payload, type PayloadRequest } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  emailHTML,
-  INVITE_TTL_MS,
-  inviteAccount,
-  inviteEndpoint,
-  resendInviteEndpoint,
-} from '@/auth/invite'
+import { renderEmail } from '@/email/template'
+import { INVITE_TTL_MS, inviteAccount, inviteEndpoint, resendInviteEndpoint } from '@/auth/invite'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
@@ -283,11 +278,10 @@ describe('Invites', () => {
   })
 
   it('escapes names and builds links from the configured site address only', async () => {
-    const html = emailHTML({
+    const { html } = renderEmail({
       greeting: '<script>alert(1)</script>',
-      body: 'b',
-      action: 'a',
-      url: 'https://site.example/admin/reset/abc"onmouseover="x',
+      body: ['b'],
+      action: { label: 'a', url: 'https://site.example/admin/reset/abc"onmouseover="x' },
       footer: 'f',
     })
     expect(html).not.toContain('<script>')

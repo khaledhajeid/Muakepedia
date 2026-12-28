@@ -4,12 +4,13 @@ import {
   type Payload,
   type RequiredDataFromCollectionSlug,
 } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { relationId } from '@/access/roles'
 import { openFeedback } from '@/dashboard/data'
 import { ipKey } from '@/feedback/rateLimit'
 import { submitFeedback } from '@/feedback/submit'
+import { ar } from '@/i18n/ar'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, Feedback, User } from '@/payload-types'
 
@@ -352,6 +353,92 @@ describe('Feedback inbox', () => {
       })
       expect(relationId(entry.article ?? null)).toBe(authored.id)
       expect(relationId(entry.decidedBy ?? null)).toBe(outsider.id)
+    })
+  })
+
+  describe('telling the sender by email', () => {
+    type Sent = { to: string; subject: string; text: string; html: string }
+    const sent: Sent[] = []
+    let spy: ReturnType<typeof vi.spyOn>
+    const toReader = () => sent.filter((m) => m.to === 'reader@example.com')
+
+    beforeAll(() => {
+      process.env.RESEND_API_KEY = 're_test_not_a_key'
+      spy = vi.spyOn(payload, 'sendEmail').mockImplementation(async (m) => {
+        sent.push(m as Sent)
+      })
+    })
+    afterAll(() => {
+      spy.mockRestore()
+      delete process.env.RESEND_API_KEY
+    })
+
+    it('closing emails the outcome and the reply, and dates it; nothing the sender wrote', async () => {
+      const m = await received(article, 'correction')
+      sent.length = 0
+      const reply = 'صُحّح التاريخ في الفقرة الثانية. شكرًا لك.'
+      const closed = await save(editor, m.id, { status: 'closed', outcome: 'accepted', reply })
+      expect(closed.toldAt).toBeTruthy()
+      expect(Date.parse(closed.toldAt!)).toBeGreaterThanOrEqual(Date.parse(closed.closedAt!) - 1000)
+      const [mail, ...rest] = toReader()
+      expect(rest).toEqual([])
+      expect(mail.subject).toBe(ar.feedback.mail.outcomeSubject(article.titleAr!))
+      expect(mail.text).toContain(reply)
+      expect(mail.text).toContain(ar.feedback.outcomes.accepted)
+      expect(mail.text).toContain(`/a/${article.code}`)
+      expect(mail.text).not.toContain(m.message)
+      expect(mail.text).not.toContain('قارئ')
+      // Saving it again sends nothing more.
+      await save(editor, m.id, { notes: [{ text: 'تمت المتابعة.' }] })
+      expect(toReader()).toHaveLength(1)
+    })
+
+    it('sends nothing when staff recorded telling the sender already', async () => {
+      const m = await received(article, 'suggestion')
+      sent.length = 0
+      const told = new Date().toISOString()
+      const closed = await save(editor, m.id, {
+        status: 'closed',
+        outcome: 'declined',
+        reply: 'أبلغناه بالهاتف.',
+        toldAt: told,
+      })
+      expect(closed.toldAt).toBe(told)
+      expect(toReader()).toEqual([])
+    })
+
+    it('still closes when the email fails, the date left for staff', async () => {
+      const m = await received(article, 'suggestion')
+      spy.mockRejectedValueOnce(new Error('resend down'))
+      const closed = await save(editor, m.id, {
+        status: 'closed',
+        outcome: 'partly',
+        reply: 'أُخذ ببعض الاقتراح.',
+      })
+      expect(closed.status).toBe('closed')
+      expect(closed.toldAt ?? null).toBeNull()
+    })
+
+    it('a complaint closed by email records when the complainant was told', async () => {
+      const m = await received(authored, 'complaint')
+      await save(superAdmin, m.id, { assignee: outsider.id })
+      sent.length = 0
+      const closed = await save(outsider, m.id, {
+        status: 'closed',
+        outcome: 'declined',
+        reply: 'المقالة موثّقة كما هي.',
+        complainant: 'reader',
+        rationale: 'المصادر المذكورة تؤيد ما في المقالة.',
+      })
+      expect(closed.toldAt).toBeTruthy()
+      expect(toReader()).toHaveLength(1)
+      const entry = await payload.findByID({
+        collection: 'editorial-decisions',
+        id: relationId(closed.decision as number)!,
+        depth: 0,
+        overrideAccess: true,
+      })
+      expect(entry.complaint?.notifiedAt).toBe(closed.toldAt)
     })
   })
 

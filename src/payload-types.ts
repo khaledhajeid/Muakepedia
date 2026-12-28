@@ -1760,7 +1760,7 @@ export interface Feedback {
     | null;
   outcome?: ('accepted' | 'partly' | 'declined') | null;
   /**
-   * ما يُبلَّغ به المرسل: النتيجة وأسبابها، وما عُدِّل إن عُدِّل.
+   * ما يُبلَّغ به المرسل: النتيجة وأسبابها، وما عُدِّل إن عُدِّل. يُرسل إليه بالبريد عند الإغلاق.
    */
   reply?: string | null;
   complainant?: ('reader' | 'author' | 'reviewer' | 'other') | null;
@@ -1783,7 +1783,7 @@ export interface Feedback {
   assignee?: (number | null) | User;
   receivedAt: string;
   /**
-   * متى أُبلغ المرسل بالنتيجة. لا يكون في المستقبل.
+   * متى أُبلغ المرسل بالنتيجة. يُملأ تلقائيًا حين يصله الرد بالبريد عند الإغلاق؛ إن أبلغته بغير ذلك فاكتبه قبل الإغلاق ولا يُرسل البريد. لا يكون في المستقبل.
    */
   toldAt?: string | null;
   closedAt?: string | null;
