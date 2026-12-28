@@ -39,6 +39,8 @@ export type HomeData = {
   latest: ArticleTeaser[]
   /** The A–Z teaser's letters and counts (P3-14), empty when the global hides it. */
   index: { letter: IndexLetter; count: number }[]
+  /** Whether the global shows the newsletter block (P4-05); it also needs the form open. */
+  showNewsletter: boolean
 }
 
 const visitor = { overrideAccess: false as const }
@@ -54,6 +56,7 @@ export function homeSettings(stored: Partial<Home> | null | undefined) {
     featuredLimit: limit(stored?.featuredLimit, 6, 12),
     latestLimit: limit(stored?.latestLimit, 6, 24),
     showIndex: saved ? stored?.showIndex !== false : true,
+    showNewsletter: saved ? stored?.showNewsletter !== false : true,
   }
 }
 
@@ -203,5 +206,6 @@ export async function loadHome(payload: Payload, now = new Date()): Promise<Home
     featured: await teasers(payload, featuredRows, tree.byId),
     latest: await teasers(payload, latestRows, tree.byId),
     index: settings.showIndex ? await loadIndexLetters(payload) : [],
+    showNewsletter: settings.showNewsletter,
   }
 }

@@ -93,6 +93,7 @@ export interface Config {
     redirects: Redirect;
     'team-members': TeamMember;
     'contact-messages': ContactMessage;
+    'newsletter-subscribers': NewsletterSubscriber;
     documents: Document;
     'audit-log': AuditLog;
     'totp-attempts': TotpAttempt;
@@ -149,6 +150,7 @@ export interface Config {
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'team-members': TeamMembersSelect<false> | TeamMembersSelect<true>;
     'contact-messages': ContactMessagesSelect<false> | ContactMessagesSelect<true>;
+    'newsletter-subscribers': NewsletterSubscribersSelect<false> | NewsletterSubscribersSelect<true>;
     documents: DocumentsSelect<false> | DocumentsSelect<true>;
     'audit-log': AuditLogSelect<false> | AuditLogSelect<true>;
     'totp-attempts': TotpAttemptsSelect<false> | TotpAttemptsSelect<true>;
@@ -1940,6 +1942,34 @@ export interface ContactMessage {
   createdAt: string;
 }
 /**
+ * من طلب الاشتراك في النشرة ومتى أكده أو ألغاه: سجل الموافقة. تُرسل النشرة من Resend إلى المؤكَّدين. تُحذف الطلبات التي لم تُؤكَّد بعد انتهاء رابطها، ويُحذف العنوان بطلب صاحبه.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter-subscribers".
+ */
+export interface NewsletterSubscriber {
+  id: number;
+  email: string;
+  /**
+   * لا يصير العنوان «مشتركًا» إلا بتأكيد صاحبه من رابط في بريده.
+   */
+  status: 'pending' | 'subscribed' | 'unsubscribed';
+  /**
+   * آخر رابط تأكيد أُرسل؛ صالح سبعة أيام.
+   */
+  requestedAt: string;
+  confirmedAt?: string | null;
+  unsubscribedAt?: string | null;
+  /**
+   * فارغ إن لم تُحدَّث قائمة Resend (غير مُعدّة أو تعذّر الاتصال).
+   */
+  syncedAt?: string | null;
+  receivedAt: string;
+  ipKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * ملفات PDF الرسمية، مثل نسخ السياسة التحريرية والإطار النظري للتنزيل.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2238,6 +2268,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'contact-messages';
         value: number | ContactMessage;
+      } | null)
+    | ({
+        relationTo: 'newsletter-subscribers';
+        value: number | NewsletterSubscriber;
       } | null)
     | ({
         relationTo: 'documents';
@@ -3307,6 +3341,22 @@ export interface ContactMessagesSelect<T extends boolean = true> {
   repliedAt?: T;
   closedAt?: T;
   closedBy?: T;
+  ipKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletter-subscribers_select".
+ */
+export interface NewsletterSubscribersSelect<T extends boolean = true> {
+  email?: T;
+  status?: T;
+  requestedAt?: T;
+  confirmedAt?: T;
+  unsubscribedAt?: T;
+  syncedAt?: T;
+  receivedAt?: T;
   ipKey?: T;
   updatedAt?: T;
   createdAt?: T;

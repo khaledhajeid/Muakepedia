@@ -414,6 +414,19 @@ The entry list of the edition's apparatus.
 
 Every email is one leaf in the same world, set by `src/email/template.ts`: pale `paper`, a 560px column, right to left. The site name in rubric Naskh bold at the lead size (20px), then the short full-ink apparatus rule (96px, 1px). The greeting and text in the Naskh stack (Amiri, Noto Naskh Arabic, Geeza Pro, Traditional Arabic) at the body size, 19px / 1.9 (the quote too); the apparatus rows (label in `ink-muted`, value in `ink`, codes and addresses as Latin runs) in the sans. A quoted passage sits in a full `rule` hairline box, never a bar down one side. The action is a bold rubric link with its underline offset, never a filled button (the Rubric-Only Rule), followed by the address written out. A `rule` hairline, then the colophon: why the email came, the site name and address. A dark scheme follows the night tokens where the client honours `prefers-color-scheme`. No web fonts, images or scripts; the same words go as plain text.
 
+### Newsletter sign-up (P4-05)
+
+One form wherever it stands (`NewsletterForm`, `.mk-signup` in the site sheet): the label in the
+sans, an optional muted hint, then the suggest leaf's ruled field and the action on one hairline:
+the address set left to right in the sans, «اشترك» a bold rubric word at the line's end, never a
+filled button. Focus and an error turn the hairline rubric. Turnstile's box and the rubric status
+line follow beneath; once sent the form gives way to one Naskh sentence. In the **footer** it
+sits under the encyclopedia's description, with a rubric «النشرة» heading and a muted line; on the
+**home** it is the last section, the intro beside the form from 48rem; on **`/النشرة`** it stands
+alone under the title block, centred in the measure. Only one a page: the footer's steps aside
+where the page has its own. **Following an email's link** the page shows the title, one sentence
+and one bordered button (the not-found page's retry); the answer replaces them.
+
 ## Do's and Don'ts
 
 ### Do:

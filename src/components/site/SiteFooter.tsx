@@ -1,7 +1,10 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
+import { newsletterSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
+import { subscribeNewsletter } from '@/newsletter/action'
 import { loadSectionContent } from '@/lib/siteSections'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import type { ShellSettings } from '@/lib/siteSettings'
@@ -25,15 +28,19 @@ function Column({ title, id, children }: { title: string; id: string; children: 
 }
 
 /**
- * The colophon: the encyclopedia and its publisher, the site's pages, the official contacts
- * and accounts (site settings), then the licence line. Only what exists and is set shows.
+ * The colophon: the encyclopedia and its publisher, with the newsletter's sign-up beneath once
+ * it can be sent (P4-05); the site's pages; the official contacts and accounts (site
+ * settings); then the licence line. Only what exists and is set shows.
  */
 export function Colophon({
   links,
   settings,
+  newsletter,
 }: {
   links: readonly NavLink[]
   settings: ShellSettings
+  /** Turnstile's site key while the newsletter is open; no sign-up without it. */
+  newsletter?: string
 }) {
   const { email, phone, address, socials } = settings
   const hasContact = Boolean(email || phone || address || socials.length)
@@ -46,6 +53,15 @@ export function Colophon({
             {ar.site.description}
           </p>
           <p className="mt-2 font-label text-sm text-ink-muted">{ar.site.publisher}</p>
+          {newsletter && (
+            <section aria-labelledby="footer-newsletter" className="mk-footer-signup mt-8">
+              <h2 id="footer-newsletter" className="text-lg font-bold text-rubric">
+                {ar.newsletter.heading}
+              </h2>
+              <p className="mt-1 mb-3 font-label text-sm text-ink-muted">{ar.newsletter.pitch}</p>
+              <NewsletterForm send={subscribeNewsletter} siteKey={newsletter} />
+            </section>
+          )}
         </div>
 
         {links.length > 0 && (
@@ -147,5 +163,7 @@ export function Colophon({
 
 export async function SiteFooter() {
   const [settings, content] = await Promise.all([loadShellSettings(), loadSectionContent()])
-  return <Colophon links={siteSections(content)} settings={settings} />
+  return (
+    <Colophon links={siteSections(content)} settings={settings} newsletter={newsletterSiteKey()} />
+  )
 }

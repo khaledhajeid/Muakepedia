@@ -19,6 +19,9 @@ export const POLICIES_PATH = '/السياسات'
 /** Contact: the official channels and, from P4-03, the form (P3-18). */
 export const CONTACT_PATH = '/اتصل-بنا'
 
+/** The newsletter: what it is, the form, and where its emails' links lead (P4-05). */
+export const NEWSLETTER_PATH = '/النشرة'
+
 export type NavLink = {
   href: string
   label: string

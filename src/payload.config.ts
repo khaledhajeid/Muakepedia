@@ -22,6 +22,7 @@ import { Concepts } from './collections/Concepts'
 import { EditorialDecisions } from './collections/EditorialDecisions'
 import { Feedback } from './collections/Feedback'
 import { ContactMessages } from './collections/ContactMessages'
+import { NewsletterSubscribers } from './collections/NewsletterSubscribers'
 import { Terms } from './collections/Terms'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
@@ -139,6 +140,7 @@ export default buildConfig({
     Redirects,
     TeamMembers,
     ContactMessages,
+    NewsletterSubscribers,
     Documents,
   ].map(withRevalidation),
   // Site pages and settings (P1-17): read by the public, changed by the Super Admin.

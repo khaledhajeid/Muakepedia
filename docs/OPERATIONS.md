@@ -137,6 +137,37 @@ complaint's decision-log `notifiedAt`), unless staff entered `toldAt` before clo
 told the sender another way; if the email fails the message still closes and `toldAt` stays empty
 for staff to fill. A failed email is logged by message number, never by address.
 
+### Newsletter (P4-05)
+
+Double opt-in, the list at Resend. The sign-up (footer, home block, `/النشرة`) shows only when
+the Turnstile keys and `RESEND_API_KEY` are set; the home block also follows the Home global's
+«إظهار الاشتراك في النشرة».
+
+1. A reader leaves an address: checked, rate-limited (3 in 10 minutes, 10 a day from one
+   connection) and verified with Turnstile. The address waits («بانتظار التأكيد») and gets a
+   confirmation link, valid 7 days. The answer is the same whatever the address's standing, an
+   address already subscribed gets nothing, and a second request within 10 minutes sends nothing.
+2. The link opens `/النشرة?confirm=…`, where a button confirms (a bare visit does nothing: mail
+   scanners open links). The address becomes «مشترك», is made a subscribed contact at Resend in
+   `RESEND_NEWSLETTER_SEGMENT_ID`'s segment, and gets a welcome with the link to leave.
+3. Leaving (`/النشرة?unsubscribe=…`, a button too) marks it «ألغى الاشتراك» here and
+   unsubscribed at Resend.
+
+Links are signed with `PAYLOAD_SECRET` (rotating it voids the links already sent). Requests
+never confirmed are deleted once their link expires. The Super Admin reads the list under
+«مشتركو النشرة» and may delete an address on its owner's request; the Resend contact goes with
+it. `syncedAt` empty means Resend was not updated (logged); a later sign-up of a subscribed
+address retries it.
+
+**Sending an issue:** in Resend, a Broadcast to the newsletter segment, from
+`EMAIL_FROM_ADDRESS`, with `{{{RESEND_UNSUBSCRIBE_URL}}}` in the footer. Someone who leaves from
+a broadcast's link is unsubscribed at Resend only; our record still says «مشترك» until a sync
+from Resend exists (not built), and Resend's status is the one that governs sending.
+
+**Setup:** create the segment in Resend (Audience → Segments) and set
+`RESEND_NEWSLETTER_SEGMENT_ID` on Vercel (Production). Optional: without it confirmed contacts
+exist at Resend outside any segment.
+
 ## Reference import: Crossref and DataCite (P2-09)
 
 Pasting a DOI on a new reference looks it up server-side in Crossref (`api.crossref.org`), then DataCite (`api.datacite.org`) for DOIs Crossref doesn't know. No account or key is needed. Optionally set `CROSSREF_MAILTO` (not sensitive) to a shared project contact address: Crossref then serves the requests from its "polite" pool, which is faster and more reliable. Without it lookups still work. If both services are down, editors see a message and can enter the reference by hand; BibTeX and RIS pastes never leave the server.
