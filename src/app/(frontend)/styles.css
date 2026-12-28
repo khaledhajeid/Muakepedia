@@ -254,6 +254,148 @@
     rotate: -90deg;
   }
 
+  /* Newsletter sign-up (P4-05): the suggest leaf's ruled field and its rubric action on one
+     line, in the label face; Turnstile and the status line beneath. Stands in the footer, the
+     home and the newsletter page, so it lives here rather than in the article sheet. */
+  .mk-signup {
+    max-width: 28rem;
+  }
+  /* One sign-up a page: the footer's steps aside where the page has its own (home, newsletter). */
+  body:has([data-newsletter-main]) .mk-footer-signup {
+    display: none;
+  }
+  .mk-signup__label {
+    display: block;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+    color: var(--ink);
+  }
+  .mk-signup__hint,
+  .mk-signup__status,
+  .mk-signup__error {
+    font-family: var(--font-label);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+  }
+  .mk-signup__hint {
+    color: var(--ink-muted);
+  }
+  .mk-signup__error,
+  .mk-signup__status {
+    color: var(--rubric);
+  }
+  .mk-signup__error {
+    margin-top: 0.375rem;
+  }
+  .mk-signup__status:empty {
+    display: none;
+  }
+  .mk-signup__status {
+    margin-top: 0.5rem;
+  }
+  .mk-signup__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-top: 0.25rem;
+    border-bottom: 1px solid var(--rule-strong);
+    transition:
+      border-color 160ms ease-out,
+      box-shadow 160ms ease-out;
+  }
+  .mk-signup__row:focus-within {
+    border-bottom-color: var(--rubric);
+    box-shadow: 0 1px 0 0 var(--rubric);
+  }
+  .mk-signup__row:has([aria-invalid='true']) {
+    border-bottom-color: var(--rubric);
+  }
+  .mk-signup__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding-block: 0.5rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    font-family: var(--font-label);
+    font-size: 1rem;
+    color: var(--ink);
+    text-align: left;
+  }
+  .mk-signup__input:focus {
+    outline: none;
+  }
+  .mk-signup__send {
+    flex: none;
+    min-height: 2.75rem;
+    padding-inline: 0.25rem;
+    font-family: var(--font-label);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    color: var(--rubric);
+    cursor: pointer;
+    transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mk-signup__send:hover {
+    color: var(--rubric-hover);
+  }
+  .mk-signup__send[aria-disabled='true'] {
+    color: var(--ink-muted);
+    cursor: progress;
+  }
+  .mk-signup__verify {
+    min-height: 4.0625rem;
+    margin-top: 1rem;
+  }
+  .mk-signup__sent {
+    max-width: 28rem;
+    font-family: var(--font-text);
+    font-size: 1.125rem;
+    line-height: 1.9;
+  }
+
+  /* Following a newsletter link: the text, then one bordered button (the not-found page's
+     retry), the answer in its place. */
+  .mk-decision,
+  .mk-decision__done {
+    max-width: var(--container-measure);
+    margin-inline: auto;
+    text-align: center;
+  }
+  .mk-decision__text,
+  .mk-decision__done {
+    font-size: 1.25rem;
+    line-height: 1.9;
+    text-wrap: pretty;
+  }
+  .mk-decision__button {
+    margin-top: 1.5rem;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+    border: 1px solid var(--rule-strong);
+    font-family: var(--font-label);
+    font-size: 1rem;
+    color: var(--rubric);
+    cursor: pointer;
+    transition:
+      color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .mk-decision__button:hover {
+    color: var(--rubric-hover);
+    border-color: var(--rubric);
+  }
+  .mk-decision__button:disabled {
+    color: var(--ink-muted);
+    cursor: progress;
+  }
+  .mk-decision__again {
+    margin-top: 1rem;
+    font-family: var(--font-label);
+    font-size: 0.875rem;
+  }
+
   /* Not-found and error pages (P3-19): the search page's title block, then the text in the
      measure, the search, and the ways on under a hairline. */
   .mk-lost__body {

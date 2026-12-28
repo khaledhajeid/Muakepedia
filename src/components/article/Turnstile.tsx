@@ -54,6 +54,7 @@ export function Turnstile({
   resetKey,
   onToken,
   onUnavailable,
+  className = 'mk-suggest__verify',
 }: {
   siteKey: string
   action: string
@@ -65,6 +66,8 @@ export function Turnstile({
   onToken: (token: string | null) => void
   /** The script could not load (offline, blocked). */
   onUnavailable: () => void
+  /** The box's class; the leaves' by default. */
+  className?: string
 }) {
   const box = useRef<HTMLDivElement>(null)
   const widget = useRef<string | null>(null)
@@ -107,5 +110,5 @@ export function Turnstile({
     }
   }, [resetKey])
 
-  return <div ref={box} role="group" aria-label={label} className="mk-suggest__verify" />
+  return <div ref={box} role="group" aria-label={label} className={className} />
 }

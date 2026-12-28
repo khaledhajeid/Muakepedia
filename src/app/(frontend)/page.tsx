@@ -3,14 +3,17 @@ import Link from 'next/link'
 import { getPayload } from 'payload'
 import type { CSSProperties } from 'react'
 
+import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
 import { Apparatus, ArticleList, Section } from '@/components/site/entries'
 import { LetterStrip } from '@/components/site/LetterStrip'
 import { INDEX_PATH } from '@/components/site/nav'
 import { SearchForm } from '@/components/site/SearchForm'
 import { displayVersion } from '@/editorial/versions'
+import { newsletterSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
 import { loadHome } from '@/lib/home'
 import { publicPaths } from '@/lib/publicPaths'
+import { subscribeNewsletter } from '@/newsletter/action'
 
 // Rebuilt on the next visit after a publish (src/lib/revalidate.ts). Featured articles leave on
 // their own end date with no save to announce it: hourly at the latest.
@@ -18,6 +21,7 @@ export const revalidate = 3600
 
 export default async function HomePage() {
   const home = await loadHome(await getPayload({ config }))
+  const newsletter = home.showNewsletter ? newsletterSiteKey() : undefined
 
   return (
     <div className="mx-auto max-w-page px-5 sm:px-8">
@@ -131,6 +135,18 @@ export default async function HomePage() {
                 {ar.azPage.homeLink}
               </Link>
             </p>
+          </Section>
+        )}
+
+        {newsletter && (
+          <Section id="newsletter-heading" title={ar.newsletter.title} note={ar.newsletter.pitch}>
+            <div
+              className="mt-6 grid gap-x-12 gap-y-6 md:grid-cols-2 md:items-end"
+              data-newsletter-main
+            >
+              <p className="max-w-measure text-lg leading-loose">{ar.newsletter.intro}</p>
+              <NewsletterForm send={subscribeNewsletter} siteKey={newsletter} hint />
+            </div>
           </Section>
         )}
       </div>
