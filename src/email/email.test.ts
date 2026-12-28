@@ -64,7 +64,7 @@ describe('renderEmail', () => {
       action: { label: 'a', url: 'https://site.example/x"onmouseover="y' },
       footer: '&',
     })
-    expect(html).not.toMatch(/<script>|<b>x|<i>|<img src|"onmouseover/)
+    expect(html).not.toMatch(/<script>|<b>x|<i>|<img src|"onmouseover/i)
     expect(html).toContain('&lt;script&gt;')
     expect(html).toContain('&amp;')
   })
