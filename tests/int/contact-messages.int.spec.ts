@@ -144,10 +144,18 @@ describe('Contact endpoint and inbox', () => {
       deliveredAt: null,
     })
     expect(doc.repliedAt).toBeTruthy()
-    // Only the auto-reply: fixed words and the number, nothing the reader wrote.
-    expect(sent).toEqual([autoReply('reader@example.com', doc.id)])
-    expect(sent[0].text).not.toContain('ليلى')
-    expect(sent[0].text).not.toContain(input.subject)
+    // To the reader only the auto-reply: fixed words and the number, nothing they wrote.
+    const toReader = sent.filter((m) => m.to === 'reader@example.com')
+    expect(toReader).toEqual([autoReply('reader@example.com', doc.id)])
+    expect(toReader[0].text).not.toContain('ليلى')
+    expect(toReader[0].text).not.toContain(input.subject)
+    // The Super Admins hear of it: the number and a link, nothing the reader wrote either.
+    const notice = sent.find((m) => m.to === superAdmin.email)!
+    expect(notice.subject).toBe(mailText.officeSubject(doc.id))
+    expect(notice.text).toContain(`/admin/collections/contact-messages/${doc.id}`)
+    expect(notice.text).not.toContain('ليلى')
+    expect(notice.text).not.toContain('reader@example.com')
+    expect(notice.text).not.toContain(input.subject)
   })
 
   it('sends a member’s message on to them, the reply going to the reader', async () => {
@@ -165,6 +173,8 @@ describe('Contact endpoint and inbox', () => {
     ])
     expect(sent[0].subject).toBe(mailText.memberSubject(input.subject))
     expect(sent[0].text).toContain('متى تُنشر مقالة الفيزياء؟')
+    // A member's message is theirs: the office is not told of it.
+    expect(sent.some((m) => m.to === superAdmin.email)).toBe(false)
   })
 
   it('refuses a member who does not take messages, or one not on the list', async () => {

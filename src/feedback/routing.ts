@@ -10,7 +10,7 @@ import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
  * someone not involved in the decision, and the scope's editors usually are.
  */
 
-export type FeedbackArticle = { id: number; path: string | null }
+export type FeedbackArticle = { id: number; path: string | null; title: string | null }
 
 /** The article readers can see under this code, with its primary node's path. */
 export async function findPublicArticle(
@@ -24,14 +24,14 @@ export async function findPublicArticle(
     limit: 1,
     pagination: false,
     overrideAccess: true,
-    select: { primaryNode: true },
+    select: { primaryNode: true, titleAr: true },
     populate: { 'classification-nodes': { path: true } },
   })
   const article = docs[0]
   if (!article) return null
   const node = article.primaryNode
   const path = node && typeof node === 'object' && isNodePath(node.path) ? node.path : null
-  return { id: article.id, path }
+  return { id: article.id, path, title: article.titleAr ?? null }
 }
 
 /** Active editors whose scope covers the node at `path`; none without a node. */

@@ -410,6 +410,10 @@ The entry list of the edition's apparatus.
 - **Opening:** introduced by the short full-ink apparatus rule and a rubric title with a muted label note on the same baseline.
 - **State:** a row whose node has a page links its name (on the home, once the domains come from the approved tree), set like the tree's domain rows: rubric bold, so it reads as a link at rest (P3-21); the documented fallback rows stay text in `ink`.
 
+### Email (P4-04)
+
+Every email is one leaf in the same world, set by `src/email/template.ts`: pale `paper`, a 560px column, right to left. The site name in rubric Naskh bold at the lead size (20px), then the short full-ink apparatus rule (96px, 1px). The greeting and text in the Naskh stack (Amiri, Noto Naskh Arabic, Geeza Pro, Traditional Arabic) at the body size, 19px / 1.9 (the quote too); the apparatus rows (label in `ink-muted`, value in `ink`, codes and addresses as Latin runs) in the sans. A quoted passage sits in a full `rule` hairline box, never a bar down one side. The action is a bold rubric link with its underline offset, never a filled button (the Rubric-Only Rule), followed by the address written out. A `rule` hairline, then the colophon: why the email came, the site name and address. A dark scheme follows the night tokens where the client honours `prefers-color-scheme`. No web fonts, images or scripts; the same words go as plain text.
+
 ## Do's and Don'ts
 
 ### Do:

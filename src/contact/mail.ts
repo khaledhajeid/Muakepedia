@@ -1,31 +1,35 @@
+import { adminURL } from '@/email/site'
+import type { Mail } from '@/email/send'
+import { renderEmail } from '@/email/template'
 import { ar } from '@/i18n/ar'
 
 /*
- * The two emails the contact endpoint sends (P4-03); P4-04 gives them the house templates.
+ * The emails the contact endpoint sends (P4-03), in the house template (P4-04, src/email).
  *
  * - The auto-reply to the sender: fixed words and the message's number, nothing the sender
  *   wrote, so the form cannot be used to send someone else text of one's choosing.
  * - The message to a team member who agreed to messages: what the reader wrote, with the reply
  *   going straight to the reader (`replyTo`); the member's address is never shown to them.
- *
- * Each in plain text and in right-to-left HTML, every value escaped.
+ * - A notice to the Super Admins of a message to the editorial office: its number and a link
+ *   to it in the admin, nothing the sender wrote (it is read in the admin, past 2FA).
  */
 
 const t = ar.contactMessages.mail
 
-export type Mail = { to: string; subject: string; text: string; html: string; replyTo?: string }
-
-const escape = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`).replace(/\r?\n/g, '<br>')
-
-const html = (paragraphs: string[]) =>
-  `<div dir="rtl" lang="ar" style="font-family:Tahoma,Arial,sans-serif;line-height:1.8">${paragraphs
-    .map((p) => `<p>${escape(p)}</p>`)
-    .join('')}</div>`
+export type { Mail }
 
 export function autoReply(to: string, reference: number): Mail {
-  const paragraphs = [t.replyGreeting, t.replyBody, t.replyReference(reference), t.replyNote]
-  return { to, subject: t.replySubject, text: paragraphs.join('\n\n'), html: html(paragraphs) }
+  return {
+    to,
+    subject: t.replySubject,
+    ...renderEmail({
+      preview: t.replyBody,
+      greeting: t.replyGreeting,
+      body: [t.replyBody],
+      fields: [{ label: t.reference, value: String(reference), latin: true }],
+      footer: t.replyNote,
+    }),
+  }
 }
 
 export function toMember(
@@ -33,19 +37,36 @@ export function toMember(
   message: { name: string; email: string; subject: string; message: string },
   reference: number,
 ): Mail {
-  const paragraphs = [
-    t.memberGreeting(member.name),
-    t.memberIntro,
-    `${t.from}: ${message.name} (${message.email})`,
-    `${t.subject}: ${message.subject}`,
-    message.message,
-    t.memberNote(reference),
-  ]
   return {
     to: member.email,
     replyTo: message.email,
     subject: t.memberSubject(message.subject),
-    text: paragraphs.join('\n\n'),
-    html: html(paragraphs),
+    ...renderEmail({
+      preview: t.memberIntro,
+      greeting: t.memberGreeting(member.name),
+      body: [t.memberIntro],
+      fields: [
+        { label: t.from, value: message.name },
+        { label: t.fromEmail, value: message.email, latin: true },
+        { label: t.subject, value: message.subject },
+      ],
+      quote: { label: t.message, text: message.message },
+      footer: t.memberNote(reference),
+    }),
+  }
+}
+
+export function toOffice(admin: { email: string; name?: string | null }, reference: number): Mail {
+  return {
+    to: admin.email,
+    subject: t.officeSubject(reference),
+    ...renderEmail({
+      preview: t.officeBody,
+      greeting: admin.name ? t.memberGreeting(admin.name) : t.replyGreeting,
+      body: [t.officeBody],
+      fields: [{ label: t.reference, value: String(reference), latin: true }],
+      action: { label: t.officeAction, url: adminURL(`collections/contact-messages/${reference}`) },
+      footer: t.officeFooter,
+    }),
   }
 }

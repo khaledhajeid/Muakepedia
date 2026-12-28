@@ -17,16 +17,19 @@ import {
   type ScopedUser,
 } from '@/access/scope'
 import { authoredArticles } from '@/editorial/authorship'
+import { mailer, trySend } from '@/email/send'
 import { COMPLAINANTS, decidedInPast } from '@/editorial/decisions'
 import {
   appendNotes,
   COMPLAINT_OUTCOME,
   FEEDBACK_OUTCOMES,
+  type FeedbackOutcome,
   FEEDBACK_STATUSES,
   missingToClose,
   SETTLING_FIELDS,
   SUBMITTED_FIELDS,
 } from '@/feedback/inbox'
+import { outcomeNotice } from '@/feedback/notify'
 import { ar } from '@/i18n/ar'
 import { FEEDBACK_KINDS, SUGGESTION_LIMITS } from '@/lib/feedback'
 import type { Feedback as FeedbackDoc } from '@/payload-types'
@@ -48,6 +51,8 @@ import { logDecision } from './EditorialDecisions'
  *   author of the article (§14.2.2, §14.2.4). Reviewers and readers see nothing.
  * - Work: a status, who has it, internal notes (append-only, signed and dated by the server),
  *   then closing with an outcome and the reply the sender is told, and the date they were told.
+ *   Closing emails the sender the outcome and the reply and dates it (P4-04), unless staff
+ *   recorded telling them already; a failed email is logged and the date left for staff.
  *   Closing a complaint records its outcome in the decision log (P2-25).
  * - `ipKey` is the keyed hash the rate limit counts (src/feedback/rateLimit.ts); nobody reads it
  *   through the API.
@@ -138,6 +143,41 @@ async function checkAssignee(
 
 const trimmed = (value: string | null | undefined) => value?.trim() || null
 
+/** Emails the sender the outcome and the reply (src/feedback/notify.ts); true when it went. */
+async function tellSender(
+  req: PayloadRequest,
+  before: FeedbackDoc,
+  settling: { outcome: string | null; reply: string | null },
+): Promise<boolean> {
+  const send = mailer(req.payload)
+  if (!send || !before.email || !settling.outcome || !settling.reply) return false
+  const articleId = relationId(before.article ?? null)
+  const article =
+    articleId == null
+      ? null
+      : await req.payload
+          .findByID({
+            collection: 'articles',
+            id: articleId,
+            depth: 0,
+            overrideAccess: true,
+            req,
+            select: { titleAr: true },
+          })
+          .catch(() => null)
+  const mail = outcomeNotice(
+    before.email,
+    {
+      id: before.id,
+      kind: before.kind,
+      outcome: settling.outcome as FeedbackOutcome,
+      reply: settling.reply,
+    },
+    { code: before.articleCode, title: article?.titleAr },
+  )
+  return trySend(req.payload, send, mail, `feedback ${before.id}: outcome`)
+}
+
 /** The inbox's rules on every staff save (src/feedback/inbox.ts). */
 const work: CollectionBeforeChangeHook<FeedbackDoc> = async ({
   data,
@@ -210,10 +250,14 @@ const work: CollectionBeforeChangeHook<FeedbackDoc> = async ({
     const [missing] = missingToClose(settling)
     if (missing) fail(req, missing, t.errors[missing])
     const articleId = relationId(before.article ?? null)
-    if (complaint) {
-      if (user && articleId != null && (await authoredArticles(req, user.id)).includes(articleId)) {
+    if (complaint && user && articleId != null) {
+      if ((await authoredArticles(req, user.id)).includes(articleId)) {
         fail(req, 'status', t.errors.closerAuthor)
       }
+    }
+    // Everything checked: the sender is told by email, unless staff already told them.
+    if (!next.toldAt && (await tellSender(req, before, settling))) next.toldAt = now.toISOString()
+    if (complaint) {
       const entry = await logDecision(req, {
         kind: 'complaint',
         summary: t.decisionSummary(before.articleCode),

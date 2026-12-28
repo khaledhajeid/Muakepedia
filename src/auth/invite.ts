@@ -5,6 +5,8 @@ import { totpAccess } from 'payload-totp'
 
 import { activeUser, relationId } from '@/access/roles'
 import { recordAudit } from '@/audit/AuditLog'
+import { siteURL } from '@/email/site'
+import { renderEmail } from '@/email/template'
 import { ar } from '@/i18n/ar'
 import type { User } from '@/payload-types'
 
@@ -27,48 +29,26 @@ export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 /** Set while an invite creates its account: the only way an editor may create one. */
 export const INVITING = 'mk:users:inviting'
 
-const SITE_NAME = ar.admin.shortName
-
-/** The site's own address. Never taken from the request: a forged Host must not end up in a link. */
-export const siteURL = (): string =>
-  (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').replace(/\/+$/, '')
+export { siteURL }
 
 /** A link to the admin's set-password page for `token`. */
 export const setPasswordURL = (token: string) => `${siteURL()}/admin/reset/${token}`
 
-const escapeHTML = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
-  )
-
-/** A short Arabic, right-to-left email with one link. */
-export function emailHTML({
-  greeting,
-  body,
-  action,
-  url,
-  footer,
-}: {
+/** A short email with one link, in the house template (src/email). */
+const linkEmail = (spec: {
   greeting: string
   body: string
   action: string
   url: string
   footer: string
-}): string {
-  const link = escapeHTML(url)
-  return `<!doctype html>
-<html lang="ar" dir="rtl"><body style="margin:0;padding:24px;background:#f8f9fa;font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif;color:#1d2125;line-height:1.8;">
-<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e9eaec;border-radius:8px;padding:28px;text-align:right;">
-<p style="margin:0 0 12px;font-weight:bold;color:#5c1d3a;">${escapeHTML(SITE_NAME)}</p>
-<p style="margin:0 0 12px;">${escapeHTML(greeting)}</p>
-<p style="margin:0 0 20px;white-space:pre-line;">${escapeHTML(body)}</p>
-<p style="margin:0 0 20px;"><a href="${link}" style="display:inline-block;background:#5c1d3a;color:#fbf5f7;text-decoration:none;padding:10px 20px;border-radius:6px;">${escapeHTML(action)}</a></p>
-<p style="margin:0 0 8px;font-size:13px;color:#5f6670;">${escapeHTML(ar.email.linkFallback)}</p>
-<p style="margin:0 0 20px;font-size:13px;direction:ltr;text-align:left;word-break:break-all;"><a href="${link}" style="color:#5c1d3a;">${link}</a></p>
-<p style="margin:0;font-size:13px;color:#5f6670;">${escapeHTML(footer)}</p>
-</div></body></html>`
-}
+}) =>
+  renderEmail({
+    preview: spec.body,
+    greeting: spec.greeting,
+    body: [spec.body],
+    action: { label: spec.action, url: spec.url },
+    footer: spec.footer,
+  })
 
 const greetingFor = (user: Pick<User, 'name'>) =>
   user.name ? `${ar.email.hello} ${user.name}،` : `${ar.email.hello}،`
@@ -89,7 +69,7 @@ export async function sendInvite(req: PayloadRequest, user: User): Promise<void>
   await req.payload.sendEmail({
     to: user.email,
     subject: ar.email.invite.subject,
-    html: emailHTML({
+    ...linkEmail({
       greeting: greetingFor(user),
       body: ar.email.invite.body,
       action: ar.email.invite.action,
@@ -110,13 +90,13 @@ export async function sendInvite(req: PayloadRequest, user: User): Promise<void>
 export const forgotPasswordEmail = {
   generateEmailSubject: () => ar.email.reset.subject,
   generateEmailHTML: ({ token, user }: { token?: string; user?: unknown } = {}) =>
-    emailHTML({
+    linkEmail({
       greeting: greetingFor((user ?? {}) as Pick<User, 'name'>),
       body: ar.email.reset.body,
       action: ar.email.reset.action,
       url: setPasswordURL(token ?? ''),
       footer: ar.email.reset.footer,
-    }),
+    }).html,
 }
 
 export type InviteInput = {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ar } from '@/i18n/ar'
 
-import { autoReply, toMember } from './mail'
+import { autoReply, toMember, toOffice } from './mail'
 import { contactInput } from './schema'
 
 const m = ar.contactMessages.mail
@@ -49,7 +49,7 @@ describe('contact emails', () => {
   it('the auto-reply carries fixed words and the number, nothing the sender wrote', () => {
     const mail = autoReply('reader@example.com', 17)
     expect(mail).toMatchObject({ to: 'reader@example.com', subject: m.replySubject })
-    expect(mail.text).toContain(m.replyReference(17))
+    expect(mail.text).toContain(`${m.reference}: 17`)
     expect(mail.replyTo).toBeUndefined()
     expect(mail.html).toContain('dir="rtl"')
   })
@@ -73,7 +73,14 @@ describe('contact emails', () => {
     expect(mail.text).toContain('<script>x</script>')
     expect(mail.html).not.toContain('<script>')
     expect(mail.html).not.toContain('<b>')
-    expect(mail.html).toContain('سطر<br>&#60;script&#62;')
+    expect(mail.html).toContain('سطر<br>&lt;script&gt;')
     expect(mail.text).toContain(m.memberNote(5))
+  })
+
+  it('the notice to the office carries the number and a link, nothing the sender wrote', () => {
+    const mail = toOffice({ email: 'admin@example.com', name: 'هدى' }, 9)
+    expect(mail).toMatchObject({ to: 'admin@example.com', subject: m.officeSubject(9) })
+    expect(mail.text).toContain('/admin/collections/contact-messages/9')
+    expect(mail.replyTo).toBeUndefined()
   })
 })

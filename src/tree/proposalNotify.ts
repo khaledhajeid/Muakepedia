@@ -1,7 +1,8 @@
 import type { PayloadRequest, Where } from 'payload'
 
 import { activeUser, relationId } from '@/access/roles'
-import { emailHTML, siteURL } from '@/auth/invite'
+import { adminURL } from '@/email/site'
+import { renderEmail } from '@/email/template'
 import { ar } from '@/i18n/ar'
 import type { NodeProposal, User } from '@/payload-types'
 
@@ -83,22 +84,23 @@ export async function notifyProposal(
       notice === 'minorDecided'
         ? t.minorDecided.body(nameOf(actor), title, decision)
         : t[notice].body(nameOf(actor), title)
-    const extra =
+    const quote =
       notice === 'returned' && lastComment
-        ? `${t.commentIntro} ${lastComment}`
+        ? { label: t.commentIntro, text: lastComment }
         : ['approved', 'rejected', 'minorDecided'].includes(notice) && doc.rationale
-          ? `${t.reasonsIntro} ${doc.rationale}`
-          : null
+          ? { label: t.reasonsIntro, text: doc.rationale }
+          : undefined
 
     for (const recipient of recipients) {
       await req.payload.sendEmail({
         to: recipient.email,
         subject: t[notice].subject(title),
-        html: emailHTML({
+        ...renderEmail({
+          preview: body,
           greeting: recipient.name ? `${ar.email.hello} ${recipient.name}،` : `${ar.email.hello}،`,
-          body: extra ? `${body}\n\n${extra}` : body,
-          action: t.action,
-          url: `${siteURL()}/admin/collections/node-proposals/${doc.id}`,
+          body: [body],
+          quote,
+          action: { label: t.action, url: adminURL(`collections/node-proposals/${doc.id}`) },
           footer: t.footer,
         }),
       })

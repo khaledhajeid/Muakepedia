@@ -1,19 +1,22 @@
 import type { Payload } from 'payload'
 
+import { superAdmins } from '@/email/recipients'
+import { type Mail, type Mailer, mailer, trySend } from '@/email/send'
 import { turnstileKeys } from '@/feedback/config'
 import { ipKey, overLimit } from '@/feedback/rateLimit'
 import { verifyTurnstile } from '@/feedback/turnstile'
 import { CONTACT_TURNSTILE_ACTION, type ContactRefusal, type ContactResult } from '@/lib/contact'
 import { resolveRecipient } from '@/lib/contactPage'
 
-import { autoReply, type Mail, toMember } from './mail'
+import { autoReply, toMember, toOffice } from './mail'
 import { contactInput } from './schema'
 
 /*
  * The contact endpoint (P4-03; docs/PLAN.md §3.6, §6 item 6): checks the message, the rate
  * limit and the Turnstile token, in that order (as the feedback endpoint, P4-01), finds where it
  * goes (the office, or a member still listed and still agreeing to messages), keeps it in the
- * contact inbox, dated by the server, then sends it on to the member and answers the sender.
+ * contact inbox, dated by the server, then sends it on to the member (or tells the Super Admins
+ * of a message to the office) and answers the sender.
  * An email that fails does not lose the message: it stays in the inbox, and the record says
  * which emails went. Never throws: the reader gets a reason, the log the error.
  */
@@ -25,14 +28,10 @@ export type ContactDeps = {
   /** Replaces the call to Cloudflare in tests. */
   verify?: (token: string, ip: string | null) => Promise<boolean>
   /** Sends an email; by default Payload's adapter (Resend), or none when it is not configured. */
-  mail?: ((mail: Mail) => Promise<unknown>) | null
+  mail?: Mailer | null
 }
 
 const refuse = (reason: ContactRefusal): ContactResult => ({ ok: false, reason })
-
-/** Payload's email adapter, when Resend is configured (src/payload.config.ts). */
-const defaultMail = (payload: Payload) =>
-  process.env.RESEND_API_KEY ? (mail: Mail) => payload.sendEmail(mail) : null
 
 export async function submitContact(input: unknown, deps: ContactDeps): Promise<ContactResult> {
   const { payload, ip, now = new Date() } = deps
@@ -86,32 +85,31 @@ export async function submitContact(input: unknown, deps: ContactDeps): Promise<
   }
 
   // The message is kept; from here on a failure is logged and recorded, never the reader's.
-  const mail = deps.mail === undefined ? defaultMail(payload) : deps.mail
-  if (mail) {
-    const send = async (m: Mail | null, what: string) => {
-      if (!m) return null
-      try {
-        await mail(m)
-        return new Date().toISOString()
-      } catch (error) {
-        payload.logger.error({ err: error, id }, `contact: could not send the ${what}`)
-        return null
-      }
-    }
-    const deliveredAt = await send(mails.member, 'message to the member')
-    const repliedAt = await send(mails.reply, 'auto-reply')
-    if (deliveredAt || repliedAt) {
-      await payload
-        .update({
-          collection: 'contact-messages',
-          id,
-          overrideAccess: true,
-          context: { contactMail: true },
-          data: { deliveredAt, repliedAt },
-        })
-        .catch((error) =>
-          payload.logger.error({ err: error, id }, 'contact: could not record the emails'),
-        )
+  const send = deps.mail === undefined ? mailer(payload) : deps.mail
+  if (!send) return { ok: true }
+  const sentAt = async (m: Mail | null, what: string) =>
+    m && (await trySend(payload, send, m, `contact ${id}: ${what}`))
+      ? new Date().toISOString()
+      : null
+  const deliveredAt = await sentAt(mails.member, 'message to the member')
+  const repliedAt = await sentAt(mails.reply, 'auto-reply')
+  if (deliveredAt || repliedAt) {
+    await payload
+      .update({
+        collection: 'contact-messages',
+        id,
+        overrideAccess: true,
+        context: { contactMail: true },
+        data: { deliveredAt, repliedAt },
+      })
+      .catch((error) =>
+        payload.logger.error({ err: error, id }, 'contact: could not record the emails'),
+      )
+  }
+  if (!mails.member) {
+    const admins = await superAdmins(payload).catch(() => [])
+    for (const admin of admins) {
+      await trySend(payload, send, toOffice(admin, id), `contact ${id}: notice to the office`)
     }
   }
   return { ok: true }

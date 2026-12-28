@@ -2,8 +2,10 @@ import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'p
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { relationId } from '@/access/roles'
+import type { Mail } from '@/email/send'
 import { ipKey, overLimit } from '@/feedback/rateLimit'
 import { submitFeedback } from '@/feedback/submit'
+import { ar } from '@/i18n/ar'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, Feedback, User } from '@/payload-types'
 
@@ -84,8 +86,12 @@ const message = (code: string, data: Record<string, unknown> = {}) => ({
 })
 
 const pass = vi.fn(async () => true)
+const sent: Mail[] = []
+const mail = vi.fn(async (m: Mail) => {
+  sent.push(m)
+})
 const send = (input: unknown, ip = nextIp(), verify = pass) =>
-  submitFeedback(input, { payload, ip, verify })
+  submitFeedback(input, { payload, ip, verify, mail })
 
 const stored = async (code: string): Promise<Feedback[]> =>
   (
@@ -201,11 +207,58 @@ describe('Feedback endpoint', () => {
     expect(routed).not.toContain(outsider.id)
   })
 
-  it('routes a complaint to nobody but the Super Admin', async () => {
+  it('tells the routed editors by email: kind, article and a link, nothing the reader wrote', async () => {
+    sent.length = 0
+    expect(await send(message(live.code!))).toEqual({ ok: true })
+    const [f] = await stored(live.code!)
+    expect(sent.map((m) => m.to).sort()).toEqual([top.email, fieldEditor.email].sort())
+    for (const m of sent) {
+      expect(m.subject).toBe(
+        ar.feedback.mail.arrivalSubject(ar.feedback.kinds.suggestion, live.titleAr!),
+      )
+      expect(m.text).toContain(`/admin/collections/feedback/${f.id}`)
+      expect(m.text).not.toContain('في الفقرة الثانية')
+      expect(m.text).not.toContain('reader@example.com')
+      expect(m.text).not.toContain('سارة')
+    }
+  })
+
+  it('routes a complaint to nobody but the Super Admin, who is told of it', async () => {
+    sent.length = 0
     expect(await send(message(live.code!, { kind: 'complaint' }))).toEqual({ ok: true })
     const [f] = await stored(live.code!)
     expect(f.kind).toBe('complaint')
     expect(f.routedEditors ?? []).toEqual([])
+    expect(sent.map((m) => m.to)).toContain(superAdmin.email)
+    expect(sent.map((m) => m.to)).not.toContain(top.email)
+    expect(sent.find((m) => m.to === superAdmin.email)!.text).toContain(
+      ar.feedback.mail.complaintNote,
+    )
+  })
+
+  it('keeps the message when the notice fails, and sends none without email configured', async () => {
+    const failing = vi.fn(async () => {
+      throw new Error('resend down')
+    })
+    expect(
+      await submitFeedback(message(live.code!), {
+        payload,
+        ip: nextIp(),
+        verify: pass,
+        mail: failing,
+      }),
+    ).toEqual({ ok: true })
+    expect(failing).toHaveBeenCalled()
+    sent.length = 0
+    expect(
+      await submitFeedback(message(live.code!), {
+        payload,
+        ip: nextIp(),
+        verify: pass,
+        mail: null,
+      }),
+    ).toEqual({ ok: true })
+    expect(sent).toEqual([])
   })
 
   it('refuses a message that fails the check', async () => {
