@@ -80,6 +80,7 @@ const STAFF_COLLECTIONS = [
   'dossier-decisions', // the Super Admin decides; editors read; append-only
   'feedback', // the endpoint writes; Super Admin all, editors their scope minus complaints, and theirs
   'contact-messages', // the endpoint writes; the Super Admin alone reads and works them
+  'newsletter-subscribers', // the endpoints write; the Super Admin alone reads, and erases
 ]
 
 /** Written only by hooks, never through the API, Super Admin included. */
