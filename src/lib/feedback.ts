@@ -7,6 +7,8 @@
  * the endpoint can take it (Turnstile configured, src/feedback/config.ts). The inbox is P4-02.
  */
 
+import { CONTACT_EMAIL } from './contact'
+
 /** Suggested edit, error report (Doc 2 §9.1), complaint (§14.2). */
 export const FEEDBACK_KINDS = ['suggestion', 'correction', 'complaint'] as const
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number]
@@ -39,8 +41,9 @@ export type Suggestion = {
 export type SuggestionField = 'name' | 'email' | 'suggestion' | 'quote'
 export type SuggestionError = 'required' | 'email' | 'long'
 
-// One @, something on each side, a dot in the domain; the address is confirmed by use.
-export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// The contact form's shape (one @, a dot in the domain, nothing that lets one address pass for
+// several in a header): the outcome of a message is emailed back to it (P4-06).
+export const EMAIL = CONTACT_EMAIL
 
 /** What is wrong with a suggestion, field by field; empty when it can be sent. */
 export function checkSuggestion(

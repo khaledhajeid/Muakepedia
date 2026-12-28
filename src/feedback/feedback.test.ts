@@ -33,6 +33,9 @@ describe('feedbackInput', () => {
       { version: '2' },
       { name: '   ' },
       { email: 'a@b' },
+      // One address only: the outcome is emailed back to it (P4-06).
+      { email: 'a@b.c,d@e.f' },
+      { email: 'Name<a@b.c>' },
       { suggestion: 'x'.repeat(5001) },
       { quote: 'x'.repeat(1001) },
       { token: 'x'.repeat(2049) },

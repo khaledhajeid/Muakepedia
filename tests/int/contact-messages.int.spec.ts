@@ -32,15 +32,19 @@ let address = 0
 const nextIp = () => `203.0.113.${++address}`
 let seq = 0
 
-const message = (data: Record<string, unknown> = {}) => ({
-  to: 'office',
-  name: '  ليلى  ',
-  email: 'reader@example.com',
-  subject: `سؤال ${tag} ${++seq}`,
-  message: '  متى تُنشر مقالة الفيزياء؟  ',
-  token: 'token',
-  ...data,
-})
+// Each message from its own address, so the auto-reply's daily limit holds back none of them.
+const message = (data: Record<string, unknown> = {}) => {
+  const n = ++seq
+  return {
+    to: 'office',
+    name: '  ليلى  ',
+    email: `reader-${n}-${tag}@example.com`,
+    subject: `سؤال ${tag} ${n}`,
+    message: '  متى تُنشر مقالة الفيزياء؟  ',
+    token: 'token',
+    ...data,
+  }
+}
 
 const pass = vi.fn(async () => true)
 const sent: Mail[] = []
@@ -137,7 +141,7 @@ describe('Contact endpoint and inbox', () => {
       recipient: 'office',
       member: null,
       name: 'ليلى',
-      email: 'reader@example.com',
+      email: input.email,
       message: 'متى تُنشر مقالة الفيزياء؟',
       status: 'new',
       receivedAt: now.toISOString(),
@@ -145,8 +149,8 @@ describe('Contact endpoint and inbox', () => {
     })
     expect(doc.repliedAt).toBeTruthy()
     // To the reader only the auto-reply: fixed words and the number, nothing they wrote.
-    const toReader = sent.filter((m) => m.to === 'reader@example.com')
-    expect(toReader).toEqual([autoReply('reader@example.com', doc.id)])
+    const toReader = sent.filter((m) => m.to === input.email)
+    expect(toReader).toEqual([autoReply(input.email, doc.id)])
     expect(toReader[0].text).not.toContain('ليلى')
     expect(toReader[0].text).not.toContain(input.subject)
     // The Super Admins hear of it: the number and a link, nothing the reader wrote either.
@@ -154,7 +158,7 @@ describe('Contact endpoint and inbox', () => {
     expect(notice.subject).toBe(mailText.officeSubject(doc.id))
     expect(notice.text).toContain(`/admin/collections/contact-messages/${doc.id}`)
     expect(notice.text).not.toContain('ليلى')
-    expect(notice.text).not.toContain('reader@example.com')
+    expect(notice.text).not.toContain(input.email)
     expect(notice.text).not.toContain(input.subject)
   })
 
@@ -168,13 +172,27 @@ describe('Contact endpoint and inbox', () => {
     expect(doc.deliveredAt).toBeTruthy()
     expect(doc.repliedAt).toBeTruthy()
     expect(sent.map((m) => [m.to, m.replyTo])).toEqual([
-      [member.email, 'reader@example.com'],
-      ['reader@example.com', undefined],
+      [member.email, input.email],
+      [input.email, undefined],
     ])
     expect(sent[0].subject).toBe(mailText.memberSubject(input.subject))
     expect(sent[0].text).toContain('متى تُنشر مقالة الفيزياء؟')
     // A member's message is theirs: the office is not told of it.
     expect(sent.some((m) => m.to === superAdmin.email)).toBe(false)
+  })
+
+  it('answers one address once a day, however it is typed; the message still goes', async () => {
+    sent.length = 0
+    const first = message({ to: String(member.id) })
+    const again = message({ to: String(member.id), email: first.email.toUpperCase() })
+    expect(await send(first)).toEqual({ ok: true })
+    expect(await send(again)).toEqual({ ok: true })
+    const doc = (await bySubject(again.subject))!
+    expect(doc.email).toBe(first.email)
+    expect(doc.deliveredAt).toBeTruthy()
+    expect(doc.repliedAt).toBeNull()
+    expect(sent.filter((m) => m.to === first.email)).toHaveLength(1)
+    expect(sent.filter((m) => m.to === member.email)).toHaveLength(2)
   })
 
   it('refuses a member who does not take messages, or one not on the list', async () => {
