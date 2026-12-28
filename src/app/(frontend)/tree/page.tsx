@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import { TreeExplorer } from '@/components/tree/TreeExplorer'
 import { NodeRow } from '@/components/tree/NodeRow'
 import { displayVersion } from '@/editorial/versions'
+import { TREE_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { loadPublicTree } from '@/lib/publicTree'
 import type { TreeBranch } from '@/tree/public'
@@ -14,6 +15,7 @@ const t = ar.treePage
 export const metadata: Metadata = {
   title: t.title,
   description: t.intro,
+  alternates: { canonical: TREE_PATH },
 }
 
 // Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the

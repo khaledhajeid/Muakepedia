@@ -32,6 +32,8 @@ export const ar = {
     address: 'العنوان',
     socials: 'حساباتنا',
     licence: 'المقالات منشورة بترخيص المشاع الإبداعي',
+    /** The feed of new articles (P5-01). */
+    rss: 'تابِع الجديد عبر RSS',
   },
   search: {
     open: 'البحث في الموسوعة',

@@ -19,8 +19,15 @@ import { Byline } from '@/components/article/Byline'
 import { MetaStrip } from '@/components/article/MetaStrip'
 import { WithdrawalNotice } from '@/components/article/WithdrawalNotice'
 import { Bibliography } from '@/components/body/Bibliography'
-import { ArticleBody, articleContents, bodyContext, Footnotes } from '@/components/body/render'
+import {
+  ArticleBody,
+  articleContents,
+  bodyContext,
+  Footnotes,
+  type MediaView,
+} from '@/components/body/render'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
+import { JsonLd } from '@/components/site/JsonLd'
 import { TREE_PATH } from '@/components/site/nav'
 import { sendFeedback } from '@/feedback/action'
 import { feedbackSiteKey } from '@/feedback/config'
@@ -34,6 +41,9 @@ import { resolveArticleSlug } from '@/lib/redirects'
 import { siteUrl } from '@/lib/siteUrl'
 import { loadTombstoneBySlug } from '@/lib/tombstone'
 import { loadWithdrawalNoticeById } from '@/lib/withdrawal'
+import { relationId } from '@/access/roles'
+import { publicImages } from '@/lib/publicImages'
+import { absoluteUrl, breadcrumbLd, openGraph, organizationLd, twitter } from '@/seo/site'
 
 import 'katex/dist/katex.min.css'
 import '../../article.css'
@@ -78,23 +88,41 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       robots: { index: false },
     }
   if (found?.kind !== 'page') return {}
-  const { article, authors } = found.page
+  const { article, authors, lead } = found.page
   const description = article.seo?.description?.trim() || article.summary?.trim() || undefined
+  const image = await cardImage(article.seo?.image, lead)
   return {
     title: article.seo?.title?.trim() || article.titleAr,
     description,
     alternates: { canonical: publicPaths.article(article.slug!) },
     authors: authors.map((a) => ({ name: a.nameAr })),
-    openGraph: {
+    keywords: keywordsOf(article),
+    openGraph: openGraph({
       type: 'article',
       title: article.titleAr,
       description,
-      locale: 'ar',
       publishedTime: article.publishedAt ?? undefined,
       modifiedTime: article.reviewedAt ?? undefined,
       authors: authors.map((a) => a.nameAr),
-    },
+      image,
+    }),
+    twitter: twitter(image),
   }
+}
+
+/** The article's keywords as written, empty ones left out. */
+const keywordsOf = (article: { keywords?: string[] | null }) =>
+  (article.keywords ?? []).map((k) => k.trim()).filter(Boolean)
+
+/** An image chosen for sharing, read as a visitor: none until it is approved. */
+const sharedImage = cache(
+  async (id: number) => (await publicImages(await getPayload({ config }), [id])).get(id) ?? null,
+)
+
+/** The card image: the one chosen for sharing if the reader may see it, else the lead figure. */
+async function cardImage(chosen: unknown, lead: MediaView | null): Promise<MediaView | null> {
+  const id = relationId((chosen ?? null) as number | { id: number } | null)
+  return (id != null ? await sharedImage(id) : null) ?? lead
 }
 
 /**
@@ -114,9 +142,12 @@ export default async function ArticlePage({ params }: Params) {
   if (found.kind === 'gone') notFound()
 
   const { article, authors, infobox, lead, data, links, trail, minutes } = found.page
+  const [{ email, socials }, image] = await Promise.all([
+    loadShellSettings(),
+    cardImage(article.seo?.image, lead),
+  ])
   const ctx = bodyContext(article.body, data)
   const notice = correctionNotice(article.changelog, article.versionNumber)
-  const { email } = await loadShellSettings()
   // Feedback names the article by its code; it is taken only once Turnstile is set up.
   const siteKey = article.code ? feedbackSiteKey() : undefined
   const url = new URL(publicPaths.article(article.slug!), siteUrl()).href
@@ -138,7 +169,7 @@ export default async function ArticlePage({ params }: Params) {
   const jsonLd = [
     {
       '@context': 'https://schema.org',
-      '@type': 'Article',
+      '@type': 'ScholarlyArticle',
       '@id': url,
       url,
       headline: article.titleAr,
@@ -157,28 +188,18 @@ export default async function ArticlePage({ params }: Params) {
       editor: article.scientificEditorName
         ? { '@type': 'Person', name: article.scientificEditorName }
         : undefined,
+      keywords: keywordsOf(article).join('، ') || undefined,
+      image: image ? absoluteUrl(image.url) : undefined,
       license: LICENCE_URL,
-      isPartOf: { '@type': 'WebSite', name: ar.site.name, url: siteUrl() },
+      publisher: organizationLd({ email, socials }),
+      isPartOf: { '@id': absoluteUrl('/#website') },
     },
-    {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: crumbs.map((c, i) => ({
-        '@type': 'ListItem',
-        position: i + 1,
-        name: c.name,
-        item: new URL(c.href, siteUrl()).href,
-      })),
-    },
+    breadcrumbLd(crumbs),
   ]
 
   return (
     <article className="mk-article mx-auto max-w-page px-5 pb-16 sm:px-8">
-      <script
-        type="application/ld+json"
-        // Escaped so no value can close the script element.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd data={jsonLd} />
       <header className="mk-article__head">
         {trail.length > 0 && <Breadcrumbs label={t.trail} crumbs={crumbs} />}
         <h1>{article.titleAr}</h1>

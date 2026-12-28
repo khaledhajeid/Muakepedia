@@ -5,6 +5,8 @@ import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
 
+import { JsonLd } from '@/components/site/JsonLd'
+import { openGraph, twitter } from '@/seo/site'
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { ArticleList, Section } from '@/components/site/entries'
 import { AUTHORS_PATH } from '@/components/site/nav'
@@ -47,7 +49,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: author.nameAr,
     description: paragraphs(author.bio)[0] ?? t.description(author.nameAr),
     alternates: { canonical: publicPaths.author(author.slug) },
-    openGraph: { type: 'profile', title: author.nameAr, locale: 'ar' },
+    openGraph: openGraph({ type: 'profile', title: author.nameAr, image: author.photo }),
+    twitter: twitter(author.photo),
   }
 }
 
@@ -86,11 +89,7 @@ export default async function AuthorPage({ params }: Params) {
 
   return (
     <div className="mx-auto max-w-page px-5 pb-8 sm:px-8">
-      <script
-        type="application/ld+json"
-        // Escaped so no value can close the script element.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd data={jsonLd} />
       <header className="mx-auto max-w-measure pt-12 pb-10 text-center sm:pt-16">
         <Breadcrumbs label={t.trail} crumbs={[{ href: AUTHORS_PATH, name: t.nav }]} />
         {author.photo && (

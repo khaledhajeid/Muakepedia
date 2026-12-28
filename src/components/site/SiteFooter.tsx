@@ -8,6 +8,7 @@ import { subscribeNewsletter } from '@/newsletter/action'
 import { loadSectionContent } from '@/lib/siteSections'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import type { ShellSettings } from '@/lib/siteSettings'
+import { RSS_PATH } from '@/seo/site'
 
 import { type NavLink, siteSections } from './nav'
 
@@ -36,11 +37,14 @@ export function Colophon({
   links,
   settings,
   newsletter,
+  feed = false,
 }: {
   links: readonly NavLink[]
   settings: ShellSettings
   /** Turnstile's site key while the newsletter is open; no sign-up without it. */
   newsletter?: string
+  /** The feed's link, once it has an article to carry. */
+  feed?: boolean
 }) {
   const { email, phone, address, socials } = settings
   const hasContact = Boolean(email || phone || address || socials.length)
@@ -152,8 +156,19 @@ export function Colophon({
               CC BY-SA 4.0
             </a>
           </p>
-          <p lang="en" dir="ltr">
-            {ar.site.latinName}
+          <p className="flex flex-wrap items-baseline gap-x-6">
+            {feed && (
+              <a
+                href={RSS_PATH}
+                type="application/rss+xml"
+                className="inline-flex min-h-11 items-center md:min-h-9"
+              >
+                {f.rss}
+              </a>
+            )}
+            <span lang="en" dir="ltr">
+              {ar.site.latinName}
+            </span>
           </p>
         </div>
       </div>
@@ -164,6 +179,11 @@ export function Colophon({
 export async function SiteFooter() {
   const [settings, content] = await Promise.all([loadShellSettings(), loadSectionContent()])
   return (
-    <Colophon links={siteSections(content)} settings={settings} newsletter={newsletterSiteKey()} />
+    <Colophon
+      links={siteSections(content)}
+      settings={settings}
+      newsletter={newsletterSiteKey()}
+      feed={content.articles}
+    />
   )
 }

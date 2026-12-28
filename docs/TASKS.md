@@ -126,7 +126,7 @@ _Docs 1–2 = `docs/reference/01-…` (theoretical framework) and `02-…` (edit
 
 ## Phase 5 — Hardening
 
-- [ ] **P5-01** SEO: metadata API, JSON-LD (ScholarlyArticle, BreadcrumbList, DefinedTerm, Organization), OG images, sitemap, RSS, robots, canonical
+- [x] **P5-01** SEO: metadata API, JSON-LD (ScholarlyArticle, BreadcrumbList, DefinedTerm, Organization), OG images, sitemap, RSS, robots, canonical — `src/seo/`: `/sitemap.xml` (the sections the masthead lists, public articles, approved nodes, active concepts, public dossiers, authors with pages; read as a visitor, percent-encoded), `/robots.txt` (admin, API and previews closed; media open for link previews), `/rss.xml` (newest 30 public articles, authors, permanent link by code as guid; linked from every page's head and from the footer once an article is public); Open Graph/Twitter defaults with a 1200×630 card from the brand mark (`public/brand/og.png`), an article's chosen SEO image or lead figure in its place; articles as `ScholarlyArticle` with keywords, image and publisher; Organization + WebSite with SearchAction on the home; BreadcrumbList on node pages; canonicals on the home, tree, A–Z and authors; one `JsonLd` component for all structured data. Per-article OG images with the Arabic title were not made: the image renderer (satori) cannot shape Arabic
 - [ ] **P5-02** Performance budgets + Lighthouse CI (LCP, CLS, INP), image/font optimization
 - [ ] **P5-03** Accessibility WCAG 2.2 AA audit (axe + manual screen reader in Arabic)
 - [ ] **P5-04** Playwright E2E for every role path (super admin, editor, reviewer, public)

@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache, type ReactNode } from 'react'
 
+import { JsonLd } from '@/components/site/JsonLd'
 import { relationId } from '@/access/roles'
 import { ar } from '@/i18n/ar'
 import { decodeSegment, publicPaths } from '@/lib/publicPaths'
@@ -150,11 +151,7 @@ export default async function ConceptPage({ params }: Params) {
 
   return (
     <article className="mk-article mk-concept mx-auto max-w-page px-5 pb-16 sm:px-8">
-      <script
-        type="application/ld+json"
-        // Escaped so no value can close the script element.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
-      />
+      <JsonLd data={jsonLd} />
       <p className="mk-preview-strip">
         <strong>{p.label}</strong>
         <span lang="en" dir="ltr">

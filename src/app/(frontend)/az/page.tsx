@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 
 import { EmptyNotice } from '@/components/site/entries'
 import { LetterStrip } from '@/components/site/LetterStrip'
+import { INDEX_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/ar'
 import { letterAnchor, OTHER, type LetterGroup } from '@/lib/alphabet'
 import { loadAzIndex, type IndexEntry } from '@/lib/azIndex'
@@ -14,6 +15,7 @@ const t = ar.azPage
 export const metadata: Metadata = {
   title: t.title,
   description: t.intro,
+  alternates: { canonical: INDEX_PATH },
 }
 
 // Cached, and rebuilt on the next visit after a publish (src/lib/revalidate.ts); hourly at the

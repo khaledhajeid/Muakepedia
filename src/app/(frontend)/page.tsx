@@ -1,30 +1,45 @@
 import config from '@payload-config'
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getPayload } from 'payload'
 import type { CSSProperties } from 'react'
 
 import { NewsletterForm } from '@/components/newsletter/NewsletterForm'
+import { JsonLd } from '@/components/site/JsonLd'
 import { Apparatus, ArticleList, Section } from '@/components/site/entries'
 import { LetterStrip } from '@/components/site/LetterStrip'
 import { INDEX_PATH } from '@/components/site/nav'
-import { SearchForm } from '@/components/site/SearchForm'
+import { SEARCH_PATH, SearchForm } from '@/components/site/SearchForm'
 import { displayVersion } from '@/editorial/versions'
 import { newsletterSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
 import { loadHome } from '@/lib/home'
+import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { publicPaths } from '@/lib/publicPaths'
 import { subscribeNewsletter } from '@/newsletter/action'
+import { organizationLd, websiteLd } from '@/seo/site'
 
 // Rebuilt on the next visit after a publish (src/lib/revalidate.ts). Featured articles leave on
 // their own end date with no save to announce it: hourly at the latest.
 export const revalidate = 3600
 
+export const metadata: Metadata = { alternates: { canonical: '/' } }
+
 export default async function HomePage() {
-  const home = await loadHome(await getPayload({ config }))
+  const [home, settings] = await Promise.all([
+    loadHome(await getPayload({ config })),
+    loadShellSettings(),
+  ])
   const newsletter = home.showNewsletter ? newsletterSiteKey() : undefined
 
   return (
     <div className="mx-auto max-w-page px-5 sm:px-8">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [organizationLd(settings), websiteLd(SEARCH_PATH)],
+        }}
+      />
       <section className="pt-16 pb-14 text-center sm:pt-24 sm:pb-20" aria-labelledby="site-title">
         <h1
           id="site-title"
