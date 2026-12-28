@@ -1,7 +1,7 @@
 import { getPayload, type Payload, type RequiredDataFromCollectionSlug } from 'payload'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { loadAboutPage, loadTeam } from '@/lib/aboutPage'
+import { contactHref, loadAboutPage, loadTeam } from '@/lib/aboutPage'
 import { publicPaths } from '@/lib/publicPaths'
 import config from '@/payload.config'
 import type { Article, Author, ClassificationNode, TeamMember, User } from '@/payload-types'
@@ -12,7 +12,8 @@ import { cleanupTree, codeMaker } from '../helpers/tree'
 /*
  * The about page and its team (P3-16): visitors see only members who agreed to be listed,
  * by section and order; no member's email reaches the page; a member's name links to their
- * author page only once they have one.
+ * author page only once they have one; a member who agreed to messages gets a link to the
+ * contact form only while it can be sent (Turnstile configured, P4-03).
  */
 
 const PASSWORD = 'int-Local-Only-Pass-1!'
@@ -63,7 +64,12 @@ describe('about page and team', () => {
   let engineer: TeamMember
   let hidden: TeamMember
 
+  const env = { ...process.env }
+
   beforeAll(async () => {
+    // The contact form closed, unless a test opens it.
+    delete process.env.TURNSTILE_SITE_KEY
+    delete process.env.TURNSTILE_SECRET_KEY
     payload = await getPayload({ config: await config })
     ready = await publishable(payload)
     const domain = await node({ nameAr: `مجال ${tag}`, level: 'L1' })
@@ -119,6 +125,7 @@ describe('about page and team', () => {
   })
 
   afterAll(async () => {
+    process.env = env
     await payload.delete({
       collection: 'team-members',
       where: { name: { like: tag } },
@@ -170,7 +177,7 @@ describe('about page and team', () => {
         'photo',
         'role',
       ])
-      // No link to the contact form until it can be sent (CONTACT_OPEN, P4-03).
+      // No link to the contact form while it cannot be sent (P4-03).
       expect(m.contactHref).toBeNull()
     }
     // The page as a whole, too.
@@ -189,6 +196,25 @@ describe('about page and team', () => {
       contactHref: null,
     })
     expect(leadership.members[1].authorHref).toBeNull()
+  })
+
+  it('links a member who agreed to messages to the form once it can be sent', async () => {
+    process.env.TURNSTILE_SITE_KEY = '1x00000000000000000000AA'
+    process.env.TURNSTILE_SECRET_KEY = '1x0000000000000000000000000000000AA'
+    await payload.update({
+      collection: 'team-members',
+      id: deputy.id,
+      data: { contactable: false },
+      overrideAccess: true,
+    })
+    try {
+      const members = (await mine()).flatMap((s) => s.members)
+      expect(members.find((m) => m.id === chief.id)?.contactHref).toBe(contactHref(chief.id))
+      expect(members.find((m) => m.id === deputy.id)?.contactHref).toBeNull()
+    } finally {
+      delete process.env.TURNSTILE_SITE_KEY
+      delete process.env.TURNSTILE_SECRET_KEY
+    }
   })
 
   it('reads the about text with fallbacks for empty headings', async () => {

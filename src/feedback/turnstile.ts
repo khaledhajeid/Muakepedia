@@ -16,8 +16,9 @@ export async function verifyTurnstile(
   {
     secret,
     ip,
+    action = TURNSTILE_ACTION,
     fetchImpl = fetch,
-  }: { secret: string; ip?: string | null; fetchImpl?: typeof fetch },
+  }: { secret: string; ip?: string | null; action?: string; fetchImpl?: typeof fetch },
 ): Promise<boolean> {
   if (!token || token.length > TOKEN_MAX) return false
   try {
@@ -36,7 +37,7 @@ export async function verifyTurnstile(
     if (!res.ok) return false
     const body = (await res.json()) as { success?: unknown; action?: unknown }
     // A token made for another form is refused. Test keys answer without an action.
-    if (body.action !== undefined && body.action !== TURNSTILE_ACTION) return false
+    if (body.action !== undefined && body.action !== action) return false
     return body.success === true
   } catch {
     return false

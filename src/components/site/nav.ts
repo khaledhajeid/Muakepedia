@@ -41,7 +41,8 @@ export type SectionContent = {
  * that isn't there or says only that it is empty (DESIGN.md). The classification tree
  * always (before its release is approved it says so); the A–Z index (P3-14) and the
  * authors (P3-15) once an article is public; about (P3-16) once it has text or a team; the
- * policies (P3-17) once a document is published; contact (P3-18) once a channel is set.
+ * policies (P3-17) once a document is published; contact (P3-18) once a channel is set or
+ * its form is open (P4-03).
  */
 export function siteSections(content: SectionContent): NavLink[] {
   const all: [boolean, NavLink][] = [

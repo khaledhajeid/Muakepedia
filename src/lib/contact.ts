@@ -1,15 +1,17 @@
 /*
- * Writing to the encyclopedia (P3-18; docs/PLAN.md §3.6, §6 item 6). A reader writes to
- * the editorial office or, when they agreed to receive messages (`contactable`), to a member
+ * Writing to the encyclopedia (P3-18, P4-03; docs/PLAN.md §3.6, §6 item 6). A reader writes
+ * to the editorial office or, when they agreed to receive messages (`contactable`), to a member
  * of the team. The form names a member by id only; the server looks up the address
  * (`resolveRecipient`, src/lib/contactPage.ts), so no member's email ever reaches a browser.
  *
- * P3-18 builds the page and the form; the endpoint that receives a message (inbox, auto-reply)
- * is P4-03, with Turnstile and the rate limit from P4-01. Until then the form stays off the
- * page, and so do the about page's links to it, so no form is offered that cannot be sent.
- * P4-03 turns `CONTACT_OPEN` on and passes its sender to the page.
+ * The endpoint (src/contact) checks the message again, with Turnstile and the rate limit from
+ * P4-01, keeps it in the contact inbox and answers the sender. The form, and the about page's
+ * links to it, are offered only when Turnstile is configured (`contactSiteKey`,
+ * src/feedback/config.ts), so no form is offered that cannot be sent.
  */
-export const CONTACT_OPEN = false
+
+/** The action Turnstile's widget is rendered with and the endpoint expects back. */
+export const CONTACT_TURNSTILE_ACTION = 'contact'
 
 /** The recipient value of the editorial office; a member is their id. */
 export const OFFICE = 'office'
@@ -33,7 +35,9 @@ export type ContactMessage = {
 export type ContactField = keyof ContactMessage
 export type ContactError = 'required' | 'email' | 'long' | 'recipient'
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// One @, something on each side, a dot in the domain, and none of the characters that would let
+// one address pass for several in a header (the member's reply goes back to it).
+export const CONTACT_EMAIL = /^[^\s@<>()"',;]+@[^\s@<>()"',;]+\.[^\s@<>()"',;]+$/
 
 /** Whether `to` has the shape of a recipient: the office or a positive integer id. */
 export const isRecipientValue = (to: string) => to === OFFICE || /^[1-9][0-9]{0,8}$/.test(to)
@@ -46,9 +50,12 @@ export function checkContact(m: ContactMessage): Partial<Record<ContactField, Co
     if (!m[field].trim()) errors[field] = 'required'
     else if (m[field].trim().length > CONTACT_LIMITS[field]) errors[field] = 'long'
   }
-  if (!errors.email && !EMAIL.test(m.email.trim())) errors.email = 'email'
+  if (!errors.email && !CONTACT_EMAIL.test(m.email.trim())) errors.email = 'email'
   return errors
 }
 
-/** Sends a message; resolves when it was received (P4-03 provides it). */
-export type SendContact = (m: ContactMessage) => Promise<void>
+export type ContactRefusal = 'invalid' | 'verify' | 'limited' | 'unavailable' | 'recipient'
+export type ContactResult = { ok: true } | { ok: false; reason: ContactRefusal }
+
+/** Sends a message with its Turnstile token; never throws on a refusal, it names it. */
+export type SendContact = (m: ContactMessage & { token: string }) => Promise<ContactResult>

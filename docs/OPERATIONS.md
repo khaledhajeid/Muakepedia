@@ -164,3 +164,21 @@ The Turnstile script loads only when a reader opens the feedback leaf. Rate limi
 as a keyed hash (HMAC with `PAYLOAD_SECRET`), unreadable through the API. Messages go to the
 active editors whose scope holds the article's node (complaints to the Super Admin only) and are
 never deleted. Email notifications come with P4-04; the inbox with P4-02.
+
+## Contact form: inbox, delivery and auto-reply (P4-03)
+
+The contact page's form uses the same Turnstile keys (its own action, `contact`): it appears, and
+the page joins the footer's sections, as soon as both keys are set; without them the endpoint
+refuses everything. The script loads only once a reader starts writing.
+
+- **Inbox:** every message is kept in «رسائل التواصل» (`contact-messages`), read and worked by
+  the Super Admin only (notes, then closed); nobody changes what was sent or deletes a message.
+- **To a team member** (one listed who agreed to messages): the message is also emailed to their
+  address, with the reply going straight to the reader. Their address never reaches a browser.
+- **Auto-reply:** the sender gets fixed words and the message's number, nothing they wrote, so the
+  form can't send chosen text to someone else's address.
+- **Email needs Resend** (`RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`): without it nothing is sent and
+  the message is only kept in the inbox. `deliveredAt` and `repliedAt` on each message record what
+  went; a failed email is logged and never loses the message.
+- **Rate limit:** 3 in 10 minutes and 10 a day per address, counted in `contact_messages`, apart
+  from feedback; the address stored only as the keyed hash.

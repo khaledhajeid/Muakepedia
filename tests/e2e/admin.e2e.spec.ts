@@ -1829,6 +1829,66 @@ test.describe('Admin Panel', () => {
     }
   })
 
+  test('the Super Admin works a contact message in its inbox: a note, then closed', async ({}, testInfo) => {
+    const payload = await getPayload({ config })
+    const subject = `رسالة تواصل ${Date.now()}`
+    const message = await payload.create({
+      collection: 'contact-messages',
+      data: {
+        recipient: 'office',
+        name: 'قارئ',
+        email: 'reader@example.com',
+        subject,
+        message: 'أين أجد منهجية التصنيف؟',
+        receivedAt: new Date().toISOString(),
+        status: 'new',
+      },
+      overrideAccess: true,
+    })
+    try {
+      await page.goto('/admin/collections/contact-messages')
+      await expect(page.getByRole('link', { name: subject })).toBeVisible()
+      await page.goto(`/admin/collections/contact-messages/${message.id}`)
+      await expect(page.getByText('أين أجد منهجية التصنيف؟')).toBeVisible()
+      await page.getByRole('button', { name: 'أضف ملاحظة' }).click()
+      await page.locator('#field-notes__0__text').fill('أُرسل إليه رابط صفحة السياسات.')
+      await page.getByRole('button', { name: /^حفظ/ }).first().click()
+      await expect
+        .poll(async () => {
+          const m = await payload.findByID({
+            collection: 'contact-messages',
+            id: message.id,
+            depth: 0,
+            overrideAccess: true,
+          })
+          return [m.status, m.notes?.length]
+        })
+        .toEqual(['inProgress', 1])
+      await page.reload()
+      await page.locator('#field-status').click()
+      await page.getByRole('option', { name: 'مغلقة', exact: true }).click()
+      await page.getByRole('button', { name: /^حفظ/ }).first().click()
+      await expect
+        .poll(async () => {
+          const m = await payload.findByID({
+            collection: 'contact-messages',
+            id: message.id,
+            depth: 0,
+            overrideAccess: true,
+          })
+          return [m.status, Boolean(m.closedAt)]
+        })
+        .toEqual(['closed', true])
+      await page.screenshot({ path: testInfo.outputPath('contact-inbox.png'), fullPage: true })
+    } finally {
+      await payload.delete({
+        collection: 'contact-messages',
+        id: message.id,
+        overrideAccess: true,
+      })
+    }
+  })
+
   test('the decision log takes a policy exception and lists it, append-only', async ({}, testInfo) => {
     const payload = await getPayload({ config })
     const tag = `e2e-decision-${Date.now()}`

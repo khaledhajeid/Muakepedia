@@ -4,11 +4,11 @@ import { relationId } from '@/access/roles'
 import type { BodyData, MediaView } from '@/components/body/render'
 import { TEAM_GROUPS } from '@/collections/TeamMembers'
 import { CONTACT_PATH } from '@/components/site/nav'
+import { contactSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
 import type { About, Author, TeamMember } from '@/payload-types'
 
 import { authorsWithPages } from './authorPage'
-import { CONTACT_OPEN } from './contact'
 import { loadBodyData } from './body/load'
 import { publicImages } from './publicImages'
 import { publicPaths } from './publicPaths'
@@ -19,7 +19,7 @@ import { publicPaths } from './publicPaths'
  * listed are returned, and a member's email and contact consent are never selected (the
  * email is staff-only by field access too). Writing to a member goes through the contact
  * page (P3-18), which delivers the message on the server: once its form is open
- * (`CONTACT_OPEN`, P4-03), a member who agreed to messages gets a link to it, addressed by id.
+ * (Turnstile configured, P4-03), a member who agreed to messages gets a link to it, addressed by id.
  */
 
 export type TeamGroup = (typeof TEAM_GROUPS)[number]
@@ -76,13 +76,14 @@ const byName = new Intl.Collator('ar')
 
 /** The listed team, by section in TEAM_GROUPS' order, then by `order` and name. */
 export async function loadTeam(payload: Payload): Promise<TeamSection[]> {
+  const contactOpen = Boolean(contactSiteKey())
   const { docs } = await payload.find({
     collection: 'team-members',
     // The read access already limits visitors to listed members; asked again here.
     where: { listed: { equals: true } },
     pagination: false,
     depth: 0,
-    select: CONTACT_OPEN ? { ...MEMBER_SELECT, contactable: true } : MEMBER_SELECT,
+    select: contactOpen ? { ...MEMBER_SELECT, contactable: true } : MEMBER_SELECT,
     ...visitor,
   })
   const rows = (docs as MemberRow[]).filter((m) => m.name?.trim())
@@ -128,7 +129,7 @@ export async function loadTeam(payload: Payload): Promise<TeamSection[]> {
           bio: text(m.bio),
           photo: photo != null ? (images.get(photo) ?? null) : null,
           authorHref: slug ? publicPaths.author(slug) : null,
-          contactHref: CONTACT_OPEN && m.contactable === true ? contactHref(m.id) : null,
+          contactHref: contactOpen && m.contactable === true ? contactHref(m.id) : null,
         }
       }),
   })).filter((s) => s.members.length > 0)

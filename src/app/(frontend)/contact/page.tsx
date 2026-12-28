@@ -2,11 +2,12 @@ import config from '@payload-config'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 
+import { sendContact } from '@/contact/action'
 import { ContactForm } from '@/components/contact/ContactForm'
 import { EmptyNotice, Section } from '@/components/site/entries'
 import { CONTACT_PATH } from '@/components/site/nav'
+import { contactSiteKey } from '@/feedback/config'
 import { ar } from '@/i18n/ar'
-import { CONTACT_OPEN, type SendContact } from '@/lib/contact'
 import { loadRecipients } from '@/lib/contactPage'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 
@@ -26,19 +27,16 @@ export const metadata: Metadata = {
   alternates: { canonical: CONTACT_PATH },
 }
 
-/** The sender of the form, which P4-03 provides; until then there is none and no form. */
-const sender = (): SendContact | null => null
-
 /**
  * Contact (P3-18; docs/PLAN.md §3.6): the official channels from the site settings (email,
  * phone, address, accounts), each only when set, then the form to the editorial office or a
- * member who agreed to messages, once it can be sent (`CONTACT_OPEN`, P4-03).
+ * member who agreed to messages, once it can be sent (Turnstile configured, P4-03).
  */
 export default async function ContactPage() {
-  const send = CONTACT_OPEN ? sender() : null
+  const siteKey = contactSiteKey()
   const [settings, recipients] = await Promise.all([
     loadShellSettings(),
-    send ? loadRecipients(await getPayload({ config })) : Promise.resolve([]),
+    siteKey ? loadRecipients(await getPayload({ config })) : Promise.resolve([]),
   ])
   const { email, phone, address, socials } = settings
   const hasChannel = Boolean(email || phone || address || socials.length)
@@ -48,11 +46,11 @@ export default async function ContactPage() {
       <header className="mx-auto max-w-measure pt-16 pb-6 text-center sm:pt-20">
         <h1 className="text-4xl leading-tight font-bold text-balance text-rubric">{t.title}</h1>
         <p className="mt-6 text-xl leading-loose text-balance">
-          {hasChannel ? t.intro : t.introPending}
+          {hasChannel ? t.intro : siteKey ? t.introForm : t.introPending}
         </p>
       </header>
 
-      {!hasChannel && (
+      {!hasChannel && !siteKey && (
         <div className="pt-4 pb-12">
           <EmptyNotice>{t.noChannels}</EmptyNotice>
         </div>
@@ -111,9 +109,9 @@ export default async function ContactPage() {
         </Section>
       )}
 
-      {send && (
+      {siteKey && (
         <Section id="write" title={t.write} note={t.writeNote} size="md">
-          <ContactForm recipients={recipients} send={send} />
+          <ContactForm recipients={recipients} send={sendContact} siteKey={siteKey} />
         </Section>
       )}
     </div>
