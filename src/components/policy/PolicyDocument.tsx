@@ -3,7 +3,7 @@ import { ArticleBody, bodyContext, Footnotes, hasText } from '@/components/body/
 import { Breadcrumbs } from '@/components/site/Breadcrumbs'
 import { dateFormat } from '@/components/site/entries'
 import { displayVersion } from '@/editorial/versions'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { POLICIES_PATH, POLICY_PATHS, type PolicyPage } from '@/lib/policyPages'
 import { siteUrl } from '@/lib/siteUrl'
 

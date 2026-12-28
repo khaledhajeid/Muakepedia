@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import { Icon } from '@/components/article/icons'
 import { Turnstile } from '@/components/article/Turnstile'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import {
   CONTACT_LIMITS,
   CONTACT_TURNSTILE_ACTION,

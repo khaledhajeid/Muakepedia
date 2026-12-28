@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next'
-import { Amiri, Noto_Sans_Arabic } from 'next/font/google'
 import React from 'react'
 
 import { InitScript } from '@/components/site/InitScript'
@@ -9,26 +8,13 @@ import { SiteHeader } from '@/components/site/SiteHeader'
 import { siteSections } from '@/components/site/nav'
 import { readingInitScript } from '@/components/site/reading'
 import { THEME_COLORS, themeInitScript } from '@/components/site/theme'
+import { PRELOADED_FONTS } from '@/fonts/preload'
 import { ar } from '@/i18n/ar'
 import { loadSectionContent } from '@/lib/siteSections'
 import { siteUrl } from '@/lib/siteUrl'
 import { openGraph, RSS_PATH, twitter } from '@/seo/site'
 
 import './styles.css'
-
-// Self-hosted at build time by next/font (no runtime requests to Google).
-const amiri = Amiri({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '700'],
-  display: 'swap',
-  variable: '--font-amiri',
-})
-
-const notoSansArabic = Noto_Sans_Arabic({
-  subsets: ['arabic'],
-  display: 'swap',
-  variable: '--font-noto-sans-arabic',
-})
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -51,13 +37,18 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const sections = siteSections(await loadSectionContent()).map((s) => s.href)
   return (
-    <html
-      lang="ar"
-      dir="rtl"
-      className={`${amiri.variable} ${notoSansArabic.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
+        {PRELOADED_FONTS.map((href) => (
+          <link
+            key={href}
+            rel="preload"
+            href={href}
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
+        ))}
         <InitScript code={`${themeInitScript};${readingInitScript}`} />
         {/* Here, not in `alternates`, which a page's canonical would replace. */}
         <link rel="alternate" type="application/rss+xml" title={ar.site.name} href={RSS_PATH} />

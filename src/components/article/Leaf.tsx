@@ -2,7 +2,7 @@
 
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { Icon } from './icons'
 

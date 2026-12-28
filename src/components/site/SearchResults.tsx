@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 import { ARTICLE_LEVELS } from '@/editorial/standards'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { KINDS } from '@/search/config'
 import {
   type Facet,

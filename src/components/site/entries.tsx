@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { ArticleTeaser } from '@/lib/home'
 
 import { TREE_PATH } from './nav'

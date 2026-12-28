@@ -2,8 +2,8 @@
 
 import { useRef, useState } from 'react'
 
-import { ar } from '@/i18n/ar'
-import type { ArticleCitations } from '@/lib/cite/article'
+import { ar } from '@/i18n/site'
+import type { ArticleCitations } from '@/lib/cite/formats'
 import type { FeedbackKind, SendSuggestion } from '@/lib/feedback'
 
 import { CiteLeaf } from './CiteLeaf'

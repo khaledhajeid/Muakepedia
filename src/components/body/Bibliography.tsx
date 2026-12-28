@@ -1,4 +1,4 @@
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { isSafeLinkUrl } from '@/lexical/linkUrl'
 import { anchors } from '@/lib/body/outline'
 import { formatBibliography } from '@/lib/cite/apa'

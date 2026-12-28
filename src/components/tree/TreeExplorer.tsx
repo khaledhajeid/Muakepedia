@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { ancestry, matchNodes, type PublicNode } from '@/tree/public'
 
 import { NodeRow } from './NodeRow'

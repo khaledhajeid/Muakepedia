@@ -2,7 +2,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 
 import { displayVersion } from '@/editorial/versions'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { MetaFacts } from '@/lib/articlePage'
 import { publicPaths } from '@/lib/publicPaths'
 import type { Article } from '@/payload-types'

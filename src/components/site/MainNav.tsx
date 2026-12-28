@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { ariaCurrent, type NavLink } from './nav'
 

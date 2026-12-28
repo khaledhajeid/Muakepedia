@@ -854,10 +854,10 @@
   }
   .mk-lead img {
     display: block;
-    width: auto;
-    max-width: 100%;
+    /* As wide as the column, the picture itself and the height limit allow. Said as a width, so
+       the place is held before the picture arrives (with `auto` it is empty until then). */
+    width: min(100%, var(--w), min(36rem, 75svh) * var(--ratio));
     height: auto;
-    max-height: min(36rem, 75svh);
     margin-inline: auto;
   }
 

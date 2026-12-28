@@ -99,7 +99,8 @@ export default async function AuthorPage({ params }: Params) {
             width={author.photo.width}
             height={author.photo.height}
             sizes="8rem"
-            priority
+            loading="eager"
+            fetchPriority="high"
             className="mx-auto mt-8 aspect-[4/5] w-32 object-cover"
           />
         )}

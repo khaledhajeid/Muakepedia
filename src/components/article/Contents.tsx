@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { type ContentsEntry, contentsIds } from '@/lib/body/contents'
 
 import { Icon } from './icons'

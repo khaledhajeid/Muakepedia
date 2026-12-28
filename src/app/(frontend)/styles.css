@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '../../fonts/fonts.css';
 
 /*
  * Muakepedia public design tokens — "critical edition apparatus".
@@ -19,8 +20,8 @@
   --color-slate: #f8f9fa;
 
   /* Type */
-  --font-text: var(--font-amiri), 'Amiri', 'Noto Naskh Arabic', serif;
-  --font-label: var(--font-noto-sans-arabic), 'Noto Sans Arabic', system-ui, sans-serif;
+  --font-text: 'Amiri', 'Amiri Fallback', 'Noto Naskh Arabic', serif;
+  --font-label: 'Noto Sans Arabic', 'Noto Sans Arabic Fallback', system-ui, sans-serif;
 
   /* Reading measure (~66 Arabic characters at body size) */
   --container-measure: 40rem;

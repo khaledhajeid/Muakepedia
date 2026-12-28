@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { type ReactNode, use, useId } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { INDEX_PATH, TREE_PATH } from './nav'
 import { SearchForm } from './SearchForm'

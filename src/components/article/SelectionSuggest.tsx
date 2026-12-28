@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { Icon } from './icons'
 import { passageIn, rangeIn, TEXT } from './selection'

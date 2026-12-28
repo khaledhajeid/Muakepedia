@@ -3,6 +3,7 @@ import { publicPaths } from '@/lib/publicPaths'
 import { siteUrl } from '@/lib/siteUrl'
 
 import { formatReference } from './apa'
+import type { ArticleCitations, Citation } from './formats'
 
 /*
  * «استشهد بهذه المقالة» (P3-06; docs/PLAN.md §5.1 item 2, Doc 2 §10): how to cite one
@@ -16,23 +17,6 @@ import { formatReference } from './apa'
  * so Chicago and MLA take the Arabic adaptations the house APA uses: Arabic punctuation and
  * «» quotation marks, «و» joined to the next name, Western digits as in the references.
  */
-
-export const CITE_FORMATS = ['apa', 'chicago', 'mla', 'bibtex', 'ris'] as const
-export type CiteFormat = (typeof CITE_FORMATS)[number]
-
-export type Citation = {
-  /** The citation as copied: plain text (BibTeX and RIS keep their line breaks). */
-  text: string
-  /** The same with the container title in italics, for display and rich copying. */
-  html?: string
-}
-
-export type ArticleCitations = {
-  /** The fixed address of the version cited. */
-  url: string
-  version: string
-  formats: Record<CiteFormat, Citation>
-}
 
 export type CiteInput = {
   code: string

@@ -1,4 +1,4 @@
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { publicPathOf } from '@/lib/arabicRoutes'
 
 /** The classification tree page (P3-03); node pages sit below it (P3-04). */

@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { contentsIds, contentsOf, nestHeadings } from '@/lib/body/contents'
 import type { Heading } from '@/lib/body/outline'
 

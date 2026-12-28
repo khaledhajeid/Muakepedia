@@ -237,3 +237,25 @@ refuses everything. The script loads only once a reader starts writing.
   went; a failed email is logged and never loses the message.
 - **Rate limit:** 3 in 10 minutes and 10 a day per address, counted in `contact_messages`, apart
   from feedback; the address stored only as the keyed hash.
+
+## Performance budgets: Lighthouse CI (P5-02)
+
+Every pull request builds the site on a database of its own, seeds one full article
+(`pnpm perf:seed`: lead picture, equation, figure) and loads five pages three times each as a
+phone on slow 4G. The job «Performance budgets» fails when a page's median passes a budget in
+`lighthouserc.cjs`:
+
+| Budget                         | Limit                                   |
+| ------------------------------ | --------------------------------------- |
+| Largest contentful paint (LCP) | 2.5 s                                   |
+| Cumulative layout shift (CLS)  | 0.1                                     |
+| Total blocking time            | 200 ms (stands in for INP, see below)   |
+| First contentful paint         | 1.8 s                                   |
+| Scripts · fonts · styles       | 195 KB · 290 KB · 25 KB, as transferred |
+
+INP is measured on readers' own taps, so no lab run has it; its field figures come with
+analytics (P5-07). The reports of a run are kept for a week as the artifact `lighthouse-reports`.
+
+Locally, use a separate database, since the seed publishes an article: with `DATABASE_URL` set to
+it, run `pnpm payload migrate`, `pnpm perf:seed`, `pnpm build`, then `pnpm perf`. A weight limit is
+raised only on purpose, with the reason in the pull request.

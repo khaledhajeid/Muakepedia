@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { checkContact, OFFICE, type SendContact } from '@/lib/contact'
 import type { RecipientGroup } from '@/lib/contactPage'
 

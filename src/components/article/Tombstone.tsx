@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import { LostWays } from '@/components/site/Lost'
 import { SearchForm } from '@/components/site/SearchForm'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { publicPaths } from '@/lib/publicPaths'
 import type { Tombstone as Data } from '@/lib/tombstone'
 

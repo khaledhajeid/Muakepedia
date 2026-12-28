@@ -3,7 +3,7 @@
 import { type FormEvent, useId, useRef, useState } from 'react'
 
 import { Turnstile } from '@/components/article/Turnstile'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import {
   checkNewsletterEmail,
   NEWSLETTER_EMAIL_MAX,
