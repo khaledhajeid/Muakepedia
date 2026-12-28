@@ -1,4 +1,4 @@
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { SearchField } from './SearchField'
 

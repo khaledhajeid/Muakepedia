@@ -2,7 +2,7 @@
 
 import { type FormEvent, useId, useRef, useState } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import {
   checkSuggestion,
   FEEDBACK_KINDS,

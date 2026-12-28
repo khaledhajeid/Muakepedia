@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { glossCopy, Glosses, glossTarget, leafTop } from './Glosses'
 

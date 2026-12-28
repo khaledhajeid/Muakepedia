@@ -3,8 +3,8 @@
 import { type KeyboardEvent, useId, useRef, useState } from 'react'
 
 import { displayVersion } from '@/editorial/versions'
-import { ar } from '@/i18n/ar'
-import { type ArticleCitations, CITE_FORMATS, type CiteFormat } from '@/lib/cite/article'
+import { ar } from '@/i18n/site'
+import { type ArticleCitations, CITE_FORMATS, type CiteFormat } from '@/lib/cite/formats'
 
 import { Icon } from './icons'
 import { Leaf } from './Leaf'

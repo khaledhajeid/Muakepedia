@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { queryTerms } from '@/search/highlight'
 import type { Suggestion } from '@/search/query'
 

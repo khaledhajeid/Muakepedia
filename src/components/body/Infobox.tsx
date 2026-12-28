@@ -1,4 +1,4 @@
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { renderFormula } from '@/lexical/math'
 import { formatYear, type InfoboxEntry } from '@/lib/infobox'
 import { publicPaths } from '@/lib/publicPaths'

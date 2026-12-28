@@ -1,5 +1,5 @@
 import { ARABIC_LETTERS, letterAnchor, OTHER, type IndexLetter } from '@/lib/alphabet'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 const t = ar.azPage
 

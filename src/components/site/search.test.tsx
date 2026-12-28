@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { Suggestion } from '@/search/query'
 
 import { SearchForm } from './SearchForm'

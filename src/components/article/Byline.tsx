@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { BylineAuthor } from '@/lib/articleView'
 import { orcidUrl } from '@/lib/orcid'
 

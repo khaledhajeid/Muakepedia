@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { publicPaths } from '@/lib/publicPaths'
 import type { PublicNode } from '@/tree/public'
 

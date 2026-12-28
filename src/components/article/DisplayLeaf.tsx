@@ -13,7 +13,7 @@ import {
   TEXT_SIZES,
   type TextSize,
 } from '@/components/site/reading'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { Leaf } from './Leaf'
 

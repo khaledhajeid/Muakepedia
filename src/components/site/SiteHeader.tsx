@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import { loadShellSettings } from '@/lib/loadSiteSettings'
 import { loadSectionContent } from '@/lib/siteSections'
 

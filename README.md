@@ -30,6 +30,7 @@ Local services: Postgres `127.0.0.1:5432`, Meilisearch `127.0.0.1:7700` (master 
 | `pnpm build` / `pnpm start`                       | Production build / serve |
 | `pnpm typecheck` · `pnpm lint`                    | Static checks            |
 | `pnpm test:int` · `pnpm test:e2e`                 | Vitest / Playwright      |
+| `pnpm perf`                                       | Performance budgets      |
 | `pnpm generate:types` · `pnpm generate:importmap` | Payload codegen          |
 
 ## Repository layout

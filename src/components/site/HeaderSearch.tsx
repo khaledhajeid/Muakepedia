@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { isCurrent } from './nav'
 import { SEARCH_PATH, SearchForm, SearchIcon } from './SearchForm'

@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react'
 
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 import { THEME_COLORS, THEME_STORAGE_KEY, applyTheme } from './theme'
 

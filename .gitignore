@@ -29,3 +29,6 @@ next-env.d.ts
 .impeccable/build/
 .impeccable/questions/
 /review-reports
+
+# Lighthouse CI
+/.lighthouseci/

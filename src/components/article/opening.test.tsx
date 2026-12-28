@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { MediaView } from '@/components/body/render'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { ArticleView } from '@/lib/articleView'
 
 import { ArticleMain, LeadFigure, Summary, summaryParagraphs } from './ArticleMain'
@@ -62,7 +62,9 @@ describe('Summary', () => {
 describe('LeadFigure', () => {
   it('shows the image at once, with its caption and credit', () => {
     const html = renderToStaticMarkup(<LeadFigure media={media} />)
-    expect(html).toContain('<figure class="mk-lead">')
+    expect(html).toContain('<figure class="mk-lead"')
+    // Its size, so the style sheet holds its place before it loads (P5-02).
+    expect(html).toContain(`--w:${media.width}px;--ratio:${media.width / media.height}`)
     expect(html).toContain('alt="خلية نباتية تحت المجهر"')
     expect(html).toContain('fetchPriority="high"')
     expect(html).not.toContain('loading="lazy"')

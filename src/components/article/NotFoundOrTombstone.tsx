@@ -3,7 +3,7 @@
 import { createContext, type ReactNode, use } from 'react'
 
 import { LostPage } from '@/components/site/Lost'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 
 /**
  * The not-found file of an article's addresses (P3-19): the tombstone when the address is an

@@ -13,6 +13,8 @@ const r2 = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL) : null
 
 const nextConfig: NextConfig = {
   images: {
+    // AVIF for browsers that take it: about a fifth lighter than WebP (P5-02).
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: r2
       ? [
           {
@@ -40,6 +42,15 @@ const nextConfig: NextConfig = {
     }
 
     return webpackConfig
+  },
+  async headers() {
+    // A font file never changes under its name (src/fonts/README.md): kept for a year.
+    return [
+      {
+        source: '/fonts/:file*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+    ]
   },
   async rewrites() {
     return arabicRewrites()

@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ar } from '@/i18n/ar'
-import type { ArticleCitations } from '@/lib/cite/article'
+import { ar } from '@/i18n/site'
+import type { ArticleCitations } from '@/lib/cite/formats'
 import { checkSuggestion } from '@/lib/feedback'
 
 import { ActionBar } from './ActionBar'

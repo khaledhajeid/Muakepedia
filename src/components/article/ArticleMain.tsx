@@ -1,9 +1,9 @@
 import Image from 'next/image'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 import { Infobox } from '@/components/body/Infobox'
 import { credit, type MediaView } from '@/components/body/render'
-import { ar } from '@/i18n/ar'
+import { ar } from '@/i18n/site'
 import type { ArticleView } from '@/lib/articleView'
 import type { ContentsEntry } from '@/lib/body/contents'
 import { countWords, readingMinutes } from '@/lib/body/outline'
@@ -20,13 +20,16 @@ const t = ar.article
  */
 export function LeadFigure({ media }: { media: MediaView }) {
   return (
-    <figure className="mk-lead">
+    <figure
+      className="mk-lead"
+      style={{ '--w': `${media.width}px`, '--ratio': media.width / media.height } as CSSProperties}
+    >
       <Image
         src={media.url}
         alt={media.alt}
         width={media.width}
         height={media.height}
-        sizes="(max-width: 44rem) 100vw, 40rem"
+        sizes="(max-width: 42.5rem) calc(100vw - 2.5rem), 40rem"
         loading="eager"
         fetchPriority="high"
       />
