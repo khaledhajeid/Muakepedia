@@ -60,7 +60,7 @@ export function Summary({ text }: { text: string }) {
     <section className="mk-summary" id="summary" aria-labelledby="summary-title">
       <div className="mk-summary__head">
         <h2 id="summary-title">{t.summary}</h2>
-        <p className="mk-summary__facts" aria-label={t.summaryFacts}>
+        <p className="mk-summary__facts">
           <span>{t.words(words)}</span>
           <span>{t.readingTime(readingMinutes(words))}</span>
         </p>

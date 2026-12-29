@@ -47,6 +47,7 @@
   --rubric: #5c1d3a;
   --rubric-hover: #7a284e;
   --rule: #e8d5dd;
+  --link-rule: #9a7787;
   --rule-strong: #1e1e24;
   --selection: #e8d5dd;
   --selection-ink: #1e1e24;
@@ -61,6 +62,7 @@
     --rubric: #d2a6b6;
     --rubric-hover: #e8c8d4;
     --rule: #3a3440;
+    --link-rule: #7d7086;
     --rule-strong: #fbf5f7;
     --selection: #5c1d3a;
     --selection-ink: #fbf5f7;
@@ -75,6 +77,7 @@
   --rubric: #d2a6b6;
   --rubric-hover: #e8c8d4;
   --rule: #3a3440;
+  --link-rule: #7d7086;
   --rule-strong: #fbf5f7;
   --selection: #5c1d3a;
   --selection-ink: #fbf5f7;
@@ -92,6 +95,7 @@
   --rubric: #481530;
   --rubric-hover: #5c1d3a;
   --rule: #8a6b79;
+  --link-rule: #8a6b79;
 }
 @media (prefers-contrast: more) {
   :root:not([data-contrast='normal']) {
@@ -99,6 +103,7 @@
     --rubric: #481530;
     --rubric-hover: #5c1d3a;
     --rule: #8a6b79;
+    --link-rule: #8a6b79;
   }
 }
 :root[data-theme='dark'][data-contrast='more'] {
@@ -106,6 +111,7 @@
   --rubric: #efd3dd;
   --rubric-hover: #ffffff;
   --rule: #8a7d90;
+  --link-rule: #8a7d90;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light'])[data-contrast='more'] {
@@ -113,6 +119,7 @@
     --rubric: #efd3dd;
     --rubric-hover: #ffffff;
     --rule: #8a7d90;
+    --link-rule: #8a7d90;
   }
 }
 @media (prefers-contrast: more) {
@@ -121,6 +128,7 @@
     --rubric: #efd3dd;
     --rubric-hover: #ffffff;
     --rule: #8a7d90;
+    --link-rule: #8a7d90;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme='light']):not([data-contrast='normal']) {
@@ -128,6 +136,7 @@
       --rubric: #efd3dd;
       --rubric-hover: #ffffff;
       --rule: #8a7d90;
+      --link-rule: #8a7d90;
     }
   }
 }
@@ -161,6 +170,7 @@
     --rubric: #5c1d3a !important;
     --rubric-hover: #5c1d3a !important;
     --rule: #b9a3ad !important;
+    --link-rule: #000000 !important;
     --rule-strong: #000000 !important;
   }
   @page {
@@ -192,6 +202,8 @@
     font-size: 1.1875rem;
     line-height: 1.95;
     font-feature-settings: 'kern', 'liga', 'calt';
+    /* A word longer than the line breaks rather than push the page sideways (WCAG 1.4.10). */
+    overflow-wrap: break-word;
     min-height: 100dvh;
   }
 
@@ -210,7 +222,7 @@
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
-    text-decoration-color: var(--rule);
+    text-decoration-color: var(--link-rule);
     transition:
       color 160ms cubic-bezier(0.16, 1, 0.3, 1),
       text-decoration-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -237,6 +249,15 @@
   [lang='en'] {
     font-family: var(--font-label);
   }
+  /* Latin passages of the text itself (P5-03): marked for the screen reader's voice, set in the
+     text face like the Arabic around them. */
+  .mk-body > [lang='en'],
+  .mk-body bdi[lang='en'],
+  .mk-cite[lang='en'],
+  .mk-authority[lang='en'],
+  .mk-ref__entry[lang='en'] {
+    font-family: inherit;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -253,6 +274,11 @@
      Child combinators so a closed branch inside an open one keeps its own state. */
   details[open] > summary > .mk-chevron {
     rotate: -90deg;
+  }
+
+  /* A sent form's message holds the focus only to be read (site/Done.tsx): nothing to ring. */
+  .mk-done:focus {
+    outline: none;
   }
 
   /* Newsletter sign-up (P4-05): the suggest leaf's ruled field and its rubric action on one
@@ -306,7 +332,9 @@
   }
   .mk-signup__row:focus-within {
     border-bottom-color: var(--rubric);
-    box-shadow: 0 1px 0 0 var(--rubric);
+    box-shadow: 0 2px 0 0 var(--rubric);
+    /* Forced colours (Windows high contrast) drop shadows and draw this instead. */
+    outline: 2px solid transparent;
   }
   .mk-signup__row:has([aria-invalid='true']) {
     border-bottom-color: var(--rubric);
@@ -387,7 +415,7 @@
     color: var(--rubric-hover);
     border-color: var(--rubric);
   }
-  .mk-decision__button:disabled {
+  .mk-decision__button[aria-disabled='true'] {
     color: var(--ink-muted);
     cursor: progress;
   }

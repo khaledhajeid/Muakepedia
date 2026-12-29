@@ -42,6 +42,8 @@ import { type ContentsEntry, contentsOf } from '@/lib/body/contents'
 import { anchors, type LexicalNode, type Outline, outline as outlineOf } from '@/lib/body/outline'
 import type { CslItem } from '@/lib/csl'
 
+import { EquationScroll } from './EquationScroll'
+
 const t = ar.article
 
 /* Data ----------------------------------------------------------------------------------- */
@@ -177,6 +179,9 @@ function textNode(node: LexicalNode): ReactNode {
 /** `dir` for a block whose text runs the other way from the page (English inside Arabic). */
 const dirOf = (node: LexicalNode) => (node.direction === 'ltr' ? 'ltr' : undefined)
 
+/** Said as English beside `dir`, so a screen reader changes voice for a Latin-script passage. */
+const langOf = (dir: 'ltr' | undefined) => (dir ? 'en' : undefined)
+
 const isEmpty = (node: LexicalNode) =>
   !node.children?.some((c) => c.type !== 'text' || (c.text ?? '').trim() !== '')
 
@@ -218,13 +223,19 @@ function citation(node: LexicalNode, ctx: BodyContext): ReactNode {
   const text = formatCitation(fields, item, ctx.suffixes.get(String(id)))
   // A citation of a Latin-script source keeps its own direction inside Arabic text.
   const dir = isArabicReference(item) ? undefined : 'ltr'
-  if (ctx.inLink) return <bdi dir={dir}>{text}</bdi>
+  if (ctx.inLink)
+    return (
+      <bdi dir={dir} lang={langOf(dir)}>
+        {text}
+      </bdi>
+    )
   return (
     <a
       className="mk-cite"
       href={`#${anchors.reference(id!)}`}
       id={ctx.citeAnchors.get(node)}
       dir={dir}
+      lang={langOf(dir)}
     >
       {text}
     </a>
@@ -268,9 +279,20 @@ function authority(fields: Record<string, unknown>, ctx: BodyContext): ReactNode
   const found = authorityLink(fields.authority, fields.identifier)
   if (!found) return null
   const label = `${found.name}: ${found.id}`
-  if (ctx.inLink) return <bdi dir="ltr">{label}</bdi>
+  if (ctx.inLink)
+    return (
+      <bdi dir="ltr" lang="en">
+        {label}
+      </bdi>
+    )
   return (
-    <a className="mk-authority" href={found.url} rel="noopener noreferrer external" dir="ltr">
+    <a
+      className="mk-authority"
+      href={found.url}
+      rel="noopener noreferrer external"
+      dir="ltr"
+      lang="en"
+    >
       {label}
     </a>
   )
@@ -402,7 +424,7 @@ function gallery(node: LexicalNode, ctx: BodyContext): ReactNode {
   if (!images.length) return null
   return (
     <figure className="mk-gallery">
-      <ul className="mk-gallery__images">
+      <ul role="list" className="mk-gallery__images">
         {images.map((media, i) => (
           <li key={`${media.id}-${i}`}>
             <figure>
@@ -450,7 +472,7 @@ function cell(node: LexicalNode, ctx: BodyContext, key: number): ReactNode {
   )
 }
 
-function grid(state: unknown, ctx: BodyContext): ReactNode {
+function grid(state: unknown, ctx: BodyContext, labelledBy: string): ReactNode {
   const table = ((state as { root?: LexicalNode } | null)?.root?.children ?? []).find(
     (n) => n.type === 'table',
   )
@@ -467,7 +489,7 @@ function grid(state: unknown, ctx: BodyContext): ReactNode {
     <tr key={i}>{(r.children ?? []).map((c, j) => cell(c, ctx, j))}</tr>
   )
   return (
-    <table>
+    <table aria-labelledby={labelledBy}>
       {head.length > 0 && <thead>{head.map(row)}</thead>}
       <tbody>{body.map(row)}</tbody>
     </table>
@@ -487,7 +509,7 @@ function table(node: LexicalNode, ctx: BodyContext): ReactNode {
       </figcaption>
       {/* Wide tables scroll on their own; focusable so the keyboard can scroll them too. */}
       <div className="mk-table__scroll" role="region" aria-labelledby={`${id}-title`} tabIndex={0}>
-        {grid(fields.grid, ctx)}
+        {grid(fields.grid, ctx, `${id}-title`)}
       </div>
       {hasText(fields.source) && (
         <p className="mk-table__source">
@@ -576,11 +598,15 @@ function node(n: LexicalNode, ctx: BodyContext): ReactNode {
     case 'tab':
       return ' '
     case 'paragraph':
-      return isEmpty(n) ? null : <p dir={dirOf(n)}>{nodes(n.children, ctx)}</p>
+      return isEmpty(n) ? null : (
+        <p dir={dirOf(n)} lang={langOf(dirOf(n))}>
+          {nodes(n.children, ctx)}
+        </p>
+      )
     case 'heading': {
       const Tag = n.tag === 'h3' ? 'h3' : n.tag === 'h4' ? 'h4' : 'h2'
       return (
-        <Tag id={ctx.outline.headingId.get(n)} dir={dirOf(n)}>
+        <Tag id={ctx.outline.headingId.get(n)} dir={dirOf(n)} lang={langOf(dirOf(n))}>
           {nodes(n.children, ctx)}
         </Tag>
       )
@@ -590,7 +616,7 @@ function node(n: LexicalNode, ctx: BodyContext): ReactNode {
       const Tag = ordered ? 'ol' : 'ul'
       const start = ordered && typeof n.start === 'number' && n.start !== 1 ? n.start : undefined
       return (
-        <Tag start={start} dir={dirOf(n)}>
+        <Tag start={start} dir={dirOf(n)} lang={langOf(dirOf(n))}>
           {nodes(n.children, ctx)}
         </Tag>
       )
@@ -601,7 +627,11 @@ function node(n: LexicalNode, ctx: BodyContext): ReactNode {
       return <li className={nested ? 'mk-li--nested' : undefined}>{nodes(n.children, ctx)}</li>
     }
     case 'quote':
-      return <blockquote dir={dirOf(n)}>{nodes(n.children, ctx)}</blockquote>
+      return (
+        <blockquote dir={dirOf(n)} lang={langOf(dirOf(n))}>
+          {nodes(n.children, ctx)}
+        </blockquote>
+      )
     case 'link':
     case 'autolink':
       return link(n, ctx)
@@ -621,9 +651,19 @@ function nodes(list: LexicalNode[] | undefined, ctx: BodyContext): ReactNode {
 
 /* Components ----------------------------------------------------------------------------- */
 
+const hasEquation = (state: unknown) =>
+  ((state as { root?: LexicalNode } | null)?.root?.children ?? []).some(
+    (n) => n.type === 'block' && n.fields?.blockType === EQUATION_BLOCK,
+  )
+
 /** The article's body. */
 export function ArticleBody({ state, ctx }: { state: unknown; ctx: BodyContext }) {
-  return <div className="mk-body">{richText(state, ctx)}</div>
+  return (
+    <div className="mk-body">
+      {richText(state, ctx)}
+      {hasEquation(state) && <EquationScroll label={t.equation} />}
+    </div>
+  )
 }
 
 /** The back-link's mark: an arrow turning back up the page. */
@@ -681,7 +721,7 @@ export function Footnotes({ state, ctx }: { state: unknown; ctx: BodyContext }) 
   return (
     <section className="mk-footnotes" aria-labelledby="footnotes">
       <h2 id="footnotes">{t.footnotes}</h2>
-      <ol>
+      <ol role="list">
         {notes.map(({ n, note }) => (
           <li key={n} id={anchors.footnote(n)} value={n}>
             {inlineText(note, ctx)}{' '}

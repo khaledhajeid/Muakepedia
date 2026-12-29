@@ -29,7 +29,7 @@ export function Masthead({ links, banner }: { links: readonly NavLink[]; banner:
         <Link
           href="/"
           className="flex items-center gap-2 no-underline sm:gap-3"
-          aria-label={ar.a11y.home}
+          aria-label={ar.a11y.home(ar.site.name)}
         >
           <Image
             src="/brand/mark-brand.png"

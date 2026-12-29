@@ -120,7 +120,7 @@ export default async function AuthorPage({ params }: Params) {
               <a
                 href={orcidUrl(author.orcid)}
                 rel="noopener noreferrer"
-                className="text-rubric tabular-nums no-underline hover:text-rubric-hover hover:underline"
+                className="text-rubric tabular-nums hover:text-rubric-hover"
               >
                 {author.orcid}
               </a>

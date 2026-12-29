@@ -76,7 +76,7 @@ function Links({ title, items }: { title: string; items: DossierLink[] }) {
     <>
       <dt>{title}</dt>
       <dd>
-        <ul>
+        <ul role="list">
           {items.map((item) => (
             <li key={item.href}>
               <Link href={item.href}>{item.title}</Link>

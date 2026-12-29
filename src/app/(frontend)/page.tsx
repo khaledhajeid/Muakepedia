@@ -53,7 +53,10 @@ export default async function HomePage() {
         <p className="mx-auto mt-6 max-w-measure text-xl leading-loose text-balance whitespace-pre-line">
           {home.text}
         </p>
-        <ul className="mx-auto mt-6 flex max-w-measure flex-wrap justify-center gap-x-6 gap-y-1 border-y border-rule py-2 font-label text-sm text-ink-muted">
+        <ul
+          role="list"
+          className="mx-auto mt-6 flex max-w-measure flex-wrap justify-center gap-x-6 gap-y-1 border-y border-rule py-2 font-label text-sm text-ink-muted"
+        >
           {ar.site.provenance.map((fact) => (
             <li key={fact}>{fact}</li>
           ))}
@@ -70,6 +73,7 @@ export default async function HomePage() {
           note={ar.home.domainsNote(displayVersion(home.treeVersion))}
         >
           <ul
+            role="list"
             className="mt-6 grid gap-x-12 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-[repeat(var(--rows),auto)]"
             style={{ '--rows': Math.ceil(home.domains.length / 2) } as CSSProperties}
           >
@@ -106,7 +110,7 @@ export default async function HomePage() {
             title={ar.home.featuredHeading}
             note={ar.home.featuredNote}
           >
-            <ul className="mt-2 grid gap-x-12 md:grid-cols-2">
+            <ul role="list" className="mt-2 grid gap-x-12 md:grid-cols-2">
               {home.featured.map((article) => (
                 <li key={article.id} className="border-b border-rule py-6">
                   <h3 className="text-2xl leading-snug font-bold">

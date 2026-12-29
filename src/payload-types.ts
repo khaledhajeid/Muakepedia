@@ -4310,7 +4310,7 @@ export interface CalloutBlock {
  */
 export interface VideoBlock {
   /**
-   * الصق رابط الفيديو كما يظهر في المتصفح، من YouTube أو Vimeo أو Cloudflare Stream أو Bunny Stream.
+   * الصق رابط الفيديو كما يظهر في المتصفح، من YouTube أو Vimeo أو Cloudflare Stream أو Bunny Stream. اختر فيديو له ترجمة نصية مكتوبة (captions) إن كان فيه كلام.
    */
   url: string;
   /**

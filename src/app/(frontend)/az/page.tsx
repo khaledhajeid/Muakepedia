@@ -45,15 +45,18 @@ function Group({ group }: { group: LetterGroup<IndexEntry> }) {
             {other ? t.other : group.letter}
           </h2>
         </div>
-        <p className="flex shrink-0 items-baseline gap-x-4 font-label text-sm text-ink-muted md:mt-2 md:flex-col md:gap-y-1">
+        <p className="flex flex-wrap items-baseline gap-x-4 font-label text-sm text-ink-muted md:mt-2 md:flex-col md:gap-y-1">
           {other && <span>{t.otherHeading}</span>}
           <span>{ar.counts.articles(group.entries.length)}</span>
-          <a href="#letters" className="text-rubric no-underline hover:underline">
+          <a
+            href="#letters"
+            className="inline-flex min-h-6 items-center text-rubric no-underline hover:underline"
+          >
             {t.backToLetters}
           </a>
         </p>
       </div>
-      <ul className="mt-2 gap-x-12 sm:columns-2 md:mt-0">
+      <ul role="list" className="mt-2 gap-x-12 sm:columns-2 md:mt-0">
         {group.entries.map((entry) => (
           <li key={entry.id} className="break-inside-avoid border-b border-rule py-3">
             <Link

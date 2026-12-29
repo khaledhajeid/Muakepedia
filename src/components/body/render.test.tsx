@@ -108,7 +108,7 @@ describe('ArticleBody: text', () => {
       '<p><strong>عريض</strong> <em>مائل</em> H<sub>2</sub>O و x<sup>2</sup></p>',
     )
     expect(html).not.toContain('<p></p>')
-    expect(html).toContain('<p dir="ltr">An English passage</p>')
+    expect(html).toContain('<p dir="ltr" lang="en">An English passage</p>')
     expect(html).toContain(
       '<ol start="3"><li>أول</li><li class="mk-li--nested"><ul><li>فرعي</li></ul></li></ol>',
     )
@@ -224,7 +224,7 @@ describe('ArticleBody: citations', () => {
       '<a class="mk-cite" href="#ref-1" id="cite-1-1">(الخطيب، 2020، ص 25–27)</a>',
     )
     expect(html).toContain(
-      '<a class="mk-cite" href="#ref-2" id="cite-2-1" dir="ltr">Darwin (1859)</a>',
+      '<a class="mk-cite" href="#ref-2" id="cite-2-1" dir="ltr" lang="en">Darwin (1859)</a>',
     )
     expect(html).not.toContain('ref-99')
   })
@@ -396,7 +396,7 @@ describe('ArticleBody: blocks', () => {
       ),
     )
     expect(html).toContain(
-      '<a class="mk-authority" href="https://meshb.nlm.nih.gov/record/ui?ui=D009369" rel="noopener noreferrer external" dir="ltr">MeSH: D009369</a>',
+      '<a class="mk-authority" href="https://meshb.nlm.nih.gov/record/ui?ui=D009369" rel="noopener noreferrer external" dir="ltr" lang="en">MeSH: D009369</a>',
     )
     expect(html).not.toContain('script')
   })
@@ -481,8 +481,8 @@ describe('ArticleBody: back-links (P3-09)', () => {
     expect(html).toContain(
       '<a href="#cite-2-1" aria-label="العودة إلى موضع الاستشهاد بهذا المرجع في النص"><svg',
     )
-    expect(html).toMatch(/<a href="#cite-1-1" aria-label="[^"]*الموضع 1[^"]*">١<\/a>/)
-    expect(html).toMatch(/<a href="#cite-1-2" aria-label="[^"]*الموضع 2[^"]*">٢<\/a>/)
+    expect(html).toMatch(/<a href="#cite-1-1" aria-label="[^"]*الموضع ١[^"]*">١<\/a>/)
+    expect(html).toMatch(/<a href="#cite-1-2" aria-label="[^"]*الموضع ٢[^"]*">٢<\/a>/)
     // Listed but not cited in the text: no back-link.
     expect(renderToStaticMarkup(<Bibliography data={data()} />)).not.toContain('mk-backlinks')
   })
@@ -496,7 +496,8 @@ describe('Bibliography', () => {
     expect(html).toContain('<h2 id="references">المراجع</h2>')
     expect(html.indexOf('id="ref-1"')).toBeLessThan(html.indexOf('id="ref-2"'))
     expect(html).toContain('<li id="ref-1" dir="rtl">')
-    expect(html).toContain('<li id="ref-2" dir="ltr">')
+    // The entry is marked English; its archive and back links, beside it, stay Arabic.
+    expect(html).toContain('<li id="ref-2" dir="ltr"><span class="mk-ref__entry" lang="en">')
     expect(html).toContain('<i>On the origin of species</i>')
     expect(html).toContain(
       '<a class="mk-archived" href="https://web.archive.org/web/2020/https://example.org/origin" rel="noopener noreferrer">نسخة مؤرشفة</a>',
@@ -533,7 +534,7 @@ describe('Infobox', () => {
       />,
     )
     expect(html).toContain('<dt>الاسم الإنجليزي</dt><dd>Photosynthesis</dd>')
-    expect(html).toContain('<ul><li>الزراعة</li><li>الطاقة</li></ul>')
+    expect(html).toContain('<ul role="list"><li>الزراعة</li><li>الطاقة</li></ul>')
     expect(html).toContain(`<dd>${formatYear(-300)}</dd>`)
     expect(html).toContain('href="https://meshb.nlm.nih.gov/record/ui?ui=D010788"')
     expect(html).toContain('<a href="/التصنيف/MAK-ELS">علوم الحياة</a>')

@@ -90,7 +90,7 @@ export default async function ContactPage() {
             )}
             {socials.length > 0 && (
               <Channel term={t.socials}>
-                <ul className="flex flex-wrap gap-x-6">
+                <ul role="list" className="flex flex-wrap gap-x-6">
                   {socials.map((s) => (
                     <li key={`${s.platform}-${s.url}`}>
                       <a

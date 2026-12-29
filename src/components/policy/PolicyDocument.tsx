@@ -85,7 +85,7 @@ export function PolicyDocument({ page }: { page: PolicyPage }) {
         aria-labelledby="versions"
       >
         <h2 id="versions">{t.versions}</h2>
-        <ol>
+        <ol role="list">
           {versions.map((v, i) => (
             <li key={v.label} aria-current={i === 0 ? 'true' : undefined}>
               <p className="mk-versions__head">

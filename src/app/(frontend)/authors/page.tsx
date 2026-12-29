@@ -41,7 +41,7 @@ export default async function AuthorsPage() {
 
       <div className="mx-auto max-w-4xl pb-8">
         {authors.length > 0 ? (
-          <ul className="border-t border-rule-strong">
+          <ul role="list" className="border-t border-rule-strong">
             {authors.map((a) => (
               <li
                 key={a.id}

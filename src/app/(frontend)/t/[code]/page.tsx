@@ -91,7 +91,7 @@ function ConceptList({ title, items }: { title: string; items: ConceptRef[] }) {
     <>
       <dt>{title}</dt>
       <dd>
-        <ul>
+        <ul role="list">
           {items.map((c) => (
             <li key={c.code}>
               <Link href={c.href}>{c.nameAr}</Link>{' '}
@@ -182,7 +182,7 @@ export default async function ConceptPage({ params }: Params) {
         {status === 'split' && (
           <div className="mk-concept__notice">
             <p>{p.split}</p>
-            <ul>
+            <ul role="list">
               {page.splitInto.map((c) => (
                 <li key={c.code}>
                   <Link href={c.href}>{c.nameAr}</Link>
@@ -217,7 +217,7 @@ export default async function ConceptPage({ params }: Params) {
 
         {terms.length > 0 && (
           <Section id="terms" title={p.terms}>
-            <ul className="mk-concept__terms">
+            <ul role="list" className="mk-concept__terms">
               {terms.map((term) => {
                 const termSources = (term.sources ?? [])
                   .map((s) => sources.get(relationId(s as never) ?? -1))
@@ -272,7 +272,7 @@ export default async function ConceptPage({ params }: Params) {
                       </details>
                     )}
                     {termSources.length > 0 && (
-                      <ul className="mk-concept__sources" aria-label={t.sources}>
+                      <ul role="list" className="mk-concept__sources" aria-label={t.sources}>
                         {termSources.map((s, i) => (
                           <li key={i}>
                             <Source source={s} />
@@ -306,7 +306,7 @@ export default async function ConceptPage({ params }: Params) {
               <>
                 <dt>{p.articles}</dt>
                 <dd>
-                  <ul>
+                  <ul role="list">
                     {page.articles.map((a) => (
                       <li key={a.href}>
                         <Link href={a.href}>{a.title}</Link>
@@ -321,7 +321,7 @@ export default async function ConceptPage({ params }: Params) {
 
         {page.history.length > 0 && (
           <Section id="history" title={p.history}>
-            <ol className="mk-concept__history">
+            <ol role="list" className="mk-concept__history">
               {page.history.map((h) => {
                 const source = sources.get(relationId(h.source ?? null) ?? -1)
                 return (

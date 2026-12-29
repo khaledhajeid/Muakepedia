@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useActionState } from 'react'
 
+import { Done } from '@/components/site/Done'
 import { NEWSLETTER_PATH } from '@/components/site/nav'
 import { ar } from '@/i18n/site'
 import type { DecisionResult, NewsletterDecision as Decide } from '@/lib/newsletter'
@@ -27,9 +28,7 @@ export function NewsletterDecision({
 
   if (result?.ok) {
     return (
-      <p role="status" className="mk-decision__done">
-        {kind === 'confirm' ? t.confirmed : t.unsubscribed}
-      </p>
+      <Done className="mk-decision__done">{kind === 'confirm' ? t.confirmed : t.unsubscribed}</Done>
     )
   }
 
@@ -42,15 +41,15 @@ export function NewsletterDecision({
         : t.linkFailed)
 
   return (
-    <form action={run} className="mk-decision">
+    <form
+      action={run}
+      // Not `disabled`: that would drop the focus while the answer is on its way.
+      onSubmit={(e) => working && e.preventDefault()}
+      className="mk-decision"
+    >
       <input type="hidden" name="token" value={token} />
       <p className="mk-decision__text">{kind === 'confirm' ? t.confirmText : t.unsubscribeText}</p>
-      <button
-        type="submit"
-        className="mk-decision__button"
-        aria-disabled={working || undefined}
-        disabled={working}
-      >
+      <button type="submit" className="mk-decision__button" aria-disabled={working || undefined}>
         {working ? t.working : kind === 'confirm' ? t.confirmAction : t.unsubscribeAction}
       </button>
       <p role="status" className="mk-signup__status">

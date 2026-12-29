@@ -285,7 +285,8 @@ test.describe('Public site', () => {
       await expectNoA11yViolations(page)
       await page.screenshot({ path: testInfo.outputPath('contact-form.png'), fullPage: true })
       await form.getByRole('button', { name: 'أرسل الرسالة' }).click()
-      await expect(page.getByText('وصلت رسالتك. شكرًا لك، وسنرد عليك على بريدك.')).toBeVisible()
+      // The message takes the focus its form had (P5-03).
+      await expect(page.getByText('وصلت رسالتك. شكرًا لك، وسنرد عليك على بريدك.')).toBeFocused()
 
       const { docs } = await payload.find({
         collection: 'contact-messages',

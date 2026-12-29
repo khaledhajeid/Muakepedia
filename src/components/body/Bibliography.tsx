@@ -27,11 +27,12 @@ export function Bibliography({
   return (
     <section className="mk-bibliography" aria-labelledby="references">
       <h2 id="references">{t.references}</h2>
-      <ul>
+      <ul role="list">
         {entries.map((entry) => (
           <li key={entry.id} id={anchors.reference(entry.id)} dir={entry.dir}>
             <span
               className="mk-ref__entry"
+              lang={entry.dir === 'ltr' ? 'en' : undefined}
               // citeproc's output: data escaped, link addresses percent-encoded (apa.ts).
               dangerouslySetInnerHTML={{ __html: entry.html }}
             />
@@ -73,7 +74,7 @@ function BackLinks({ sites }: { sites: string[] }) {
       <span className="mk-backlinks">
         <BackIcon />
         {sites.map((site, i) => (
-          <a key={site} href={`#${site}`} aria-label={t.backToCitationN(i + 1)}>
+          <a key={site} href={`#${site}`} aria-label={t.backToCitationN(digits.format(i + 1))}>
             {digits.format(i + 1)}
           </a>
         ))}

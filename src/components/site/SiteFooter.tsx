@@ -71,7 +71,7 @@ export function Colophon({
         {links.length > 0 && (
           <Column title={f.pages} id="footer-pages">
             <nav aria-label={ar.nav.footer}>
-              <ul>
+              <ul role="list">
                 {links.map((link) => (
                   <li key={link.href}>
                     <Link
@@ -130,7 +130,7 @@ export function Colophon({
             {socials.length > 0 && (
               <div className="mt-3 border-t border-rule pt-3">
                 <h3 className="sr-only">{f.socials}</h3>
-                <ul className="flex flex-wrap gap-x-4 font-label text-sm">
+                <ul role="list" className="flex flex-wrap gap-x-4 font-label text-sm">
                   {socials.map((s) => (
                     <li key={`${s.platform}-${s.url}`}>
                       <a

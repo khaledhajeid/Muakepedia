@@ -122,6 +122,6 @@ describe('search field suggestions: addresses', () => {
     await type('خلي')
     const options = screen.getAllByRole('option')
     expect(options).toHaveLength(2)
-    expect(options[0].querySelector('a')?.getAttribute('href')).toBe('/t/MAC-000001')
+    expect(options[0].getAttribute('href')).toBe('/t/MAC-000001')
   })
 })

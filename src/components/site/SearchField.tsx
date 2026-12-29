@@ -168,15 +168,17 @@ export function SearchField({
         className={`absolute top-full z-30 mt-0.5 border-b border-rule bg-paper ${compact ? 'border-t border-t-rule-strong -end-4 w-[26rem] max-w-[calc(100vw-1.5rem)] px-4 pb-1' : 'inset-x-0'}`}
       >
         {hits.map((hit, i) => (
+          // The link itself is the option: an option may hold no control of its own.
           <li
             key={hit.href}
-            id={optionId(i)}
-            role="option"
-            aria-selected={i === active}
+            role="presentation"
             onMouseEnter={() => setActive(i)}
             className="group border-b border-rule"
           >
             <Link
+              id={optionId(i)}
+              role="option"
+              aria-selected={i === active}
               href={sitePath(hit.href)}
               tabIndex={-1}
               onClick={close}

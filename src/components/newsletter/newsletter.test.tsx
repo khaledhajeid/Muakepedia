@@ -63,7 +63,8 @@ describe('NewsletterForm', () => {
     await mount(send)
     await submit('  reader@example.com ')
     expect(send).toHaveBeenCalledWith({ email: 'reader@example.com', token: 'token-1' })
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe(t.sent))
+    // The message takes the focus the form had.
+    await waitFor(() => expect(document.activeElement?.textContent).toBe(t.sent))
   })
 
   it('names a refusal and asks Turnstile for a fresh token', async () => {

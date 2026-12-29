@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { useId } from 'react'
 
 import { ARTICLE_LEVELS } from '@/editorial/standards'
 import { ar } from '@/i18n/site'
@@ -43,21 +44,22 @@ function FacetGroup({
   req: SearchRequest
   options: Option[]
 }) {
+  // The groups are drawn twice (narrow and wide screens), so the facet's name is no id.
+  const id = useId()
   const current = req[facet]
   // A value with no hit is no way forward; the chosen one stays, so it can be cleared.
   const shown = options.filter((o) => o.count > 0 || o.value === current)
   if (!shown.length) return null
-  const id = `facet-${facet}`
   const row =
     'flex min-h-11 items-baseline justify-between gap-3 py-2 font-label text-[0.9375rem] no-underline transition-colors duration-150 hover:text-rubric'
   const chosen = 'text-rubric underline decoration-rule-strong underline-offset-[0.6em]'
   return (
     <section aria-labelledby={id} className="mt-10 first:mt-0">
-      <hr className="mb-4 w-24 border-0 border-t border-rule-strong" />
+      <hr aria-hidden="true" className="mb-4 w-24 border-0 border-t border-rule-strong" />
       <h2 id={id} className="text-lg font-bold text-rubric">
         {t.facets[facet]}
       </h2>
-      <ul className="mt-1">
+      <ul role="list" className="mt-1">
         <li className="border-b border-rule">
           <Link
             href={withFacet(req, facet, null)}
@@ -204,7 +206,7 @@ export function HitList({
   names: Map<string, string>
 }) {
   return (
-    <ol start={(page - 1) * PAGE_SIZE + 1}>
+    <ol role="list" start={(page - 1) * PAGE_SIZE + 1}>
       {hits.map((hit) => (
         <Hit key={hit.id} hit={hit} terms={terms} names={names} />
       ))}

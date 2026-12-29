@@ -76,7 +76,7 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 
 function Items({ items }: { items: string[] }) {
   return (
-    <ul className="mt-2">
+    <ul role="list" className="mt-2">
       {items.map((item, i) => (
         <li key={i} className="border-b border-rule py-2 text-lg leading-relaxed">
           {arabicDigits(item)}
@@ -89,7 +89,7 @@ function Items({ items }: { items: string[] }) {
 /** Knowledge links as rows: the node's name and its note, then the link's type and code. */
 function Links({ links }: { links: PageLink[] }) {
   return (
-    <ul className="mt-6">
+    <ul role="list" className="mt-6">
       {links.map(({ node, type, note }) => (
         <li
           key={`${type}-${node.id}`}
@@ -255,7 +255,7 @@ export default async function NodePage({ params }: Params) {
             title={t.children}
             note={ar.counts.nodes(children.length)}
           >
-            <ul className="mt-4">
+            <ul role="list" className="mt-4">
               {children.map((child) => (
                 <li key={child.id} className="flex border-b border-rule py-3">
                   <NodeRow node={child} />
@@ -294,7 +294,7 @@ export default async function NodePage({ params }: Params) {
 
         {node.sources.length > 0 && (
           <Section id="sources-heading" size="md" title={t.sources}>
-            <ul className="mt-4 max-w-measure">
+            <ul role="list" className="mt-4 max-w-measure">
               {node.sources.map((source, i) => (
                 <li
                   key={i}
