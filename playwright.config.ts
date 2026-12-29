@@ -26,12 +26,12 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    // Admin is desktop-only, and the accessibility suite sets its own narrow screens (both seed
-    // the database); mobile covers the public site.
+    // Admin and the role paths are desktop-only, and the accessibility suite sets its own narrow
+    // screens (all seed the database); mobile covers the public site.
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testIgnore: /(admin|accessibility)\.e2e\.spec\.ts/,
+      testIgnore: /(admin|accessibility|roles)\.e2e\.spec\.ts/,
     },
   ],
   // Skip starting a server when testing a deployed URL (e.g. Vercel preview).
