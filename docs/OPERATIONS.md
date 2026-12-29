@@ -278,3 +278,60 @@ Written in `src/security/headers.ts` and sent by `next.config.ts`; the admin's c
 ## Dependencies (P5-05)
 
 `pnpm audit` should report nothing. Dependabot opens alerts and weekly update pull requests, and the "Dependency review" check refuses a pull request that brings in a dependency with a known high or critical fault. A fault in a package we don't install directly is fixed with an override in `pnpm-workspace.yaml`, with its advisory number; remove the override once the package above it catches up.
+
+## Backups (P5-06)
+
+| What               | Reaches back                                                                 | Covers                                            |
+| ------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| Neon's own history | 6 hours on the free plan (or 1 GB of changes); 7 days on Launch, 30 on Scale | A mistake noticed quickly                         |
+| Nightly dump to R2 | 30 days, and the first of each month for a year                              | Anything older, or losing the Neon project itself |
+
+`.github/workflows/backup.yml` runs `scripts/db-backup.sh` each night at about 01:37 UTC (GitHub may start it late). It dumps production from one snapshot, uploads it, **downloads it again, restores it into a throwaway Postgres and compares every row and every sequence with production**. Any difference fails the run. On the first of the month it also opens the database as it was near the far end of Neon's history, on a throwaway branch, and checks that it reads and holds nothing newer. Both run by hand from **Actions → Database backup → Run workflow**.
+
+A failed run is emailed to whoever last changed the workflow's schedule. **GitHub switches scheduled workflows off after 60 days without activity in a public repository**: if the project goes quiet, check that the last run is recent.
+
+**Not covered:** uploaded files (images, documents, review reports). They live only in the media bucket; the dump holds their records, not the files.
+
+### Set up
+
+1. **Bucket.** Cloudflare → **R2 → Create bucket**: `muakepedia-backups`. Never the media bucket. Leave public access off (no custom domain, no `r2.dev`): a dump holds staff emails, password hashes, two-factor secrets and readers' messages.
+2. **Rules**, in the bucket's **Settings**:
+   - **Object lifecycle rules:** delete objects under `nightly/` after 30 days, and under `monthly/` after 365 days.
+   - **Bucket lock rules:** retention 14 days, no prefix. Nobody can then delete or overwrite a fresh backup, even with the key below.
+3. **Key.** **R2 → Manage API tokens → Create API token**: **Object Read & Write**, limited to `muakepedia-backups` only.
+4. **GitHub.** In your own terminal, in the project folder; each `secret` line asks for the value:
+
+   ```sh
+   gh variable set R2_BACKUP_BUCKET --body muakepedia-backups
+   gh secret set R2_BACKUP_ENDPOINT            # https://<account-id>.r2.cloudflarestorage.com
+   gh secret set R2_BACKUP_ACCESS_KEY_ID
+   gh secret set R2_BACKUP_SECRET_ACCESS_KEY
+   ```
+
+   `NEON_API_KEY` and `NEON_PROJECT_ID` are already there (Neon preview databases, above).
+
+5. **Keep a copy of `PAYLOAD_SECRET`** in a password manager. It isn't in the database, and a new one signs everybody out.
+
+### Recover
+
+**A mistake in the last hours** (text deleted, a bad data fix): Neon Console → the project → **Backup & Restore** → choose the time → restore the production branch. The address stays the same. Whatever was written after that time leaves the site; Neon keeps the state before the restore as a backup branch.
+
+**Anything older, or Neon itself is gone:**
+
+1. Create an empty database: a new one in the Neon Console, or any Postgres of the same major version or newer. Copy its direct address (without `-pooler`).
+2. Restore into it. You need Docker, `jq`, and the bucket's values in the shell (`read -rs NAME && export NAME` keeps them out of its history):
+
+   ```sh
+   export R2_BACKUP_BUCKET=muakepedia-backups R2_BACKUP_ENDPOINT=… R2_BACKUP_ACCESS_KEY_ID=… R2_BACKUP_SECRET_ACCESS_KEY=…
+   scripts/db-backup.sh list
+   TARGET_DATABASE_URL=… scripts/db-backup.sh restore latest     # or a key from the list
+   ```
+
+   It refuses a database that already holds tables, and ends with "identical to the original".
+
+3. Point the site's `DATABASE_URL` at the new database on Vercel and redeploy, which also rebuilds the cached pages.
+4. Rebuild the search index (`pnpm search:reindex`).
+
+Never restore over the live database. Without `TARGET_DATABASE_URL`, the same command is a harmless drill.
+
+**Free-plan traffic:** Neon allows 5 GB a month out of the database, and each dump leaves uncompressed. Once the database passes about 150 MB, nightly dumps use most of it: move to a paid plan or dump less often.
