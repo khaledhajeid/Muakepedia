@@ -73,9 +73,10 @@ In Safari `Tab` skips links unless Settings › Advanced › «Press Tab to high
 
 Record of rounds:
 
-| Date       | Who                                                                      | System                      | Result                                                                                                                     |
-| ---------- | ------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-30 | VoiceOver driven by a script, its spoken text read back; nobody listened | macOS 26.5.2, Safari 26.5.2 | Three faults, fixed (below); then all ten steps as expected. Still to be heard by a person: the voices in steps 3, 4 and 7 |
+| Date       | Who                                                                      | System                      | Result                                                                                                |
+| ---------- | ------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | VoiceOver driven by a script, its spoken text read back; nobody listened | macOS 26.5.2, Safari 26.5.2 | Three faults, fixed (below); then all ten steps as expected. The voices in steps 3, 4 and 7: next row |
+| 2026-12-30 | The owner, listening to the voices (steps 3, 4 and 7)                    | macOS 26.5.2, Safari 26.5.2 | All fine                                                                                              |
 
 Faults of the round of 2026-12-30:
 
