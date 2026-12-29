@@ -151,6 +151,20 @@ describe('Glosses', () => {
     expect(document.activeElement).toBe(call)
   })
 
+  it('is a new element after each closing, so no screen reader keeps the last one', () => {
+    render(<Page />)
+    fireEvent.click(screen.getByText('(الخطيب، 2020)'), { detail: 0 })
+    const first = leaf()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    // Made on closing: it is there before it opens and takes the focus.
+    const next = leaf()
+    expect(next).not.toBe(first)
+    fireEvent.click(screen.getByText('[1]'), { detail: 0 })
+    expect(leaf()).toBe(next)
+    expect(document.activeElement).toBe(leaf())
+    expect(leaf().textContent).toContain('ملاحظة الهامش')
+  })
+
   it('opens on a resting mouse pointer and closes when it leaves', () => {
     vi.useFakeTimers()
     render(<Page />)

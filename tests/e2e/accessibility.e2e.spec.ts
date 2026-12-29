@@ -117,6 +117,14 @@ test.describe('Accessibility', () => {
     await expectNoA11yViolations(page)
   })
 
+  test('the skip link moves the focus itself into the content', async () => {
+    await open(full.paths.article)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('main')).toBeFocused()
+    await expect(page.locator('main')).toHaveCSS('outline-style', 'none')
+  })
+
   test('a note opens from the keyboard, takes the focus and gives it back', async () => {
     await open(full.paths.article)
     const call = page.locator('.mk-fn-ref a').first()

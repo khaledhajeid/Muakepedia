@@ -251,6 +251,16 @@ describe('ActionBar', () => {
     expect(screen.getByText(t.verifyPending)).toBeTruthy()
   })
 
+  it('closes on Escape from the message, but not while composing a letter', async () => {
+    bar(open)
+    await openLeaf()
+    const message = screen.getByLabelText(t.message.suggestion)
+    fireEvent.keyDown(message, { key: 'Escape', isComposing: true })
+    expect(screen.getByRole('dialog').hasAttribute('open')).toBe(true)
+    fireEvent.keyDown(message, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('says so when Turnstile cannot load', async () => {
     delete window.turnstile
     // The script never arrives: its element errors.

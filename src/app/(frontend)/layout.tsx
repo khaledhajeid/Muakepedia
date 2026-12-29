@@ -61,7 +61,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {ar.a11y.skipToContent}
         </a>
         <SiteHeader />
-        <main id="main" className="flex-1">
+        {/* Focusable, so the skip link takes VoiceOver's cursor along and not only the address. */}
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">
           <SiteSectionsProvider hrefs={sections}>{children}</SiteSectionsProvider>
         </main>
         <SiteFooter />
