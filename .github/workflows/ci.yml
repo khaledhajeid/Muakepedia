@@ -18,6 +18,19 @@ env:
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
+  # A pull request can't bring in a dependency with a known serious fault. Faults published later
+  # in one already here come as Dependabot alerts, so they never block unrelated work.
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+
   checks:
     name: Lint, types, unit
     runs-on: ubuntu-latest

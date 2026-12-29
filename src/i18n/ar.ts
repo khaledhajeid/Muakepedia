@@ -1288,6 +1288,7 @@ export const ar = {
     uploadedBy: 'رفعها',
     errors: {
       sourceUrl: 'اكتب رابطًا كاملًا يبدأ بـ https://',
+      fileType: 'نوع الملف غير مقبول، أو أن امتداد اسمه لا يطابق نوعه.',
     },
   },
   references: {

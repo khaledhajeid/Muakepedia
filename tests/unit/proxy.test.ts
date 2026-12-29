@@ -20,4 +20,12 @@ describe('Admin proxy', () => {
     expect(response.headers.get('x-middleware-request-x-pathname')).toBe('/admin/verify-totp')
     expect(visit('/admin/reset/abc').headers.get('location')).toBeNull()
   })
+
+  it('gives each admin page a policy with its own nonce, to the browser and to Next.js', () => {
+    const [first, second] = [visit('/admin'), visit('/admin')]
+    const policy = first.headers.get('Content-Security-Policy')
+    expect(policy).toMatch(/script-src 'nonce-[\w+/=]{40,}'/)
+    expect(first.headers.get('x-middleware-request-content-security-policy')).toBe(policy)
+    expect(second.headers.get('Content-Security-Policy')).not.toBe(policy)
+  })
 })

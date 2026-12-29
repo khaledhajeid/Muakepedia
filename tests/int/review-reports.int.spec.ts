@@ -224,14 +224,18 @@ describe('Review reports', () => {
         ...as(reviewer),
       })
       expect(r.filename).toBeTruthy()
-      await expect(
-        payload.create({
-          collection: 'review-reports',
-          data: report(article.id, { notes: null }),
-          file: file(`${tag}.html`, 'text/html'),
-          ...as(reviewer),
-        }),
-      ).rejects.toThrow()
+      // A page named as one, and a real PDF under a page's name (P5-05).
+      for (const type of ['text/html', 'application/pdf']) {
+        await rejectsOn(
+          payload.create({
+            collection: 'review-reports',
+            data: report(article.id, { notes: null }),
+            file: file(`${tag}.html`, type),
+            ...as(reviewer),
+          }),
+          'file',
+        )
+      }
     })
   })
 

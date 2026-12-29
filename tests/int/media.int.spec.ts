@@ -126,6 +126,25 @@ describe('Media', () => {
     ).rejects.toThrow()
   })
 
+  it('refuses a file whose contents are not what its name and type say', async () => {
+    const page = Buffer.from('<!doctype html><script>alert(1)</script>')
+    const image = await png(20, 20)
+    for (const [data, name] of [
+      [page, 'page.png'],
+      [image, 'image.html'],
+    ] as const) {
+      await rejectsOn(
+        payload.create({
+          collection: 'media',
+          data: { alt: 'صورة', credit: 'نسبة', license: 'own' } as Media,
+          file: { data, mimetype: 'image/png', name: `${tag}-${name}`, size: data.length },
+          ...as(editor),
+        }),
+        'file',
+      )
+    }
+  })
+
   it("approves editors' uploads at once and records the uploader", async () => {
     const doc = await upload(editor, {}, 'editor')
     expect(doc.status).toBe('approved')

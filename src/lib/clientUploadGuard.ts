@@ -1,4 +1,13 @@
-import { APIError, type Endpoint, type PayloadHandler, type Plugin } from 'payload'
+import {
+  APIError,
+  ValidationError,
+  type CollectionBeforeOperationHook,
+  type Endpoint,
+  type PayloadHandler,
+  type Plugin,
+} from 'payload'
+
+import { ar } from '@/i18n/ar'
 
 /*
  * Direct-to-R2 uploads ask `/api/storage-s3-generate-signed-url` for a presigned PUT. That
@@ -42,6 +51,26 @@ export function clientUploadAllowed(
   const ext = filename.split('.').pop()?.toLowerCase()
   return Boolean(ext && filename.includes('.') && EXTENSIONS[type]?.includes(ext))
 }
+
+/**
+ * `beforeOperation` hook for an upload collection: the same check on files sent through the
+ * server (P5-05). Payload then checks the contents against the collection's types, but keeps
+ * the name it was given, so a real PDF could be stored, and downloaded, as `report.html`.
+ */
+export const uploadNameMatches =
+  (allowed: readonly string[]): CollectionBeforeOperationHook =>
+  ({ args, collection, operation, req }) => {
+    if ((operation !== 'create' && operation !== 'update') || !req.file) return args
+    const { mimetype, name } = req.file
+    if (!clientUploadAllowed({ mimeType: mimetype, filename: name }, allowed)) {
+      throw new ValidationError({
+        collection: collection.slug,
+        errors: [{ path: 'file', message: ar.media.errors.fileType }],
+        req,
+      })
+    }
+    return args
+  }
 
 /**
  * Wraps a signed-URL handler so it only signs uploads `clientUploadAllowed` accepts for the

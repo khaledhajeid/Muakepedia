@@ -89,6 +89,8 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // Not Gravatar, Payload's default: it would send a hash of each person's email there.
+    avatar: 'default',
     importMap: {
       baseDir: path.resolve(dirname),
     },

@@ -10,3 +10,7 @@ overrides:
   happy-dom: ^21.0.4
   # esbuild <=0.24.2 dev-server CORS issue (via drizzle-kit > @esbuild-kit/core-utils)
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
+  # GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: dompurify <3.5.0 (via @payloadcms/ui > monaco-editor)
+  dompurify: ^3.5.0
+  # GHSA-3924-r96c-gp9w: minimatch 11.0.6–11.0.9 (via eslint-config-next, development only)
+  'minimatch@>=11.0.6 <=11.0.9': ^11.0.10
