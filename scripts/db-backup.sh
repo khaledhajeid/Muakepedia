@@ -13,7 +13,8 @@
 # The repository is public, and so are its logs: print no rows, table sizes or addresses.
 set -euo pipefail
 
-AWS_IMAGE=public.ecr.aws/aws-cli/aws-cli:2.44.10
+AWS_CLI=2.44.10
+AWS_IMAGE=
 NEON_API=https://console.neon.tech/api/v2
 HERE=$(cd "$(dirname "$0")" && pwd)
 WORK=$(mktemp -d)
@@ -28,6 +29,20 @@ fail() {
 need() {
   local name
   for name in "$@"; do [ -n "${!name:-}" ] || fail "$name is not set (docs/OPERATIONS.md, Backups)"; done
+}
+
+# pull IMAGE…: the first of these addresses that answers. Each registry limits anonymous pulls by
+# address, and GitHub's runners share theirs, so any one of them refuses now and then.
+pull() {
+  local image
+  for image in "$@"; do
+    if docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null 2>&1; then
+      printf '%s' "$image"
+      return
+    fi
+    echo "Could not pull $image" >&2
+  done
+  return 1
 }
 
 cleanup() {
@@ -88,10 +103,11 @@ mask() {
 # restore, and drills restore into it.
 start_postgres() {
   say "Starting a throwaway Postgres $1"
-  docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=throwaway -v "$WORK:/work" \
-    "public.ecr.aws/docker/library/postgres:$1-alpine" >/dev/null
+  local image _
+  image=$(pull "public.ecr.aws/docker/library/postgres:$1-alpine" "mirror.gcr.io/library/postgres:$1-alpine" \
+    "docker.io/library/postgres:$1-alpine") || fail 'No registry gave the Postgres image'
+  docker run -d --name "$CONTAINER" -e POSTGRES_PASSWORD=throwaway -v "$WORK:/work" "$image" >/dev/null
   # Over TCP: while the image sets itself up, it answers on the socket only.
-  local _
   for _ in $(seq 60); do
     docker exec "$CONTAINER" pg_isready -q -h 127.0.0.1 -U postgres && return
     sleep 1
@@ -127,6 +143,8 @@ check_not_empty() {
 
 need_bucket() {
   need R2_BACKUP_ENDPOINT R2_BACKUP_BUCKET R2_BACKUP_ACCESS_KEY_ID R2_BACKUP_SECRET_ACCESS_KEY
+  AWS_IMAGE=$(pull "public.ecr.aws/aws-cli/aws-cli:$AWS_CLI" "docker.io/amazon/aws-cli:$AWS_CLI" \
+    "mirror.gcr.io/amazon/aws-cli:$AWS_CLI") || fail 'No registry gave the AWS CLI image'
 }
 
 bucket() {
