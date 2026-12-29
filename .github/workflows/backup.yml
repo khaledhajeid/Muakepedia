@@ -1,0 +1,59 @@
+# Nightly database backup to its own R2 bucket, each one restored and checked row for row, and
+# a monthly drill of Neon's point-in-time restore. Setup and recovery: docs/OPERATIONS.md, "Backups".
+# A failed run emails whoever last changed the schedule below.
+name: Database backup
+
+on:
+  schedule:
+    - cron: '37 1 * * *' # the backup
+    - cron: '17 4 1 * *' # the point-in-time drill, on the first of the month
+  # By hand (Actions → Database backup → Run workflow): both.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up and restore
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '37 1 * * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      R2_BACKUP_BUCKET: ${{ vars.R2_BACKUP_BUCKET }}
+      R2_BACKUP_ENDPOINT: ${{ secrets.R2_BACKUP_ENDPOINT }}
+      R2_BACKUP_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      R2_BACKUP_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Dump production to the backup bucket
+        id: backup
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
+        run: scripts/db-backup.sh backup
+      # From the bucket, not from the file just made: a backup counts once it has come back.
+      - name: Restore it into a throwaway database and compare
+        env:
+          KEY: ${{ steps.backup.outputs.key }}
+        run: scripts/db-backup.sh restore "$KEY"
+
+  point-in-time:
+    name: Point-in-time restore drill
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '17 4 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/db-backup.sh pitr
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
