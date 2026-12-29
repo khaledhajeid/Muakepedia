@@ -19,7 +19,9 @@ module.exports = {
   ci: {
     collect: {
       url: ['/', `/مقالة/${perf.slug}`, '/التصنيف', `/التصنيف/${perf.field}`, '/بحث'].map(page),
-      numberOfRuns: 3,
+      // The first load of a page always waits for its image to be made; with five, that one and
+      // an unlucky one can't decide the median.
+      numberOfRuns: 5,
       startServerCommand: `pnpm start --port ${port}`,
       startServerReadyPattern: 'Ready in',
       startServerReadyTimeout: 60_000,
