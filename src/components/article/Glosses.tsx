@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useReducer, useRef } from 'react'
 
 import { ar } from '@/i18n/site'
 
@@ -77,7 +77,16 @@ export function Glosses() {
   const leaf = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const [open, setOpen] = useState<Open | null>(null)
+  // `turn` counts the closings: the leaf is a new element after each, ready before the next
+  // opening. VoiceOver in Safari keeps the last content of a reused one, and does not follow
+  // the focus into one made at the moment it opens.
+  const [{ open, turn }, setOpen] = useReducer(
+    (was: { open: Open | null; turn: number }, next: Open | null) => ({
+      open: next,
+      turn: was.open && !next ? was.turn + 1 : was.turn,
+    }),
+    { open: null, turn: 0 },
+  )
   // The open leaf, for the delegated listeners that outlive a render.
   const current = useRef<Open | null>(null)
   useLayoutEffect(() => {
@@ -203,6 +212,7 @@ export function Glosses() {
 
   return (
     <div
+      key={turn}
       ref={leaf}
       id={id}
       className="mk-gloss"

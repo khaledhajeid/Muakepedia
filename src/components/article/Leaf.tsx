@@ -40,6 +40,12 @@ export function Leaf({
       aria-labelledby={titleId}
       // Escape and close() both end here; the parent's state follows.
       onClose={onClose}
+      // Safari does not close a dialog on Escape from a text area.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.nativeEvent.isComposing) return
+        e.preventDefault()
+        onClose()
+      }}
       onClick={(e) => {
         // The dialog itself is hit only on its backdrop: the content fills it.
         if (e.target === e.currentTarget) onClose()

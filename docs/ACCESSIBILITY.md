@@ -55,6 +55,8 @@ high contrast, and the video field asks editors for a video with captions (1.2.2
 Automated tests cannot hear a page. Run this with VoiceOver in Safari, before launch and after any
 large change to the article page. Turn VoiceOver on and off with `⌘ F5`; its key `VO` is
 `Control ⌥`. An Arabic voice is needed: System Settings › Accessibility › VoiceOver › Speech.
+In Safari `Tab` skips links unless Settings › Advanced › «Press Tab to highlight each item» is on;
+`⌥ Tab` reaches them either way.
 
 | #   | Do                                       | Expect                                                                                      |
 | --- | ---------------------------------------- | ------------------------------------------------------------------------------------------- |
@@ -71,5 +73,14 @@ large change to the article page. Turn VoiceOver on and off with `⌘ F5`; its k
 
 Record of rounds:
 
-| Date | Who | System | Result |
-| ---- | --- | ------ | ------ |
+| Date       | Who                                                                      | System                      | Result                                                                                                |
+| ---------- | ------------------------------------------------------------------------ | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 2026-12-30 | VoiceOver driven by a script, its spoken text read back; nobody listened | macOS 26.5.2, Safari 26.5.2 | Three faults, fixed (below); then all ten steps as expected. The voices in steps 3, 4 and 7: next row |
+| 2026-12-30 | The owner, listening to the voices (steps 3, 4 and 7)                    | macOS 26.5.2, Safari 26.5.2 | All fine                                                                                              |
+
+Faults of the round of 2026-12-30:
+
+- The skip link moved the address but not VoiceOver's cursor: `<main>` now takes the focus.
+- A note opened after a citation was read as the citation's emptied leaf, and `Escape` lost the
+  place: the leaf is a new element after each closing (`Glosses.tsx`).
+- `Escape` did not close a form's leaf from its text area in Safari: `Leaf.tsx` handles the key.
