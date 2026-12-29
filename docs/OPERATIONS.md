@@ -241,7 +241,7 @@ refuses everything. The script loads only once a reader starts writing.
 ## Performance budgets: Lighthouse CI (P5-02)
 
 Every pull request builds the site on a database of its own, seeds one full article
-(`pnpm perf:seed`: lead picture, equation, figure) and loads five pages three times each as a
+(`pnpm perf:seed`: lead picture, equation, figure) and loads five pages five times each as a
 phone on slow 4G. The job «Performance budgets» fails when a page's median passes a budget in
 `lighthouserc.cjs`:
 
