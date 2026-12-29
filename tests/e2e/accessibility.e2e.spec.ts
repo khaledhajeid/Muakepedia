@@ -27,7 +27,7 @@ test.describe('Accessibility', () => {
       reducedMotion: 'reduce',
     })
     const blank = '<!doctype html><html lang="ar"><title>مشغّل</title><body></body></html>'
-    await context.route(/youtube(-nocookie)?\.com/, (route) =>
+    await context.route('https://www.youtube-nocookie.com/**', (route) =>
       route.fulfill({ contentType: 'text/html', body: blank }),
     )
     await context.route('https://challenges.cloudflare.com/**', (route) =>
