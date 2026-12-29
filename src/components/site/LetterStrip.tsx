@@ -19,7 +19,10 @@ export function LetterStrip({
   const letters: IndexLetter[] = [...ARABIC_LETTERS, ...(counts.get(OTHER) ? [OTHER] : [])]
   return (
     <nav aria-label={t.letters}>
-      <ul className="flex flex-wrap justify-center border-y border-rule py-1 md:justify-between">
+      <ul
+        role="list"
+        className="flex flex-wrap justify-center border-y border-rule py-1 md:justify-between"
+      >
         {letters.map((letter) => {
           const count = counts.get(letter) ?? 0
           const label = letter === OTHER ? t.other : letter

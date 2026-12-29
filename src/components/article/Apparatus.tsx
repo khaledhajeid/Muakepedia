@@ -38,7 +38,7 @@ function Row({ term, children }: { term: string; children: ReactNode }) {
 
 function LinkList({ links }: { links: ApparatusLink[] }) {
   return (
-    <ul>
+    <ul role="list">
       {links.map((l) => (
         <li key={l.href}>
           <Link href={l.href}>{l.title}</Link>
@@ -151,7 +151,7 @@ export function CreditsSection({
         {editor && <Row term={t.editor}>{editor}</Row>}
         {reviewers.length > 0 && (
           <Row term={t.reviewers}>
-            <ul>
+            <ul role="list">
               {reviewers.map((r) => (
                 <li key={r.id ?? r.name}>
                   {r.name}
@@ -229,7 +229,7 @@ export function VersionsSection({
   return (
     <section className="mk-apparatus mk-versions" aria-labelledby={APPARATUS_ANCHORS.versions}>
       <h2 id={APPARATUS_ANCHORS.versions}>{t.versions}</h2>
-      <ol>
+      <ol role="list">
         {entries.map((e) => {
           const label = t.version(displayVersion(e.version))
           const here = e.version === current

@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
 
 import { Icon } from '@/components/article/icons'
 import { Turnstile } from '@/components/article/Turnstile'
+import { Done } from '@/components/site/Done'
 import { ar } from '@/i18n/site'
 import {
   CONTACT_LIMITS,
@@ -178,11 +179,7 @@ export function ContactForm({
   }
 
   if (status === 'sent') {
-    return (
-      <p role="status" className="mk-contact__sent">
-        {t.sent}
-      </p>
-    )
+    return <Done className="mk-contact__sent">{t.sent}</Done>
   }
 
   return (
@@ -194,6 +191,7 @@ export function ContactForm({
       onChange={start}
       className="mk-contact"
     >
+      <p className="mk-field__hint">{t.allRequired}</p>
       <div className="mk-field">
         <label htmlFor={`${id}-to`}>{t.to}</label>
         <div className="mk-field__select">

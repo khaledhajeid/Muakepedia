@@ -84,14 +84,18 @@ export function TreeExplorer({ nodes, children }: { nodes: PublicNode[]; childre
         )}
       </div>
 
-      <div id={`${id}-results`} aria-live="polite">
+      {/* Only the count is announced: the list itself would be read out at every letter. */}
+      <p role="status" className="sr-only">
+        {q && (matches.length ? t.matches(ar.counts.number(matches.length)) : t.noMatch(q))}
+      </p>
+      <div id={`${id}-results`}>
         {q &&
           (matches.length ? (
             <section aria-label={t.results}>
               <p className="border-b border-rule-strong pb-2 font-label text-sm text-ink-muted">
                 {t.matches(ar.counts.number(matches.length))}
               </p>
-              <ul>
+              <ul role="list">
                 {matches.map((node) => {
                   const above = ancestry(node, byId)
                     .map((a) => a.nameAr)

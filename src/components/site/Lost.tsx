@@ -28,7 +28,7 @@ export function LostWays() {
       <h2 id={titleId} className="mk-lost__ways-title">
         {t.ways}
       </h2>
-      <ul>
+      <ul role="list">
         {links.map((l) => (
           <li key={l.href}>
             <Link href={l.href}>{l.label}</Link>

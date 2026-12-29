@@ -88,7 +88,7 @@ export default async function AboutPage() {
               >
                 {section.title}
               </h3>
-              <ul className="grid gap-x-10 sm:grid-cols-2">
+              <ul role="list" className="grid gap-x-10 sm:grid-cols-2">
                 {section.members.map((m) => (
                   <Member key={m.id} member={m} />
                 ))}

@@ -15,7 +15,8 @@ export const ar = {
   },
   a11y: {
     skipToContent: 'انتقل إلى المحتوى',
-    home: 'الصفحة الرئيسة',
+    /** The mark's link: opens with the name it shows, so a spoken command matches it. */
+    home: (name: string) => `${name}، الصفحة الرئيسة`,
   },
   theme: {
     darkMode: 'الوضع الداكن',
@@ -268,6 +269,7 @@ export const ar = {
     verifyPending: 'انتظر اكتمال التحقق أدناه، ثم أرسل.',
     verifyFailed: 'لم يكتمل التحقق. أعد المحاولة.',
     verifyUnavailable: 'تعذّر تحميل التحقق. تحقّق من اتصالك ثم أعد تحميل الصفحة.',
+    allRequired: 'كل الحقول مطلوبة.',
     required: 'هذا الحقل مطلوب.',
     invalidEmail: 'اكتب بريدًا إلكترونيًا صحيحًا، مثل \u2066name@example.com\u2069.',
     tooLong: (max: string) => `النص أطول من ${max} حرف.`,
@@ -410,7 +412,8 @@ export const ar = {
     footnote: (n: number) => `الهامش ${n}`,
     backToText: (n: number) => `العودة إلى موضع الهامش ${n} في النص`,
     backToCitation: 'العودة إلى موضع الاستشهاد بهذا المرجع في النص',
-    backToCitationN: (n: number) => `العودة إلى الموضع ${n} من مواضع الاستشهاد بهذا المرجع`,
+    /** `n` already in Arabic-Indic digits, as the link shows it. */
+    backToCitationN: (n: string) => `العودة إلى الموضع ${n} من مواضع الاستشهاد بهذا المرجع`,
     /** The citation and note leaves (P3-09). */
     gloss: {
       reference: 'المرجع',
@@ -420,11 +423,12 @@ export const ar = {
       copy: 'نسخ المرجع',
     },
     footnotes: 'الهوامش',
+    /** Names an equation wide enough to scroll. */
+    equation: 'معادلة',
     references: 'المراجع',
     archived: 'نسخة مؤرشفة',
     infobox: 'بطاقة تعريفية',
     summary: 'الموجز',
-    summaryFacts: 'طول الموجز',
     contents: 'المحتويات',
     /** «كلمة واحدة»، «كلمتان»، «٣ كلمات»، «٤٥ كلمة» (Arabic plural rules). */
     words: (n: number) => {
@@ -583,6 +587,7 @@ export const ar = {
     verifyPending: 'انتظر اكتمال التحقق أدناه، ثم أرسل.',
     verifyFailed: 'لم يكتمل التحقق. أعد المحاولة.',
     verifyUnavailable: 'تعذّر تحميل التحقق. تحقّق من اتصالك ثم أعد فتح النافذة.',
+    allRequired: 'كل الحقول مطلوبة.',
     required: 'هذا الحقل مطلوب.',
     invalidEmail: 'اكتب بريدًا إلكترونيًا صحيحًا، مثل \u2066name@example.com\u2069.',
     tooLong: (max: string) => `النص أطول من ${max} حرف.`,

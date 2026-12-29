@@ -73,7 +73,7 @@ export function ArticleList({
 }) {
   const List = ordered ? 'ol' : 'ul'
   return (
-    <List className="mt-2">
+    <List role="list" className="mt-2">
       {articles.map((article) => (
         <li key={article.id} className="border-b border-rule py-4">
           <Link

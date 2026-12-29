@@ -125,7 +125,7 @@ export default async function ArticleVersionPage({ params }: Params) {
         {laterNotices.length > 0 && (
           <section className="mk-version__notices" aria-labelledby="mk-version-notices">
             <h2 id="mk-version-notices">{t.corrections}</h2>
-            <ol>
+            <ol role="list">
               {laterNotices.map((n) => (
                 <li key={n.id ?? n.version}>
                   <p className="mk-version__when">

@@ -2,6 +2,7 @@
 
 import { type FormEvent, useId, useRef, useState } from 'react'
 
+import { Done } from '@/components/site/Done'
 import { ar } from '@/i18n/site'
 import {
   checkSuggestion,
@@ -177,9 +178,7 @@ export function SuggestLeaf({
   return (
     <Leaf open={open} onClose={close} title={t.suggestTitle}>
       {status === 'sent' ? (
-        <p role="status" className="mk-suggest__sent">
-          {t.sent}
-        </p>
+        <Done className="mk-suggest__sent">{t.sent}</Done>
       ) : (
         <form ref={form} noValidate onSubmit={onSubmit} className="mk-suggest">
           <fieldset className="mk-display__set mk-suggest__kinds">
@@ -200,6 +199,7 @@ export function SuggestLeaf({
             </div>
           </fieldset>
           <p className="mk-suggest__intro">{t.intro[kind]}</p>
+          <p className="mk-field__hint">{t.allRequired}</p>
           {quote && (
             <figure className="mk-suggest__quote">
               <figcaption>

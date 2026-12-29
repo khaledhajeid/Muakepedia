@@ -37,8 +37,17 @@
   --accessibility-outline: 2px solid var(--mk-brand-light);
 }
 
+/* Payload sets hints and column heads in elevation-400, too faint to read as given (3.1:1). One
+   step stronger in each theme reaches 4.5:1 (WCAG 1.4.3). */
+html[data-theme='light'] {
+  --theme-elevation-400: #717177;
+}
+
 html[data-theme='dark'] {
   --accessibility-outline: 2px solid var(--mk-brand-border);
+  --theme-elevation-400: var(--color-base-400);
+  /* Payload leaves this one at its light value: 3.5:1 on charcoal. */
+  --theme-elevation-500: #98989d;
 }
 
 /* Primary action in the brand maroon (light text 8.7:1 or better in both states). */

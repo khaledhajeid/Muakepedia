@@ -117,7 +117,10 @@ export default async function SearchPage({ searchParams }: Props) {
             ) : (
               <div className="mt-8">
                 <p className="text-xl">{t.none(req.q)}</p>
-                <ul className="mt-4 list-disc ps-6 text-[1.0625rem] leading-loose marker:text-ink-muted">
+                <ul
+                  role="list"
+                  className="mt-4 list-disc ps-6 text-[1.0625rem] leading-loose marker:text-ink-muted"
+                >
                   {req.q && t.noneHints.map((hint) => <li key={hint}>{hint}</li>)}
                   {hasFilters(req) && (
                     <li>

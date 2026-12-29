@@ -11,7 +11,7 @@ function Value({ entry, nodes }: { entry: InfoboxEntry; nodes: Map<string, strin
       return entry.text
     case 'list':
       return (
-        <ul>
+        <ul role="list">
           {entry.items.map((item, i) => (
             <li key={i}>{item}</li>
           ))}
@@ -21,7 +21,7 @@ function Value({ entry, nodes }: { entry: InfoboxEntry; nodes: Map<string, strin
       return formatYear(entry.year)
     case 'authority':
       return (
-        <a href={entry.link.url} rel="noopener noreferrer external" dir="ltr">
+        <a href={entry.link.url} rel="noopener noreferrer external" dir="ltr" lang="en">
           {entry.link.name}: {entry.link.id}
         </a>
       )

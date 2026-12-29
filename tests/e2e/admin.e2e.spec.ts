@@ -1753,7 +1753,8 @@ test.describe('Admin Panel', () => {
       await expectNoA11yViolations(visitor)
       await visitor.screenshot({ path: testInfo.outputPath('feedback-leaf.png') })
       await leaf.getByRole('button', { name: 'أرسل البلاغ' }).click()
-      await expect(leaf.getByText('وصلت ملاحظتك. شكرًا لك.')).toBeVisible()
+      // The message takes the focus its form had (P5-03).
+      await expect(leaf.getByText('وصلت ملاحظتك. شكرًا لك.')).toBeFocused()
 
       const { docs } = await payload.find({
         collection: 'feedback',

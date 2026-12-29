@@ -34,6 +34,7 @@
   /* Fixed version (P2-19): the same strip, naming the version; a superseded version lists
      the correction notices published since, in a ruled apparatus block below it. */
   .mk-version__strip a {
+    min-height: 1.5rem;
     color: var(--rubric);
     font-weight: 700;
   }
@@ -328,6 +329,8 @@
     padding: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    /* What takes focus stops clear of the sticky head (WCAG 2.4.11). */
+    scroll-padding-top: 4.5rem;
     background: var(--paper);
     color: var(--ink);
     border: 0;
@@ -554,9 +557,10 @@
     text-align: left;
   }
   .mk-field__input:focus {
-    outline: none;
+    /* Drawn only in forced colours, which drop the shadow. */
+    outline: 2px solid transparent;
     border-bottom-color: var(--rubric);
-    box-shadow: 0 1px 0 0 var(--rubric);
+    box-shadow: 0 2px 0 0 var(--rubric);
   }
   .mk-field__input[aria-invalid='true'] {
     border-bottom-color: var(--rubric);
@@ -599,7 +603,7 @@
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
-    text-decoration-color: var(--rule);
+    text-decoration-color: var(--link-rule);
     cursor: pointer;
     transition:
       color 150ms ease-out,
@@ -963,8 +967,8 @@
   }
 
   /* Citations, note calls and identifiers: apparatus inside the text */
+  /* Muted, with the link underline: its colour alone is too near the ink's (WCAG 1.4.1). */
   .mk-cite {
-    text-decoration: none;
     color: var(--ink-muted);
   }
   .mk-cite:hover {
@@ -1388,6 +1392,9 @@
     font-size: 0.8125rem;
     color: var(--ink-muted);
   }
+  .mk-versions__head a {
+    min-height: 1.5rem;
+  }
   .mk-versions__head a,
   .mk-versions__head strong {
     font-size: 0.9375rem;
@@ -1709,6 +1716,9 @@
     }
     a {
       text-decoration-color: currentColor;
+    }
+    .mk-cite {
+      text-decoration: none;
     }
   }
 }

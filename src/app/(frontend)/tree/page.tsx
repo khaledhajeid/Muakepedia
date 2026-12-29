@@ -66,7 +66,7 @@ function Branch({ branch }: { branch: TreeBranch }) {
         >
           {chevron}
         </summary>
-        <ul className="ms-2 border-s border-rule ps-4 sm:ms-3 sm:ps-6">
+        <ul role="list" className="ms-2 border-s border-rule ps-4 sm:ms-3 sm:ps-6">
           {branch.children.map((child) => (
             <Branch key={child.id} branch={child} />
           ))}
@@ -101,7 +101,7 @@ export default async function TreePage() {
       <div className="mx-auto max-w-4xl">
         {tree.length ? (
           <TreeExplorer nodes={nodes}>
-            <ul aria-label={t.treeLabel}>
+            <ul role="list" aria-label={t.treeLabel}>
               {tree.map((branch) => (
                 <Branch key={branch.id} branch={branch} />
               ))}

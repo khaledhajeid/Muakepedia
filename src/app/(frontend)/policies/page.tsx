@@ -46,7 +46,7 @@ export default async function PoliciesPage() {
       {(documents.length > 0 || selections.length > 0) && (
         <Section id="documents" title={t.documents} size="md">
           {documents.length > 0 ? (
-            <ul className="mt-2">
+            <ul role="list" className="mt-2">
               {documents.map((doc) => (
                 <li key={doc.slug} className="border-b border-rule py-4">
                   <Link
@@ -72,7 +72,7 @@ export default async function PoliciesPage() {
 
       {selections.length > 0 && (
         <Section id="selections" title={t.selections} note={t.selectionsNote} size="md">
-          <ul className="mt-2">
+          <ul role="list" className="mt-2">
             {selections.map((s) => (
               <li key={s.code} className="border-b border-rule py-5">
                 <Link

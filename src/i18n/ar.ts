@@ -2348,7 +2348,7 @@ export const ar = {
       plural: 'فيديوهات',
       url: 'رابط الفيديو',
       urlHint:
-        'الصق رابط الفيديو كما يظهر في المتصفح، من YouTube أو Vimeo أو Cloudflare Stream أو Bunny Stream.',
+        'الصق رابط الفيديو كما يظهر في المتصفح، من YouTube أو Vimeo أو Cloudflare Stream أو Bunny Stream. اختر فيديو له ترجمة نصية مكتوبة (captions) إن كان فيه كلام.',
       title: 'العنوان',
       titleHint: 'يظهر تحت الفيديو، ويقرؤه قارئ الشاشة اسمًا للمشغّل.',
       credit: 'المصدر والحقوق',

@@ -3,6 +3,7 @@
 import { type FormEvent, useId, useRef, useState } from 'react'
 
 import { Turnstile } from '@/components/article/Turnstile'
+import { Done } from '@/components/site/Done'
 import { ar } from '@/i18n/site'
 import {
   checkNewsletterEmail,
@@ -86,11 +87,7 @@ export function NewsletterForm({
   }
 
   if (status === 'sent') {
-    return (
-      <p role="status" className="mk-signup__sent">
-        {t.sent}
-      </p>
-    )
+    return <Done className="mk-signup__sent">{t.sent}</Done>
   }
 
   const described =
