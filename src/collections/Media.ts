@@ -11,6 +11,7 @@ import { activeUser, hasRole } from '@/access/roles'
 import { verifiedStaff } from '@/access/tree'
 import { keepCited } from '@/hooks/keepCited'
 import { ar } from '@/i18n/ar'
+import { uploadNameMatches } from '@/lib/clientUploadGuard'
 import type { Media as MediaDoc } from '@/payload-types'
 
 /*
@@ -87,6 +88,7 @@ export const Media: CollectionConfig = {
   // Public files: anonymous reads stay outside payload-totp's 2FA wrapper. Writes keep it.
   custom: { totp: { disableAccessWrapper: { read: true } } },
   hooks: {
+    beforeOperation: [uploadNameMatches(MEDIA_MIME_TYPES)],
     beforeChange: [stampUpload],
     beforeDelete: [
       keepCited(
@@ -103,6 +105,8 @@ export const Media: CollectionConfig = {
   },
   upload: {
     mimeTypes: MEDIA_MIME_TYPES,
+    // Files come from the person's device: the server never fetches an address it is given.
+    pasteURL: false,
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     crop: true,

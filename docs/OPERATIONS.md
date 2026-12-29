@@ -241,7 +241,7 @@ refuses everything. The script loads only once a reader starts writing.
 ## Performance budgets: Lighthouse CI (P5-02)
 
 Every pull request builds the site on a database of its own, seeds one full article
-(`pnpm perf:seed`: lead picture, equation, figure) and loads five pages three times each as a
+(`pnpm perf:seed`: lead picture, equation, figure) and loads five pages five times each as a
 phone on slow 4G. The job «Performance budgets» fails when a page's median passes a budget in
 `lighthouserc.cjs`:
 
@@ -259,3 +259,22 @@ analytics (P5-07). The reports of a run are kept for a week as the artifact `lig
 Locally, use a separate database, since the seed publishes an article: with `DATABASE_URL` set to
 it, run `pnpm payload migrate`, `pnpm perf:seed`, `pnpm build`, then `pnpm perf`. A weight limit is
 raised only on purpose, with the reason in the pull request.
+
+## Security headers (P5-05)
+
+Written in `src/security/headers.ts` and sent by `next.config.ts`; the admin's content policy comes from `src/proxy.ts`, which makes a nonce for each request.
+
+| Where         | Scripts that may run                                                                                                                                  |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Admin         | Only those carrying the request's nonce, and what they load                                                                                           |
+| Public pages  | The site's own, inline ones, and Cloudflare Turnstile. The pages are cached, so they can't carry a nonce; what the policy limits is where data can go |
+| API and files | None                                                                                                                                                  |
+
+- **Adding an outside service** (analytics, error reports, another video player) means adding its address to that file; until then the browser blocks it and says so in its console.
+- **R2:** the policies allow `R2_PUBLIC_URL` and `R2_ENDPOINT`. The public pages' policy is fixed when the site is built, so **redeploy after changing either**, or images are blocked.
+- **After a Payload update**, `tests/unit/securityHeaders.test.ts` fails if Payload changed its inline theme script; it prints the new hash.
+- **HSTS** covers every subdomain for two years. Before connecting a domain, check that all of its subdomains answer on HTTPS. `preload` is left out on purpose: it is hard to undo, so add it only once the domain has settled.
+
+## Dependencies (P5-05)
+
+`pnpm audit` should report nothing. Dependabot opens alerts and weekly update pull requests, and the "Dependency review" check refuses a pull request that brings in a dependency with a known high or critical fault. A fault in a package we don't install directly is fixed with an override in `pnpm-workspace.yaml`, with its advisory number; remove the override once the package above it catches up.

@@ -23,6 +23,7 @@ import {
   YES_NO,
 } from '@/editorial/reports'
 import { ar } from '@/i18n/ar'
+import { uploadNameMatches } from '@/lib/clientUploadGuard'
 import type { ReviewReport } from '@/payload-types'
 
 /*
@@ -253,6 +254,7 @@ export const ReviewReports: CollectionConfig = {
   access: { read, create, update, delete: remove },
   defaultSort: '-submittedAt',
   hooks: {
+    beforeOperation: [uploadNameMatches(REPORT_MIME_TYPES)],
     beforeChange: [
       checkReport,
       async ({ data, req }) => {
@@ -276,7 +278,7 @@ export const ReviewReports: CollectionConfig = {
       },
     ],
   },
-  upload: { mimeTypes: REPORT_MIME_TYPES, filesRequiredOnCreate: false },
+  upload: { mimeTypes: REPORT_MIME_TYPES, pasteURL: false, filesRequiredOnCreate: false },
   fields: [
     {
       name: 'title',

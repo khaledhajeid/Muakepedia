@@ -4,6 +4,7 @@ import { relationId } from '@/access/roles'
 import { GROUP, notSuperAdmin, publicRead, superAdminOnly } from '@/globals/shared'
 import { POLICY_DOCUMENTS } from '@/globals/EditorialPolicy'
 import { ar } from '@/i18n/ar'
+import { uploadNameMatches } from '@/lib/clientUploadGuard'
 
 /*
  * Official PDF files, such as the foundational documents' downloads (P1-17, P3-17). PDF only, so nothing
@@ -46,7 +47,10 @@ export const Documents: CollectionConfig = {
     delete: superAdminOnly,
   },
   custom: publicRead,
-  hooks: { beforeDelete: [keepAttached] },
-  upload: { mimeTypes: DOCUMENT_MIME_TYPES },
+  hooks: {
+    beforeOperation: [uploadNameMatches(DOCUMENT_MIME_TYPES)],
+    beforeDelete: [keepAttached],
+  },
+  upload: { mimeTypes: DOCUMENT_MIME_TYPES, pasteURL: false },
   fields: [{ name: 'title', label: t.title, type: 'text', required: true }],
 }

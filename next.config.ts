@@ -4,6 +4,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 import { arabicRewrites } from './src/lib/arabicRoutes'
+import { securityHeaders } from './src/security/headers'
 
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
@@ -12,6 +13,8 @@ const dirname = path.dirname(__filename)
 const r2 = process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL) : null
 
 const nextConfig: NextConfig = {
+  // `X-Powered-By` helps nobody but someone looking for a known fault.
+  poweredByHeader: false,
   images: {
     // AVIF for browsers that take it: about a fifth lighter than WebP (P5-02).
     formats: ['image/avif', 'image/webp'],
@@ -44,8 +47,9 @@ const nextConfig: NextConfig = {
     return webpackConfig
   },
   async headers() {
-    // A font file never changes under its name (src/fonts/README.md): kept for a year.
     return [
+      ...securityHeaders(),
+      // A font file never changes under its name (src/fonts/README.md): kept for a year.
       {
         source: '/fonts/:file*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
