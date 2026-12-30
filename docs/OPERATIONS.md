@@ -352,14 +352,18 @@ Never restore over the live database. Without `TARGET_DATABASE_URL`, the same co
 
 **The health check leaves the database alone:** asking it every few minutes would keep it awake and use up Neon's free compute hours. If the database is down, the job runner fails and reports it within 15 minutes.
 
-### Set up
+### How it is set up
 
-1. **Account.** Sign up at sentry.io on the free Developer plan, with **European Union** as the data storage location (it can't be changed later). Create a **Next.js** project named `muakepedia`; skip its installation wizard.
-2. **Privacy.** Sentry → **Settings → Security & Privacy**: turn on **Prevent Storing of IP Addresses**.
-3. **Vercel.** Add Sentry's integration (vercel.com/integrations/sentry) to the team, limited to `muakepedia`, and link the two projects. It sets `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`. Redeploy: the address is built into the pages.
-4. **Uptime.** Sentry → **Monitors → New → Uptime**: `https://<site>/api/health`, GET, every 5 minutes, timeout 10 seconds. Change it when the domain does. Sentry may already have made one for the home page; the free plan has one, so edit that.
-5. **Backup.** `gh variable set SENTRY_DSN --body <the DSN>`. The next backup creates its monitor.
-6. **Alerts.** Check under **Alerts** that new issues, outages and missed check-ins email you.
-7. **Vercel.** Turn on **Analytics** and **Speed Insights** in the project.
+Done on 2026-12-30; to repeat only for a new account or domain.
+
+1. **Account.** sentry.io, free Developer plan, data stored in the **European Union** (it can't be changed later): organization `khaled-7p`, project `muakepedia`.
+2. **Privacy**, in the project's **Settings → Security & Privacy**: IP addresses are not stored, and an advanced rule removes `$user.geo`, the place Sentry works out from the address before dropping it.
+3. **Vercel**, production only: `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` and the secret `SENTRY_AUTH_TOKEN`. Redeploy after a change: the address is built into the pages. The token is an organization token (Sentry → **Settings → Organization Tokens**); without it everything works, but reports from browsers show minified code.
+4. **Uptime.** The monitor "Muakepedia answers" asks `/api/health` every 5 minutes and opens an issue after three failures. **Change its address when the domain changes.**
+5. **Backup.** The GitHub variable `SENTRY_DSN`; the first run created the monitor `nightly-backup`.
+6. **Alerts**, by email: high-priority issues, and "Site down or backup missed" for outages of any priority.
+7. **Vercel.** **Analytics** and **Speed Insights** in the project.
+
+From a terminal, `sentry issue list` shows the open issues (`sentry auth login` first).
 
 **Free limits:** Sentry 5,000 errors a month, one uptime and one scheduled-job monitor; Vercel 50,000 page views a month and 10,000 speed measurements in 30 days, after which they pause and nothing is charged.
