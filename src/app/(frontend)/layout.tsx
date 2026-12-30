@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import React from 'react'
 
+import { Measures } from '@/components/site/Measures'
 import { InitScript } from '@/components/site/InitScript'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { SiteSectionsProvider } from '@/components/site/SectionsContext'
@@ -66,6 +67,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <SiteSectionsProvider hrefs={sections}>{children}</SiteSectionsProvider>
         </main>
         <SiteFooter />
+        {/* Readers of the real site only: not previews, tests or local runs. */}
+        {process.env.VERCEL_ENV === 'production' && <Measures />}
       </body>
     </html>
   )

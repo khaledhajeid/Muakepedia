@@ -253,8 +253,8 @@ phone on slow 4G. The job «Performance budgets» fails when a page's median pas
 | First contentful paint         | 1.8 s                                   |
 | Scripts · fonts · styles       | 195 KB · 290 KB · 25 KB, as transferred |
 
-INP is measured on readers' own taps, so no lab run has it; its field figures come with
-analytics (P5-07). The reports of a run are kept for a week as the artifact `lighthouse-reports`.
+INP is measured on readers' own taps, so no lab run has it; its field figures are in Vercel's
+Speed Insights (see Monitoring). The reports of a run are kept for a week as the artifact `lighthouse-reports`.
 
 Locally, use a separate database, since the seed publishes an article: with `DATABASE_URL` set to
 it, run `pnpm payload migrate`, `pnpm perf:seed`, `pnpm build`, then `pnpm perf`. A weight limit is
@@ -288,7 +288,7 @@ Written in `src/security/headers.ts` and sent by `next.config.ts`; the admin's c
 
 `.github/workflows/backup.yml` runs `scripts/db-backup.sh` each night at about 01:37 UTC (GitHub may start it late). It dumps production from one snapshot, uploads it, **downloads it again, restores it into a throwaway Postgres and compares every row and every sequence with production**. Any difference fails the run. On the first of the month it also opens the database as it was near the far end of Neon's history, on a throwaway branch, and checks that it reads and holds nothing newer. Both run by hand from **Actions → Database backup → Run workflow**.
 
-A failed run is emailed to whoever last changed the workflow's schedule. **GitHub switches scheduled workflows off after 60 days without activity in a public repository**: if the project goes quiet, check that the last run is recent.
+A failed run is emailed to whoever last changed the workflow's schedule. **GitHub switches scheduled workflows off after 60 days without activity in a public repository**; the heartbeat below warns when a night passes without a run.
 
 **Not covered:** uploaded files (images, documents, review reports). They live only in the media bucket; the dump holds their records, not the files.
 
@@ -335,3 +335,31 @@ A failed run is emailed to whoever last changed the workflow's schedule. **GitHu
 Never restore over the live database. Without `TARGET_DATABASE_URL`, the same command is a harmless drill.
 
 **Free-plan traffic:** Neon allows 5 GB a month out of the database, and each dump leaves uncompressed. Once the database passes about 150 MB, nightly dumps use most of it: move to a paid plan or dump less often.
+
+## Monitoring (P5-07)
+
+| What            | Where                   | Tells you                                                                          |
+| --------------- | ----------------------- | ---------------------------------------------------------------------------------- |
+| Errors          | Sentry → Issues         | Faults on the server, in readers' browsers and in the admin                        |
+| Uptime          | Sentry → Monitors       | `/api/health` stopped answering                                                    |
+| Nightly backup  | Sentry → Monitors       | A backup failed, or no run by about 13:37 UTC (`scripts/backup-heartbeat.sh`)      |
+| Visits          | Vercel → Analytics      | Pages read, countries, devices, referring sites                                    |
+| Real page speed | Vercel → Speed Insights | LCP, CLS and INP as readers had them; the budgets above are the laboratory figures |
+
+**What is sent.** Reports hold the error, its place in the code, the page's address without its query, and the browser's name. No cookies, form contents, query values, email addresses or IP addresses (`src/monitoring/options.ts`, `scrub.ts`). Analytics use no cookies and also drop the query, which can hold a search or a link's token. Name both services in the privacy policy.
+
+**What is reported.** Errors nobody caught, and everything written with `payload.logger.error`; code that uses `console.error` instead calls `report()` from `src/monitoring/report.ts`. Refusals (wrong password, no access) are not faults and are left out. The same fault is sent once in 10 minutes per server instance. Readers' browsers fetch Sentry's code only after an error.
+
+**The health check leaves the database alone:** asking it every few minutes would keep it awake and use up Neon's free compute hours. If the database is down, the job runner fails and reports it within 15 minutes.
+
+### Set up
+
+1. **Account.** Sign up at sentry.io on the free Developer plan, with **European Union** as the data storage location (it can't be changed later). Create a **Next.js** project named `muakepedia`; skip its installation wizard.
+2. **Privacy.** Sentry → **Settings → Security & Privacy**: turn on **Prevent Storing of IP Addresses**.
+3. **Vercel.** Add Sentry's integration (vercel.com/integrations/sentry) to the team, limited to `muakepedia`, and link the two projects. It sets `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`. Redeploy: the address is built into the pages.
+4. **Uptime.** Sentry → **Monitors → New → Uptime**: `https://<site>/api/health`, GET, every 5 minutes, timeout 10 seconds. Change it when the domain does. Sentry may already have made one for the home page; the free plan has one, so edit that.
+5. **Backup.** `gh variable set SENTRY_DSN --body <the DSN>`. The next backup creates its monitor.
+6. **Alerts.** Check under **Alerts** that new issues, outages and missed check-ins email you.
+7. **Vercel.** Turn on **Analytics** and **Speed Insights** in the project.
+
+**Free limits:** Sentry 5,000 errors a month, one uptime and one scheduled-job monitor; Vercel 50,000 page views a month and 10,000 speed measurements in 30 days, after which they pause and nothing is charged.

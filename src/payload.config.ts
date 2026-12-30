@@ -29,6 +29,7 @@ import { ArticleChecklists } from './collections/ArticleChecklists'
 import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
 import { purgeReportsTask } from './editorial/purgeReports'
 import { explainRefusal } from './hooks/refusals'
+import { logger } from './monitoring/logger'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
 import { ClassificationNodes } from './collections/ClassificationNodes'
 import { InfoboxTemplates } from './collections/InfoboxTemplates'
@@ -155,6 +156,8 @@ export default buildConfig({
     TheoreticalFramework,
     EditorialStandards,
   ].map(withGlobalRevalidation),
+  // Errors that are only logged reach the error reports too (src/monitoring).
+  logger,
   // A refused save says why, in Arabic (src/hooks/refusals.ts).
   hooks: { afterError: [explainRefusal] },
   // Revalidation asked for by writes made outside the site's process (P3-20).
