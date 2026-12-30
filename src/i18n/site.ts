@@ -427,6 +427,7 @@ export const ar = {
     equation: 'معادلة',
     references: 'المراجع',
     archived: 'نسخة مؤرشفة',
+    originalDead: '(الرابط الأصلي لا يعمل)',
     infobox: 'بطاقة تعريفية',
     summary: 'الموجز',
     contents: 'المحتويات',

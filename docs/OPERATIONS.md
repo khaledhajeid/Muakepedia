@@ -367,3 +367,27 @@ Done on 2026-12-30; to repeat only for a new account or domain.
 From a terminal, `sentry issue list` shows the open issues (`sentry auth login` first).
 
 **Free limits:** Sentry 5,000 errors a month, one uptime and one scheduled-job monitor; Vercel 50,000 page views a month and 10,000 speed measurements in 30 days, after which they pause and nothing is charged.
+
+## Quality audit: link checks and the quarterly sample (P5-07a)
+
+Both run from Payload's job queue through `/api/payload-jobs/run`, like the purge of review reports, so they need no schedule of their own and no environment variables.
+
+### External links (nightly, 03:00 UTC)
+
+The task `checkLinks` (`src/links/`) checks the addresses and DOIs in the reference library and the external links in the text of published articles. Results are in the admin under **فحص الروابط الخارجية**, and broken links also appear on the dashboard. Editors and the Super Admin see them.
+
+- **Broken** means a definite answer (404, 410, an unregistered DOI or a host that no longer exists) from two checks on different nights. Everything else that isn't fine is **unverified**: many publishers refuse robots, and some sites are down for a night or closed to other countries. Open those by hand.
+- **What it can't see:** some sites answer "200 OK" with a page saying nothing was found (who.int does), and a page can change its content at the same address. Those count as working; the quarterly sample is where a person looks.
+- **How often:** working links about once a month, the rest weekly. Up to 300 links and 150 seconds a night; what doesn't fit waits for the next night.
+- **Archived copies:** for a link that is gone, the checker asks the Internet Archive for the copy nearest the date the page was read. An editor opens it, then ticks the approval box; saving adds it to the references that have no copy. Readers then see «نسخة مؤرشفة (الرابط الأصلي لا يعمل)» after the entry. Nothing found automatically is shown to readers before that.
+- **A broken link in an article's text** is corrected in the article itself.
+- **What leaves the site:** a plain request to each address, naming the site; DOIs go to doi.org and broken addresses to archive.org. The checker contacts public addresses on ports 80 and 443 only, so a link can't be used to reach anything internal.
+
+### Quarterly sample (first day of the quarter, 05:00 UTC)
+
+The task `drawQualitySample` opens a report under **المراجعة العينية بعد النشر** with published articles and terms drawn at random, and at least one article from each level reviewed by yearly sample (level D). If nothing is published, no report is opened. The Super Admin can open the current quarter's report earlier by saving a new one. There is one report a quarter.
+
+1. Editors open each row and mark metadata, sources, links and terminology, with a note on every error. The system lists what it noticed itself. Nobody can check an article they are credited on.
+2. The Super Admin writes the conclusion and closes the report once every row is done. A closed report can't be changed, and no report can be deleted.
+
+The sizes (10 articles and 20 terms) are starting values of ours, since the policy sets none: **Editorial standards → المراجعة العينية**.

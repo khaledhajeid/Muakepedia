@@ -23,10 +23,13 @@ import { EditorialDecisions } from './collections/EditorialDecisions'
 import { Feedback } from './collections/Feedback'
 import { ContactMessages } from './collections/ContactMessages'
 import { NewsletterSubscribers } from './collections/NewsletterSubscribers'
+import { LinkChecks } from './collections/LinkChecks'
+import { QualitySamples } from './collections/QualitySamples'
 import { Terms } from './collections/Terms'
 import { Withdrawals } from './collections/Withdrawals'
 import { ArticleChecklists } from './collections/ArticleChecklists'
 import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
+import { drawSampleTask } from './editorial/drawSample'
 import { purgeReportsTask } from './editorial/purgeReports'
 import { explainRefusal } from './hooks/refusals'
 import { logger } from './monitoring/logger'
@@ -49,6 +52,7 @@ import { richTextEditor } from './lexical/editor'
 import { auditLog } from './audit/plugin'
 import { dashboard } from './dashboard/config'
 import { runJobs } from './lib/jobsAccess'
+import { checkLinksTask } from './links/check'
 import { guardClientUploads } from './lib/clientUploadGuard'
 import { lockJobStats } from './lib/lockJobStats'
 import { revalidateEndpoint, withGlobalRevalidation, withRevalidation } from './lib/revalidate'
@@ -132,6 +136,8 @@ export default buildConfig({
     DossierDecisions,
     ArticleChecklists,
     ReviewReports,
+    QualitySamples,
+    LinkChecks,
     Authors,
     Media,
     References,
@@ -166,8 +172,9 @@ export default buildConfig({
   // On Vercel a schedule calls `/api/payload-jobs/run` (vercel.json, docs/OPERATIONS.md).
   jobs: {
     access: { run: runJobs },
-    // Nightly purge of review reports past their retention period (P2-23).
-    tasks: [purgeReportsTask],
+    // Nightly: the purge of review reports past their retention period (P2-23) and the check of
+    // external links. Quarterly: the sample audited after publication (P5-07a).
+    tasks: [purgeReportsTask, checkLinksTask, drawSampleTask],
   },
   // Invites and password resets go out through Resend when it is configured. Without a key
   // (local development, tests) Payload only logs each email's recipient and subject.

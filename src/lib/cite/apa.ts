@@ -109,6 +109,8 @@ export type FormattedReference = {
   text: string
   /** A copy in a web archive, linked after the entry («نسخة مؤرشفة»). */
   archivedUrl?: string
+  /** The original address no longer works; `archivedUrl` is what's left of it. */
+  originalDead?: boolean
 }
 
 /** Year suffixes for same-author, same-year works, in abjad order as Arabic writes them. */
@@ -172,9 +174,12 @@ function formatGroup(items: CslItem[], arabic: boolean): FormattedReference[] {
   const opts = { ...options(arabic), asEntryArray: true as const }
   const html = cite.format('bibliography', { ...opts, format: 'html', hyperlinks: true })
   const text = new Map(cite.format('bibliography', { ...opts, format: 'text' }))
-  const archived = new Map(items.map((i) => [String(i.id), i.custom?.['archived-url']]))
+  const custom = new Map(items.map((i) => [String(i.id), i.custom]))
   return (html as [string, string][]).map(([id, entry]) => ({
-    ...(archived.get(id) ? { archivedUrl: archived.get(id) } : {}),
+    ...(custom.get(id)?.['archived-url'] && {
+      archivedUrl: custom.get(id)!['archived-url'],
+      ...(custom.get(id)!['url-status'] === 'dead' && { originalDead: true }),
+    }),
     id,
     dir: arabic ? 'rtl' : 'ltr',
     html: arabic ? arabize(entryHtml(entry)) : entryHtml(entry),

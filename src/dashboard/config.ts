@@ -57,6 +57,12 @@ export const dashboard: DashboardConfig = {
       Component: `${dir}/QualityWidget#QualityWidget`,
       minWidth: 'small',
     },
+    {
+      slug: 'audit',
+      label: t.audit.label,
+      Component: `${dir}/AuditWidget#AuditWidget`,
+      minWidth: 'small',
+    },
   ],
   /** First visit (or "reset layout"): what each role acts on first, then the collections. */
   defaultLayout: ({ req }) => {
@@ -74,6 +80,7 @@ export const dashboard: DashboardConfig = {
               half('recent-activity'),
               half('production'),
               half('quality'),
+              half('audit'),
             ]
           : role === 'superAdmin'
             ? [
@@ -82,6 +89,7 @@ export const dashboard: DashboardConfig = {
                 half('review-due'),
                 half('production'),
                 half('quality'),
+                half('audit'),
                 half('recent-activity'),
               ]
             : []

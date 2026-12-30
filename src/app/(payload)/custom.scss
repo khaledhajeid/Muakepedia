@@ -1237,6 +1237,11 @@ html[data-theme='dark'] .mk-callout--definition {
   }
 }
 
+/* Addresses: long, unspaced and left to right. */
+.mk-widget__list--links .mk-widget__row > a {
+  overflow-wrap: anywhere;
+}
+
 .mk-widget__meta {
   display: block;
   color: var(--theme-elevation-650);
@@ -1380,6 +1385,22 @@ html[data-theme='dark'] .mk-callout--definition {
 
 .mk-widget__muted {
   color: var(--theme-elevation-500);
+}
+
+/* Under a read-only address: opens it (P5-07a). */
+.mk-open-link {
+  display: inline-block;
+  margin-block-start: calc(var(--base) / 4);
+  font-size: 0.8125rem;
+  text-underline-offset: 0.2em;
+}
+
+/* The quarterly sample (P5-07a): its rows are drawn by the server, so none is added or removed. */
+.mk-drawn {
+  .array-field__add-row,
+  .array-actions {
+    display: none;
+  }
 }
 
 /* Quality checklist (P2-21): table 13's items in order, each met or not. */

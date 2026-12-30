@@ -172,6 +172,8 @@ const deriveReference: CollectionBeforeChangeHook<Reference> = async ({
     blank(value) ? null : httpUrl(value) ? new URL(value!.trim()).href : fail(req, path, errors.url)
   if ('url' in data) out.url = link('url', data.url)
   if ('archiveUrl' in data) out.archiveUrl = link('archiveUrl', data.archiveUrl)
+  // What the link checker found was about the address before.
+  if (prev && 'url' in out && (out.url ?? null) !== (prev.url ?? null)) out.urlDead = false
 
   const ref = { ...prev, ...out } as ReferenceInput
   const year = ref.year ?? null
@@ -437,6 +439,19 @@ export const References: CollectionConfig = {
           admin: {
             description: t.archiveUrlHint,
             condition: (data) => !blank(data?.url),
+          },
+        },
+        {
+          // Set by the nightly link check (src/links/check.ts).
+          name: 'urlDead',
+          label: t.urlDead,
+          type: 'checkbox',
+          defaultValue: false,
+          access: { create: never, update: never },
+          admin: {
+            readOnly: true,
+            description: t.urlDeadHint,
+            condition: (data) => Boolean(data?.urlDead),
           },
         },
       ],
