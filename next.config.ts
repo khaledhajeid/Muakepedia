@@ -1,4 +1,5 @@
 import { withPayload } from '@payloadcms/next/withPayload'
+import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -64,4 +65,24 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(nextConfig, { devBundleServerPackages: false })
+// Error reports show our own code, not the minified one, when the build may upload its source maps
+// (P5-07): production on Vercel, with the token the Sentry integration sets. The maps are then
+// deleted from the build. Everything else the SDK would add to the build is off.
+const uploadMaps = process.env.VERCEL_ENV === 'production' && Boolean(process.env.SENTRY_AUTH_TOKEN)
+
+export default withSentryConfig(withPayload(nextConfig, { devBundleServerPackages: false }), {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !uploadMaps },
+  release: { create: uploadMaps, finalize: uploadMaps },
+  silent: !uploadMaps,
+  telemetry: false,
+  autoInstrument: false,
+  buildTimeInstrumentation: false,
+  routeManifestInjection: false,
+  suppressOnRouterTransitionStartWarning: true,
+  bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
+  // A failed upload costs readable reports, not the deployment.
+  errorHandler: (error) => console.warn('Sentry source maps:', error.message),
+})

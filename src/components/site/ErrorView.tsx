@@ -1,6 +1,9 @@
 'use client'
 
+import { useEffect } from 'react'
+
 import { ar } from '@/i18n/site'
+import { reportClientError } from '@/monitoring/client'
 
 import { LostPage } from './Lost'
 
@@ -17,6 +20,8 @@ export function ErrorView({ error, retry }: { error: unknown; retry: () => void 
     error instanceof Error && 'digest' in error && typeof error.digest === 'string'
       ? error.digest
       : null
+  // React hands a caught error here and nowhere else (P5-07).
+  useEffect(() => reportClientError(error), [error])
   return (
     <LostPage title={t.title} body={t.body}>
       <title>{`${t.title} — ${ar.site.name}`}</title>

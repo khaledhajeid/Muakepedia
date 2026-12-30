@@ -50,6 +50,14 @@ describe('Security headers (P5-05)', () => {
     expect(directive(publicPolicy(env), 'connect-src')).toEqual(["'self'"])
   })
 
+  it('lets both sites send error reports to the project’s address, and no key in the policy', () => {
+    const env = { ...production, NEXT_PUBLIC_SENTRY_DSN: 'https://key@o1.ingest.de.sentry.io/2' }
+    for (const policy of [publicPolicy(env), adminPolicy('abc', env)]) {
+      expect(directive(policy, 'connect-src')).toContain('https://o1.ingest.de.sentry.io')
+      expect(policy).not.toContain('key@')
+    }
+  })
+
   it('frames every video player the editor accepts', () => {
     for (const url of [
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',

@@ -12,5 +12,6 @@ overrides:
   '@esbuild-kit/core-utils>esbuild': ^0.25.0
   # GHSA-hrxw-jjj6-2g2j, GHSA-qm7q-q8h9-jg8q: dompurify <3.5.0 (via @payloadcms/ui > monaco-editor)
   dompurify: ^3.5.0
-  # GHSA-3924-r96c-gp9w: minimatch 11.0.6–11.0.9 (via eslint-config-next, development only)
-  'minimatch@>=11.0.6 <=11.0.9': ^11.0.10
+  # GHSA-3924-r96c-gp9w, GHSA-p9q2-3w37-w9wr: minimatch 11 before 11.0.25 (via @sentry/nextjs and
+  # eslint-config-next, at build time and in development only)
+  'minimatch@>=11.0.0 <11.0.25': ^11.0.25

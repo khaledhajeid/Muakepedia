@@ -118,3 +118,10 @@ test.describe('Security headers', () => {
     expect(blocked.join()).toContain('script-src-attr inline')
   })
 })
+
+test('the uptime check is answered by the site itself, not by the API', async ({ request }) => {
+  const response = await request.get('/api/health')
+  expect(response.status()).toBe(200)
+  expect(await response.json()).toEqual({ status: 'ok' })
+  expect(response.headers()['cache-control']).toContain('no-store')
+})

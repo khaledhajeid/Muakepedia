@@ -1,5 +1,6 @@
 import type { MultiSearchParams } from 'meilisearch'
 
+import { report } from '@/monitoring/report'
 import { ARTICLE_LEVELS, type ArticleLevel } from '@/editorial/standards'
 import { NODE_CODE } from '@/tree/rules'
 
@@ -165,6 +166,7 @@ export async function runSearch(req: SearchRequest): Promise<SearchOutcome> {
     }
   } catch (error) {
     console.error('Search failed:', error instanceof Error ? error.message : error)
+    report(error, 'Search failed')
     return { state: 'unavailable' }
   }
 }
@@ -192,6 +194,7 @@ export async function suggest(q: string): Promise<Suggestion[]> {
     }))
   } catch (error) {
     console.error('Search suggestions failed:', error instanceof Error ? error.message : error)
+    report(error, 'Search suggestions failed')
     return []
   }
 }

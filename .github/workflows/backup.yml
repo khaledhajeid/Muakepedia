@@ -43,6 +43,13 @@ jobs:
         env:
           KEY: ${{ steps.backup.outputs.key }}
         run: scripts/db-backup.sh restore "$KEY"
+      # So that a night without a run is noticed too (docs/OPERATIONS.md, "Monitoring").
+      - name: Tell the monitor
+        if: always()
+        env:
+          SENTRY_DSN: ${{ vars.SENTRY_DSN }}
+          STATUS: ${{ job.status == 'success' && 'ok' || 'error' }}
+        run: scripts/backup-heartbeat.sh "$STATUS"
 
   point-in-time:
     name: Point-in-time restore drill

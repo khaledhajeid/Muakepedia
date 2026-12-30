@@ -48,6 +48,9 @@ const origin = (url: string | undefined): string[] => {
  */
 const files = (env: Env) => [...origin(env.R2_PUBLIC_URL), ...origin(env.R2_ENDPOINT)]
 
+/** Where the browser sends error reports (P5-07): the address in the Sentry project's DSN. */
+const reports = (env: Env) => origin(env.NEXT_PUBLIC_SENTRY_DSN)
+
 /** Vercel's comment toolbar, on preview deployments only. */
 const toolbar = (env: Env, ...sources: string[]) =>
   env.VERCEL_ENV === 'preview' ? ['https://vercel.live', ...sources] : []
@@ -84,6 +87,7 @@ export function publicPolicy(env: Env = process.env): string {
     'font-src': ["'self'", ...toolbar(env, 'https://assets.vercel.com')],
     'connect-src': [
       "'self'",
+      ...reports(env),
       ...toolbar(env, 'wss://ws-us3.pusher.com'),
       ...(isDev(env) ? ['ws:'] : []),
     ],
@@ -107,6 +111,7 @@ export function adminPolicy(nonce: string, env: Env = process.env): string {
     'connect-src': [
       "'self'",
       ...files(env),
+      ...reports(env),
       ...toolbar(env, 'wss://ws-us3.pusher.com'),
       ...(isDev(env) ? ['ws:'] : []),
     ],
