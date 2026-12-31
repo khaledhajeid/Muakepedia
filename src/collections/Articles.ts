@@ -65,6 +65,7 @@ import { closesCircle, conflicts, duplicates, ownRows, RELATION_TYPES } from '@/
 import { authoredArticles, authorUsers, independentReviews } from '@/editorial/authorship'
 import { AI_USES, COI_ANSWERS, creditedReviewers } from '@/editorial/credits'
 import { checklistEndpoint } from '@/endpoints/articleChecklist'
+import { hasImportMarks } from '@/import/marks'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 import { LINK_TYPES } from '@/tree/rules'
 import { syncArticle, unsyncArticle } from '@/search/sync'
@@ -467,6 +468,10 @@ const enforceArticle: CollectionBeforeChangeHook<Article> = async ({
   // blank, the next review falls the level's interval after the last one (or today).
   const level = ('level' in data ? data.level : prev?.level) ?? null
   if (publish && !isArticleLevel(level)) fail(req, 'level', errors.levelRequired)
+  // Places an import from Word left for an image or equation are never shown to readers (P6-01).
+  if (publish && hasImportMarks('body' in data ? data.body : prev?.body)) {
+    fail(req, 'body', errors.importMarks)
+  }
   // Review records, the exception and the stage are decisions about the article, not its
   // text: restoring an older version (as the draft or live) keeps the current ones. Payload
   // also leaves out, in a restore, the fields the caller may not write instead of putting

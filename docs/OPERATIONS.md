@@ -391,3 +391,19 @@ The task `drawQualitySample` opens a report under **المراجعة العين�
 2. The Super Admin writes the conclusion and closes the report once every row is done. A closed report can't be changed, and no report can be deleted.
 
 The sizes (10 articles and 20 terms) are starting values of ours, since the policy sets none: **Editorial standards → المراجعة العينية**.
+
+## Importing existing content (P6-01)
+
+`/admin/import` («استيراد المحتوى», at the top of the menu), for editors and the Super Admin. Nothing to configure. Files are read in the editor's browser (`mammoth`, `read-excel-file`, loaded when a file is chosen) and are not kept; what they hold is saved through the site's API as that editor, so an editor can only place articles inside their own scope. Everything created is in the audit log.
+
+**Order:** authors and references first, then articles, since a sheet of articles names both.
+
+**Word files.** One `.docx` for each article, 40 MB at most; `.doc` and password-protected files must be saved again first. Google Docs: File › Download › Microsoft Word. Headings are recognised by Word's styles (Heading 1, 2, 3), not by bold text; the title by the Title style, a lone opening Heading 1, or the file's name. A caption above a table («الجدول 1: …») becomes its title. What needs work afterwards is listed beside each file:
+
+- Images: upload them to the media library with their alt text, credit and licence, then replace each `⟦صورة⟧` mark.
+- Equations: enter them with the equation block in place of each `⟦معادلة⟧` mark. Equations made with MathType count as images.
+- Typed references and author–date citations stay text: add the sources to References, cite them, and delete the typed list.
+
+An article still holding a mark is refused when published.
+
+**Sheets.** `.xlsx` (the first sheet) or `.csv`, 500 rows at most, the first row holding the headings; the template has them all, with the accepted values on its second sheet. Names: «العائلة، الاسم», separated by semicolons. Dates: `2026-12-31`. A source tier missing from the sheet can be chosen for all its rows. A row with a problem is left out and says why; correct the file and send it again, as rows already saved are skipped (authors by name or ORCID, references by DOI or title and year, articles by title). Two different authors of the same name have to be added by hand.

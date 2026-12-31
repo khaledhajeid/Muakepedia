@@ -51,10 +51,12 @@ import { AuditDocLink as AuditDocLink_9ec4488377a39d31961405d0c8adf63e } from '.
 import { Icon as Icon_dfe4008080d895d460898c3a6155e9ba } from '../../../components/admin/Icon'
 import { Logo as Logo_91a09b539d3c86b0aebf520e7564ce08 } from '../../../components/admin/Logo'
 import { RevisionBadge as RevisionBadge_1ae8b0d722dd664e370b72021a4d59de } from '../../../components/admin/revisions/RevisionBadge'
+import { ImportLink as ImportLink_f71e2655a0f74110897fd528aeb23390 } from '../../../components/admin/import/ImportLink'
 import { FontProvider as FontProvider_4a17db3a4c055754f5a5a50cd65693a6 } from '../../../components/admin/FontProvider'
 import { TOTPProvider as TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPSetup as TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
 import { TOTPVerify as TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512 } from 'payload-totp/rsc'
+import { ImportView as ImportView_8afda06b8eb47979fbfaa81713dfefa2 } from '../../../components/admin/import/ImportView'
 import { PendingWidget as PendingWidget_d7c057f78d8359c6624fc5cf6ff45917 } from '../../../components/admin/dashboard/PendingWidget'
 import { QueueWidget as QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee } from '../../../components/admin/dashboard/QueueWidget'
 import { FeedbackWidget as FeedbackWidget_10f0c949c73c83f402d65d2245115bae } from '../../../components/admin/dashboard/FeedbackWidget'
@@ -121,10 +123,12 @@ export const importMap = {
   "/components/admin/Icon#Icon": Icon_dfe4008080d895d460898c3a6155e9ba,
   "/components/admin/Logo#Logo": Logo_91a09b539d3c86b0aebf520e7564ce08,
   "/components/admin/revisions/RevisionBadge#RevisionBadge": RevisionBadge_1ae8b0d722dd664e370b72021a4d59de,
+  "/components/admin/import/ImportLink#ImportLink": ImportLink_f71e2655a0f74110897fd528aeb23390,
   "/components/admin/FontProvider#FontProvider": FontProvider_4a17db3a4c055754f5a5a50cd65693a6,
   "payload-totp/rsc#TOTPProvider": TOTPProvider_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPSetup": TOTPSetup_4eaf6cb33cfb75be01716613e3c9a512,
   "payload-totp/rsc#TOTPVerify": TOTPVerify_4eaf6cb33cfb75be01716613e3c9a512,
+  "/components/admin/import/ImportView#ImportView": ImportView_8afda06b8eb47979fbfaa81713dfefa2,
   "/components/admin/dashboard/PendingWidget#PendingWidget": PendingWidget_d7c057f78d8359c6624fc5cf6ff45917,
   "/components/admin/dashboard/QueueWidget#QueueWidget": QueueWidget_aaa6ea0ef343fbf2d157a11b08222bee,
   "/components/admin/dashboard/FeedbackWidget#FeedbackWidget": FeedbackWidget_10f0c949c73c83f402d65d2245115bae,

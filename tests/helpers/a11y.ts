@@ -79,7 +79,10 @@ function beyondAxe(): string[] {
 }
 
 /** Fails the test on any WCAG 2.2 A/AA violation axe finds on the current page, or `beyondAxe`. */
-export async function expectNoA11yViolations(page: Page, options: { exclude?: string[] } = {}) {
+export async function expectNoA11yViolations(
+  page: Page,
+  options: { include?: string; exclude?: string[] } = {},
+) {
   let builder = new AxeBuilder({ page }).withTags([
     'wcag2a',
     'wcag2aa',
@@ -87,6 +90,7 @@ export async function expectNoA11yViolations(page: Page, options: { exclude?: st
     'wcag21aa',
     'wcag22aa',
   ])
+  if (options.include) builder = builder.include(options.include)
   for (const selector of options.exclude ?? []) builder = builder.exclude(selector)
   const { violations } = await builder.analyze()
   expect([
