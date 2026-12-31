@@ -107,7 +107,18 @@ export default buildConfig({
       providers: ['/components/admin/FontProvider#FontProvider'],
       // Revision requests waiting on the signed-in person (P2-12); on the dashboard the
       // pending-revisions widget shows them.
-      beforeNavLinks: ['/components/admin/revisions/RevisionBadge#RevisionBadge'],
+      // Then the import of existing articles, authors and references (P6-01).
+      beforeNavLinks: [
+        '/components/admin/revisions/RevisionBadge#RevisionBadge',
+        '/components/admin/import/ImportLink#ImportLink',
+      ],
+      views: {
+        import: {
+          Component: '/components/admin/import/ImportView#ImportView',
+          path: '/import',
+          meta: { title: strings.import.title },
+        },
+      },
     },
     dashboard,
     meta: {

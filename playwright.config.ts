@@ -31,7 +31,7 @@ export default defineConfig({
     {
       name: 'mobile',
       use: { ...devices['Pixel 7'] },
-      testIgnore: /(admin|accessibility|roles|security)\.e2e\.spec\.ts/,
+      testIgnore: /(admin|accessibility|import|roles|security)\.e2e\.spec\.ts/,
     },
   ],
   // Skip starting a server when testing a deployed URL (e.g. Vercel preview).
