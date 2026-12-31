@@ -273,6 +273,7 @@ export const QualitySamples: CollectionConfig = {
       name: 'conclusion',
       label: t.conclusion,
       type: 'textarea',
+      access: { create: neverField, update: superAdminField },
       admin: { description: t.conclusionHint, condition: saved },
     },
     {

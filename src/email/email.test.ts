@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { arrivalNotice, outcomeNotice } from '@/feedback/notify'
 import { ar } from '@/i18n/ar'
 
+import { report, setReporter } from '@/monitoring/report'
+
+import { resendEmail } from './resend'
 import { emailConfigured, mailer, trySend } from './send'
 import { adminURL, articleCodeURL, siteURL } from './site'
 import { renderEmail } from './template'
@@ -166,5 +169,32 @@ describe('feedback emails', () => {
     expect(mail.text).toContain('عدّلنا الفقرة الثانية.')
     expect(mail.text).toContain('/a/MAA-000042')
     expect(mail.text.startsWith(`${ar.email.hello}،`)).toBe(true)
+  })
+})
+
+describe('a refusal by Resend', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    setReporter(undefined)
+  })
+
+  it('is a fault of ours to report, not an answer to a visitor', async () => {
+    const answer = { statusCode: 401, name: 'invalid_api_key', message: 'API key is invalid' }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json(answer, { status: 401 })),
+    )
+    const reporter = vi.fn()
+    setReporter(reporter)
+    const adapter = resendEmail({
+      apiKey: 'none',
+      defaultFromAddress: 'from@example.test',
+      defaultFromName: 'x',
+    })({ payload: {} as never })
+    const error = await adapter.sendEmail({ to: 'to@example.test' }).catch((e: unknown) => e)
+    expect(error).toMatchObject({ message: expect.stringContaining('API key is invalid') })
+    expect(error).not.toHaveProperty('status')
+    report(error)
+    expect(reporter).toHaveBeenCalledOnce()
   })
 })

@@ -15,3 +15,10 @@ overrides:
   # GHSA-3924-r96c-gp9w, GHSA-p9q2-3w37-w9wr: minimatch 11 before 11.0.25 (via @sentry/nextjs and
   # eslint-config-next, at build time and in development only)
   'minimatch@>=11.0.0 <11.0.25': ^11.0.25
+  # GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr: ws 8 before 8.23.2 (via payload, in development only)
+  'ws@>=8.0.0 <8.23.2': ^8.23.2
+  # GHSA-2xrw-5p2q-h55j: js-yaml 4 before 4.3.3 (via payload > json-schema-to-typescript, when
+  # types are generated)
+  'js-yaml@>=4.0.0 <4.3.3': ^4.3.3
+  # GHSA-ph72-6qx5-m2gq: glob before 15.0.5 (via @sentry/nextjs, at build time only)
+  'glob@>=10.4.0 <15.0.5': ^15.0.5

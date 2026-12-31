@@ -62,8 +62,13 @@ describe('Security headers (P5-05)', () => {
     for (const url of [
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       'https://vimeo.com/76979871',
+      'https://customer-abc123.cloudflarestream.com/5d5bc37ffcf54c9b82e996823bffbb81/watch',
+      'https://watch.cloudflarestream.com/5d5bc37ffcf54c9b82e996823bffbb81',
+      'https://iframe.mediadelivery.net/play/759/eb1c4f77-0cda-46be-b47d-1118ad7c2ffe',
     ]) {
-      expect(VIDEO_PLAYERS).toContain(new URL(parseVideoUrl(url)!.embedUrl).origin)
+      const { origin } = new URL(parseVideoUrl(url)!.embedUrl)
+      const any = origin.replace(/\/\/[^.]+/, '//*')
+      expect(VIDEO_PLAYERS.includes(origin) || VIDEO_PLAYERS.includes(any), url).toBe(true)
     }
   })
 

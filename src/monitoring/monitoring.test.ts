@@ -68,6 +68,28 @@ describe('what an error report may carry (P5-07)', () => {
     expect(event.transaction).toBe('GET /admin/[[...segments]]')
   })
 
+  it('removes the token from a page named as the file of its own inline script', () => {
+    const page = 'https://example.org/admin/reset/9f8e7d6c5b'
+    const bundle = `https://example.org/_next/static/chunks/${'a1'.repeat(20)}.js`
+    const event = scrubEvent({
+      type: undefined,
+      exception: {
+        values: [
+          {
+            stacktrace: { frames: [{ filename: page, abs_path: page }, { filename: bundle }] },
+          },
+        ],
+      },
+    } as ErrorEvent)
+    expect(event.exception!.values![0].stacktrace!.frames).toEqual([
+      {
+        filename: 'https://example.org/admin/reset/[token]',
+        abs_path: 'https://example.org/admin/reset/[token]',
+      },
+      { filename: bundle },
+    ])
+  })
+
   it('counts a page without what was searched or the token in a link', () => {
     const event = { type: 'pageview' as const, url: 'https://example.org/بحث?q=سر#x' }
     expect(withoutQuery(event)).toEqual({ type: 'pageview', url: 'https://example.org/بحث' })
