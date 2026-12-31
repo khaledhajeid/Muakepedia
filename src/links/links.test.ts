@@ -99,6 +99,13 @@ describe('probe', () => {
   let server: http.Server
   let base: string
   const seen: string[] = []
+  const redirects: Record<string, string> = {
+    '/to-page': '/status/200',
+    '/to-missing': '/status/404',
+    '/to-private': 'http://10.0.0.1/',
+    '/to-file': 'file:///etc/passwd',
+    '/loop': '/loop',
+  }
   // The test server is on this machine: let it through, and nothing else reserved.
   const guard = { address: (ip: string) => ip === '127.0.0.1', port: () => true }
 
@@ -107,8 +114,7 @@ describe('probe', () => {
       seen.push(req.url!)
       const [, what, arg] = req.url!.split('/')
       if (what === 'status') res.writeHead(Number(arg)).end('x')
-      else if (what === 'to') res.writeHead(302, { location: decodeURIComponent(arg) }).end()
-      else if (what === 'loop') res.writeHead(301, { location: '/loop' }).end()
+      else if (redirects[req.url!]) res.writeHead(302, { location: redirects[req.url!] }).end()
       else if (what === 'drop') req.socket.destroy()
     })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -120,8 +126,8 @@ describe('probe', () => {
 
   it('reads the status, following redirects', async () => {
     expect(await at('/status/200')).toEqual({ ok: true, http: 200 })
-    expect(await at('/to/%2Fstatus%2F200')).toEqual({ ok: true, http: 200 })
-    expect(await at('/to/%2Fstatus%2F404')).toEqual({ ok: false, reason: 'notFound', http: 404 })
+    expect(await at('/to-page')).toEqual({ ok: true, http: 200 })
+    expect(await at('/to-missing')).toEqual({ ok: false, reason: 'notFound', http: 404 })
     expect(await at('/status/410')).toMatchObject({ reason: 'notFound' })
     expect(await at('/status/403')).toMatchObject({ reason: 'refused' })
     expect(await at('/status/429')).toMatchObject({ reason: 'refused' })
@@ -149,8 +155,8 @@ describe('probe', () => {
     const ports = { ...guard, address: isPublicAddress }
     expect(await probe(`http://localhost:${port}/status/200`, { guard: ports })).toEqual(refused)
     expect(seen).toEqual([])
-    expect(await at('/to/http%3A%2F%2F10.0.0.1%2F')).toEqual(refused)
-    expect(await at('/to/file%3A%2F%2F%2Fetc%2Fpasswd')).toMatchObject({ reason: 'redirects' })
+    expect(await at('/to-private')).toEqual(refused)
+    expect(await at('/to-file')).toMatchObject({ reason: 'redirects' })
   })
 
   it('asks the DOI registry, not the publisher', async () => {
