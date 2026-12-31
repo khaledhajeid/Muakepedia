@@ -6,7 +6,10 @@ import { verifiedStaff } from '@/access/tree'
 import { AUDIT_SLUG } from '@/audit/AuditLog'
 import { loadStandards } from '@/editorial/load'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { QUALITY_SAMPLES_SLUG } from '@/editorial/drawSample'
+import { isChecked } from '@/editorial/sampleChecks'
 import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
+import { LINK_CHECKS_SLUG } from '@/links/check'
 import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, Feedback, RevisionRequest, User } from '@/payload-types'
 import { arabicEquivalents } from '@/terminology/load'
@@ -269,6 +272,73 @@ export async function reviewDue(req: PayloadRequest, now = new Date()): Promise<
       ...a,
       late: a.reviewDueAt < today,
     })),
+  }
+}
+
+/* --------------------------------------------- links and the quarterly sample */
+
+export type AuditState = {
+  links: { broken: number; unverified: number; ok: number }
+  /** The broken links, longest broken first. */
+  items: { id: number; url: string; copyFound: boolean }[]
+  /** The quarterly report still open, and how far it has got. */
+  sample: { id: number; period: string; done: number; of: number } | null
+}
+
+/** What the periodic checks found (P5-07a), for editors and the Super Admin. */
+export async function auditState(req: PayloadRequest): Promise<AuditState | null> {
+  const user = await verifiedViewer(req)
+  if (!user || user.role === 'reviewer') return null
+  const count = (status: string) =>
+    req.payload
+      .count({
+        collection: LINK_CHECKS_SLUG,
+        where: { status: { equals: status } },
+        overrideAccess: false,
+        req,
+      })
+      .then((r) => r.totalDocs)
+  const [broken, unverified, ok, list, samples] = await Promise.all([
+    count('broken'),
+    count('unverified'),
+    count('ok'),
+    req.payload.find({
+      collection: LINK_CHECKS_SLUG,
+      where: { status: { equals: 'broken' } },
+      sort: 'failingSince',
+      limit: LIST_LIMIT,
+      depth: 0,
+      select: { url: true, archiveUrl: true, useArchive: true },
+      overrideAccess: false,
+      req,
+    }),
+    req.payload.find({
+      collection: QUALITY_SAMPLES_SLUG,
+      where: { status: { equals: 'open' } },
+      sort: 'period',
+      limit: 1,
+      depth: 0,
+      overrideAccess: false,
+      req,
+    }),
+  ])
+  const sample = samples.docs[0]
+  const rows = sample ? [...(sample.articles ?? []), ...(sample.terms ?? [])] : []
+  return {
+    links: { broken, unverified, ok },
+    items: list.docs.map((d) => ({
+      id: d.id,
+      url: d.url,
+      copyFound: Boolean(d.archiveUrl && !d.useArchive),
+    })),
+    sample: sample
+      ? {
+          id: sample.id,
+          period: sample.period ?? '',
+          done: rows.filter(isChecked).length,
+          of: rows.length,
+        }
+      : null,
   }
 }
 

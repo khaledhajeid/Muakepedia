@@ -98,6 +98,9 @@ export const PRIVATE_COLLECTIONS = new Set([
   'contact-messages',
   // The newsletter's list (P4-05): written on every sign-up, read by no public page.
   'newsletter-subscribers',
+  // Quality audit (P5-07a). A dead reference link reaches readers through the reference.
+  'link-checks',
+  'quality-samples',
 ])
 
 type Status = { _status?: unknown } | null | undefined

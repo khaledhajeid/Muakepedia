@@ -11,6 +11,7 @@ import {
   STANDARDS_SLUG,
   TIER_RULES,
 } from '@/editorial/standards'
+import { DEFAULT_SAMPLE } from '@/editorial/sampleChecks'
 import { ar } from '@/i18n/ar'
 
 import { notSuperAdmin, publicRead, superAdminOnly } from './shared'
@@ -224,6 +225,35 @@ export const EditorialStandards: GlobalConfig = {
           ],
         },
         selectionTab,
+        {
+          label: t.audit,
+          description: t.auditHint,
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'sampleArticles',
+                  label: t.sampleArticles,
+                  type: 'number',
+                  required: true,
+                  min: 1,
+                  max: 100,
+                  defaultValue: DEFAULT_SAMPLE.articles,
+                },
+                {
+                  name: 'sampleTerms',
+                  label: t.sampleTerms,
+                  type: 'number',
+                  required: true,
+                  min: 1,
+                  max: 100,
+                  defaultValue: DEFAULT_SAMPLE.terms,
+                },
+              ],
+            },
+          ],
+        },
         {
           label: t.records,
           fields: [

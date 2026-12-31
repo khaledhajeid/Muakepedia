@@ -7,6 +7,8 @@ import {
 import { ar } from '@/i18n/ar'
 import type { SourceTier } from '@/lib/csl'
 
+import { DEFAULT_SAMPLE } from './sampleChecks'
+
 /*
  * The editorial standards per article level (P2-17): the numbers the documents set as
  * proposals to calibrate after the pilot dossier. The Super Admin edits them in the
@@ -53,6 +55,8 @@ export type Standards = {
   minRelations: number | null
   /** The dossier selection model (P2-27; Doc 1 table 6, §7.2). */
   selection: SelectionSettings
+  /** Items drawn for each quarter's audit after publication (P5-07a; Doc 2 §13.2). */
+  sample: { articles: number; terms: number }
 }
 
 /*
@@ -97,6 +101,7 @@ export const DEFAULT_STANDARDS: Standards = {
   target: { items: 1000, by: '2027-06-30' },
   minRelations: null,
   selection: DEFAULT_SELECTION,
+  sample: DEFAULT_SAMPLE,
 }
 
 /** How far ahead the review list looks for articles coming due. */
@@ -125,6 +130,8 @@ export type StoredStandards = Partial<Record<Lowercase<ArticleLevel>, StoredLeve
   selectionThreshold?: number | null
   selectionMinCriterion?: number | null
   selectionMinAssessors?: number | null
+  sampleArticles?: number | null
+  sampleTerms?: number | null
   updatedAt?: string | null
 }
 
@@ -172,6 +179,10 @@ export function standardsFrom(stored: StoredStandards | null | undefined): Stand
     },
     minRelations: stored.minRelations ?? null,
     selection: selectionFrom(stored),
+    sample: {
+      articles: stored.sampleArticles ?? DEFAULT_SAMPLE.articles,
+      terms: stored.sampleTerms ?? DEFAULT_SAMPLE.terms,
+    },
   }
 }
 

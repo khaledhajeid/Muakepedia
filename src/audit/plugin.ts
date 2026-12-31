@@ -30,8 +30,12 @@ import { AUDIT_SLUG, AuditLog, recordAudit, recordAuditSafely, type AuditAction 
  *   is rolled back. Sign-in and sign-out log on a best-effort basis instead.
  */
 
-/** Collections never logged: the log itself, and the tree's change log (written by hooks). */
-const NOT_AUDITED = new Set<string>([AUDIT_SLUG, 'node-changes'])
+/**
+ * Collections never logged: the log itself, the tree's change log (written by hooks) and the
+ * link checker's results (rewritten nightly; what an editor approves there is logged on the
+ * reference it changes).
+ */
+const NOT_AUDITED = new Set<string>([AUDIT_SLUG, 'node-changes', 'link-checks'])
 
 /** Fields never named as changed: secrets, auth bookkeeping and timestamps. */
 const IGNORED_FIELDS = new Set([

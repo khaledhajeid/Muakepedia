@@ -42,6 +42,8 @@ import { ChecklistStatus as ChecklistStatus_5e84aac3f89246e6f107ceffbb666c06 } f
 import { SubmitRevision as SubmitRevision_6be5c321ffbaf8c72c167d7afddda252 } from '../../../components/admin/revisions/SubmitRevision'
 import { LevelTemplate as LevelTemplate_1b53fc2dd1aaf75fd7595de719dbfa1a } from '../../../components/admin/articles/LevelTemplate'
 import { RevisionReview as RevisionReview_85ac2bc56d31a4b78011d0858b168df7 } from '../../../components/admin/revisions/RevisionReview'
+import { SampleRowLabel as SampleRowLabel_cad384ad4ba2b4a632120f57a1104ec4 } from '../../../components/admin/quality/SampleRowLabel'
+import { OpenLink as OpenLink_acd58a3d0f4646bf28bf5d42e9d109b4 } from '../../../components/admin/quality/OpenLink'
 import { ReferenceImport as ReferenceImport_c7a993dd9bade891f00d19acf515e4bc } from '../../../components/admin/references/ReferenceImport'
 import { TemplateRowLabel as TemplateRowLabel_2781bf0ae64623081285957f920348fd } from '../../../components/admin/infobox/TemplateRowLabel'
 import { ProposalReview as ProposalReview_077da1cc5f3f2e39592acddac1144bd3 } from '../../../components/admin/proposals/ProposalReview'
@@ -60,6 +62,7 @@ import { ReviewDueWidget as ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a } f
 import { ActivityWidget as ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9 } from '../../../components/admin/dashboard/ActivityWidget'
 import { ProductionWidget as ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6 } from '../../../components/admin/dashboard/ProductionWidget'
 import { QualityWidget as QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908 } from '../../../components/admin/dashboard/QualityWidget'
+import { AuditWidget as AuditWidget_625bd964ee5c9578df4761c6e4f79b01 } from '../../../components/admin/dashboard/AuditWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
 
@@ -109,6 +112,8 @@ export const importMap = {
   "/components/admin/revisions/SubmitRevision#SubmitRevision": SubmitRevision_6be5c321ffbaf8c72c167d7afddda252,
   "/components/admin/articles/LevelTemplate#LevelTemplate": LevelTemplate_1b53fc2dd1aaf75fd7595de719dbfa1a,
   "/components/admin/revisions/RevisionReview#RevisionReview": RevisionReview_85ac2bc56d31a4b78011d0858b168df7,
+  "/components/admin/quality/SampleRowLabel#SampleRowLabel": SampleRowLabel_cad384ad4ba2b4a632120f57a1104ec4,
+  "/components/admin/quality/OpenLink#OpenLink": OpenLink_acd58a3d0f4646bf28bf5d42e9d109b4,
   "/components/admin/references/ReferenceImport#ReferenceImport": ReferenceImport_c7a993dd9bade891f00d19acf515e4bc,
   "/components/admin/infobox/TemplateRowLabel#TemplateRowLabel": TemplateRowLabel_2781bf0ae64623081285957f920348fd,
   "/components/admin/proposals/ProposalReview#ProposalReview": ProposalReview_077da1cc5f3f2e39592acddac1144bd3,
@@ -127,6 +132,7 @@ export const importMap = {
   "/components/admin/dashboard/ActivityWidget#ActivityWidget": ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9,
   "/components/admin/dashboard/ProductionWidget#ProductionWidget": ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6,
   "/components/admin/dashboard/QualityWidget#QualityWidget": QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908,
+  "/components/admin/dashboard/AuditWidget#AuditWidget": AuditWidget_625bd964ee5c9578df4761c6e4f79b01,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
 }

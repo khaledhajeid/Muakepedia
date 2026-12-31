@@ -88,6 +88,12 @@ describe('APA 7 for Arabic sources', () => {
     expect(entry.archivedUrl).toBe(webpage.custom!['archived-url'])
   })
 
+  it('says the original is dead only when the check found it so', () => {
+    expect(formatReference(webpage).originalDead).toBeUndefined()
+    const dead = { ...webpage, custom: { ...webpage.custom, 'url-status': 'dead' as const } }
+    expect(formatReference(dead).originalDead).toBe(true)
+  })
+
   it('names editors «محرر»', () => {
     const chapter: CslItem = {
       id: 'ch',

@@ -63,7 +63,7 @@ export function Row({
   children,
 }: {
   href: string
-  title: string | null | undefined
+  title: ReactNode
   children?: ReactNode
 }) {
   return (

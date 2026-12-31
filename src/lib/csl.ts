@@ -118,6 +118,8 @@ export type ReferenceInput = {
   accessed?: string | null
   /** A copy in a web archive (Doc 2 §5.2 item 5), for pages that may change or vanish. */
   archiveUrl?: string | null
+  /** The periodic check found the address gone (src/links). */
+  urlDead?: boolean | null
   note?: string | null
 } & { [K in DetailField]?: string | null }
 
@@ -149,7 +151,7 @@ export type CslItem = {
   URL?: string
   note?: string
   /** CSL-JSON's slot for data outside the standard variables. */
-  custom?: { 'archived-url'?: string }
+  custom?: { 'archived-url'?: string; 'url-status'?: 'dead' }
 } & Record<string, unknown>
 
 const text = (value: unknown): string | undefined =>
@@ -216,7 +218,11 @@ export function toCsl(ref: ReferenceInput): CslItem {
     const accessed = ref.accessed ? dateParts(ref.accessed) : undefined
     if (accessed) item.accessed = accessed
     const archived = text(ref.archiveUrl)
-    if (archived) item.custom = { 'archived-url': archived }
+    // Said to readers only beside a copy, and only when the entry shows this address (not a DOI).
+    const dead = ref.urlDead && !doi
+    if (archived) {
+      item.custom = { 'archived-url': archived, ...(dead && { 'url-status': 'dead' as const }) }
+    }
   }
   const note = text(ref.note)
   if (note) item.note = note

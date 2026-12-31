@@ -42,6 +42,7 @@ export function Bibliography({
                 <a className="mk-archived" href={entry.archivedUrl} rel="noopener noreferrer">
                   {t.archived}
                 </a>
+                {entry.originalDead && <OriginalDead />}
               </>
             )}
             <BackLinks sites={citations?.get(entry.id) ?? []} />
@@ -51,6 +52,16 @@ export function Bibliography({
     </section>
   )
 }
+
+/** Kept right to left inside an entry in another language, so its brackets don't turn round. */
+const OriginalDead = () => (
+  <>
+    {' '}
+    <span className="mk-ref__dead" dir="rtl" lang="ar">
+      {t.originalDead}
+    </span>
+  </>
+)
 
 const digits = new Intl.NumberFormat('ar-u-nu-arab')
 

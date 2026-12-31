@@ -81,6 +81,8 @@ export interface Config {
     'dossier-decisions': DossierDecision;
     'article-checklists': ArticleChecklist;
     'review-reports': ReviewReport;
+    'quality-samples': QualitySample;
+    'link-checks': LinkCheck;
     authors: Author;
     media: Media;
     references: Reference;
@@ -138,6 +140,8 @@ export interface Config {
     'dossier-decisions': DossierDecisionsSelect<false> | DossierDecisionsSelect<true>;
     'article-checklists': ArticleChecklistsSelect<false> | ArticleChecklistsSelect<true>;
     'review-reports': ReviewReportsSelect<false> | ReviewReportsSelect<true>;
+    'quality-samples': QualitySamplesSelect<false> | QualitySamplesSelect<true>;
+    'link-checks': LinkChecksSelect<false> | LinkChecksSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     references: ReferencesSelect<false> | ReferencesSelect<true>;
@@ -191,12 +195,15 @@ export interface Config {
     'recent-activity': RecentActivityWidget;
     production: ProductionWidget;
     quality: QualityWidget;
+    audit: AuditWidget;
     collections: CollectionsWidget;
   };
   user: User;
   jobs: {
     tasks: {
       purgeReviewReports: TaskPurgeReviewReports;
+      checkLinks: TaskCheckLinks;
+      drawQualitySample: TaskDrawQualitySample;
       schedulePublish: TaskSchedulePublish;
       inline: {
         input: unknown;
@@ -1257,6 +1264,10 @@ export interface Reference {
    */
   archiveUrl?: string | null;
   /**
+   * وجده الفحص الدوري للروابط معطلًا مرتين. إن كانت للمرجع نسخة مؤرشفة، تُنبّه قائمة المراجع القارئ إليها. يزول التنبيه إذا عاد الرابط أو صُحّح.
+   */
+  urlDead?: boolean | null;
+  /**
    * تظهر مع المرجع في قائمة المراجع، مثل: «ترجمة عن الطبعة الإنجليزية».
    */
   note?: string | null;
@@ -1838,6 +1849,128 @@ export interface ArticleChecklist {
   createdAt: string;
 }
 /**
+ * عينة عشوائية من المقالات والمصطلحات المنشورة كل ربع سنة، للتحقق من بياناتها ومصادرها وروابطها واتساق مصطلحاتها (السياسة التحريرية، 13.2). يسحبها النظام في أول يوم من الربع، وللمشرف العام أن يفتح تقرير الربع الجاري قبل ذلك بحفظ تقرير جديد.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quality-samples".
+ */
+export interface QualitySample {
+  id: number;
+  /**
+   * يُحدَّد عند الحفظ. لكل ربع سنة تقرير واحد، ويختار النظام العينة.
+   */
+  period?: string | null;
+  articles?:
+    | {
+        code?: string | null;
+        title?: string | null;
+        article?: (number | null) | Article;
+        level?: ('A' | 'B' | 'C' | 'D') | null;
+        version?: string | null;
+        /**
+         * مواضع للنظر، لا أحكام.
+         */
+        findings?:
+          | (
+              | 'level'
+              | 'code'
+              | 'minReferences'
+              | 'terms'
+              | 'review'
+              | 'disclosures'
+              | 'media'
+              | 'links'
+              | 'metadata'
+              | 'brokenLinks'
+              | 'reviewOverdue'
+            )[]
+          | null;
+        metadata?: ('ok' | 'issue' | 'notApplicable') | null;
+        sources?: ('ok' | 'issue' | 'notApplicable') | null;
+        links?: ('ok' | 'issue' | 'notApplicable') | null;
+        terminology?: ('ok' | 'issue' | 'notApplicable') | null;
+        /**
+         * مطلوب عند وجود خطأ: ما هو وأين.
+         */
+        note?: string | null;
+        checkedBy?: (number | null) | User;
+        checkedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  terms?:
+    | {
+        code?: string | null;
+        title?: string | null;
+        term?: (number | null) | Term;
+        /**
+         * مواضع للنظر، لا أحكام.
+         */
+        findings?: ('sources' | 'definition' | 'secondCheck' | 'brokenLinks')[] | null;
+        metadata?: ('ok' | 'issue' | 'notApplicable') | null;
+        sources?: ('ok' | 'issue' | 'notApplicable') | null;
+        links?: ('ok' | 'issue' | 'notApplicable') | null;
+        terminology?: ('ok' | 'issue' | 'notApplicable') | null;
+        /**
+         * مطلوب عند وجود خطأ: ما هو وأين.
+         */
+        note?: string | null;
+        checkedBy?: (number | null) | User;
+        checkedAt?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * الأخطاء المتكررة، وما يُعدَّل من الإجراءات بناءً عليها. مطلوبة لإغلاق التقرير.
+   */
+  conclusion?: string | null;
+  /**
+   * يغلقه المشرف العام بعد مراجعة كل ما في العينة، ولا يُعدَّل بعد إغلاقه.
+   */
+  status?: ('open' | 'closed') | null;
+  drawnAt?: string | null;
+  articlesTotal?: number | null;
+  termsTotal?: number | null;
+  closedAt?: string | null;
+  closedBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * روابط المراجع ومعرّفاتها الرقمية، والروابط الخارجية في نصوص المقالات المنشورة. تُفحص ليلًا: السليم كل شهر، وغيره كل أسبوع. لا يُعدّ الرابط معطلًا إلا إذا أكد ذلك فحصان في ليلتين.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "link-checks".
+ */
+export interface LinkCheck {
+  id: number;
+  url: string;
+  status: 'broken' | 'unverified' | 'pending' | 'ok';
+  reason?:
+    | ('notFound' | 'noDoi' | 'noHost' | 'refused' | 'server' | 'unreachable' | 'certificate' | 'redirects' | 'address')
+    | null;
+  httpStatus?: number | null;
+  references?: (number | Reference)[] | null;
+  /**
+   * يُصحَّح الرابط داخل نص المقالة نفسها.
+   */
+  articles?: (number | Article)[] | null;
+  /**
+   * أقرب نسخة في أرشيف الإنترنت إلى تاريخ الاطلاع على الصفحة. افتحها وتأكد من أنها تعرض ما استشهدت به المقالة.
+   */
+  archiveUrl?: string | null;
+  /**
+   * تُضاف عند الحفظ إلى المراجع التي ليست لها نسخة مؤرشفة، ويراها القارئ معها.
+   */
+  useArchive?: boolean | null;
+  checkedAt?: string | null;
+  failingSince?: string | null;
+  nextCheckAt: string;
+  failures?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * روابط قديمة وأين تؤدي. يُنشأ التحويل تلقائيًا حين يتغيّر رابط مقالة منشورة، ولا تحتاج المقالات والمداخل المدموجة أو المؤرشفة إلى تحويل. يضيف المشرف العام تحويلات لأي رابط آخر.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2109,7 +2242,7 @@ export interface PayloadJob {
     | {
         executedAt: string;
         completedAt: string;
-        taskSlug: 'inline' | 'purgeReviewReports' | 'schedulePublish';
+        taskSlug: 'inline' | 'purgeReviewReports' | 'checkLinks' | 'drawQualitySample' | 'schedulePublish';
         taskID: string;
         input?:
           | {
@@ -2142,7 +2275,7 @@ export interface PayloadJob {
         id?: string | null;
       }[]
     | null;
-  taskSlug?: ('inline' | 'purgeReviewReports' | 'schedulePublish') | null;
+  taskSlug?: ('inline' | 'purgeReviewReports' | 'checkLinks' | 'drawQualitySample' | 'schedulePublish') | null;
   queue?: string | null;
   waitUntil?: string | null;
   processing?: boolean | null;
@@ -2220,6 +2353,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'review-reports';
         value: number | ReviewReport;
+      } | null)
+    | ({
+        relationTo: 'quality-samples';
+        value: number | QualitySample;
+      } | null)
+    | ({
+        relationTo: 'link-checks';
+        value: number | LinkCheck;
       } | null)
     | ({
         relationTo: 'authors';
@@ -2926,6 +3067,76 @@ export interface ReviewReportsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quality-samples_select".
+ */
+export interface QualitySamplesSelect<T extends boolean = true> {
+  period?: T;
+  articles?:
+    | T
+    | {
+        code?: T;
+        title?: T;
+        article?: T;
+        level?: T;
+        version?: T;
+        findings?: T;
+        metadata?: T;
+        sources?: T;
+        links?: T;
+        terminology?: T;
+        note?: T;
+        checkedBy?: T;
+        checkedAt?: T;
+        id?: T;
+      };
+  terms?:
+    | T
+    | {
+        code?: T;
+        title?: T;
+        term?: T;
+        findings?: T;
+        metadata?: T;
+        sources?: T;
+        links?: T;
+        terminology?: T;
+        note?: T;
+        checkedBy?: T;
+        checkedAt?: T;
+        id?: T;
+      };
+  conclusion?: T;
+  status?: T;
+  drawnAt?: T;
+  articlesTotal?: T;
+  termsTotal?: T;
+  closedAt?: T;
+  closedBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "link-checks_select".
+ */
+export interface LinkChecksSelect<T extends boolean = true> {
+  url?: T;
+  status?: T;
+  reason?: T;
+  httpStatus?: T;
+  references?: T;
+  articles?: T;
+  archiveUrl?: T;
+  useArchive?: T;
+  checkedAt?: T;
+  failingSince?: T;
+  nextCheckAt?: T;
+  failures?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "authors_select".
  */
 export interface AuthorsSelect<T extends boolean = true> {
@@ -3055,6 +3266,7 @@ export interface ReferencesSelect<T extends boolean = true> {
   url?: T;
   accessed?: T;
   archiveUrl?: T;
+  urlDead?: T;
   note?: T;
   label?: T;
   apa?: T;
@@ -3761,6 +3973,8 @@ export interface EditorialStandard {
   selectionThreshold: number;
   selectionMinCriterion: number;
   selectionMinAssessors: number;
+  sampleArticles: number;
+  sampleTerms: number;
   /**
    * تحددها القيادة (السياسة التحريرية، 6.3). تُحذف كل ليلة التقارير التي مضت على تقديمها هذه المدة، مع ملفاتها. اتركها فارغة للاحتفاظ بها دون حد.
    */
@@ -3953,6 +4167,8 @@ export interface EditorialStandardsSelect<T extends boolean = true> {
   selectionThreshold?: T;
   selectionMinCriterion?: T;
   selectionMinAssessors?: T;
+  sampleArticles?: T;
+  sampleTerms?: T;
   reportRetentionYears?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4040,6 +4256,16 @@ export interface QualityWidget {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit_widget".
+ */
+export interface AuditWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "collections_widget".
  */
 export interface CollectionsWidget {
@@ -4053,6 +4279,22 @@ export interface CollectionsWidget {
  * via the `definition` "TaskPurgeReviewReports".
  */
 export interface TaskPurgeReviewReports {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskCheckLinks".
+ */
+export interface TaskCheckLinks {
+  input?: unknown;
+  output?: unknown;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TaskDrawQualitySample".
+ */
+export interface TaskDrawQualitySample {
   input?: unknown;
   output?: unknown;
 }

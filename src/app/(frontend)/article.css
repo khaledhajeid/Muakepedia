@@ -1297,9 +1297,14 @@
     text-indent: -1.5em;
     overflow-wrap: anywhere;
   }
-  .mk-archived {
+  .mk-archived,
+  .mk-ref__dead {
     font-family: var(--font-label);
     font-size: 0.8125rem;
+  }
+  .mk-ref__dead {
+    color: var(--ink-muted);
+    text-indent: 0;
   }
 
   /* The apparatus after the references (P3-10): links, credits and disclosures, versions.
