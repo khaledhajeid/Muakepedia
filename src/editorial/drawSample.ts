@@ -3,6 +3,7 @@ import type { PayloadRequest, TaskConfig, Where } from 'payload'
 import { relationId } from '@/access/roles'
 import { LINK_CHECKS_SLUG } from '@/links/check'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { every } from '@/lib/schedule'
 import type { Article, Concept, QualitySample, Term } from '@/payload-types'
 import { PUBLIC_CONCEPT_STATUSES } from '@/terminology/rules'
 
@@ -148,7 +149,7 @@ export async function openQuarterlySample(req: PayloadRequest, now = new Date())
 /** On the first day of each quarter, after that night's link check. */
 export const drawSampleTask: TaskConfig<{ input: object; output: { opened: boolean } }> = {
   slug: 'drawQualitySample',
-  schedule: [{ cron: '0 5 1 1,4,7,10 *', queue: 'default' }],
+  schedule: every('0 5 1 1,4,7,10 *'),
   retries: 2,
   handler: async ({ req }) => ({ output: { opened: (await openQuarterlySample(req)) != null } }),
 }

@@ -21,6 +21,8 @@ export const VIDEO_PLAYERS = [
   'https://www.youtube-nocookie.com',
   'https://player.vimeo.com',
   'https://iframe.videodelivery.net',
+  // Cloudflare Stream's player at an account's own address (`customer-….cloudflarestream.com`).
+  'https://*.cloudflarestream.com',
   'https://iframe.mediadelivery.net',
 ]
 

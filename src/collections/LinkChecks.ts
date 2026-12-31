@@ -1,3 +1,4 @@
+import { ValidationError } from 'payload'
 import type { Access, CollectionBeforeChangeHook, CollectionConfig, FieldAccess } from 'payload'
 
 import { activeUser, hasRole, relationId } from '@/access/roles'
@@ -37,14 +38,25 @@ const approveCopy: CollectionBeforeChangeHook<LinkCheck> = async ({ data, origin
     })
     // An editor's own choice of copy stands, and a DOI's address isn't the reference's own.
     if (reference.archiveUrl || checkableUrl(reference.url) !== row.url) continue
-    await req.payload.update({
-      collection: 'references',
-      id,
-      data: { archiveUrl: row.archiveUrl },
-      overrideAccess: false,
-      user: req.user,
-      req,
-    })
+    try {
+      await req.payload.update({
+        collection: 'references',
+        id,
+        data: { archiveUrl: row.archiveUrl },
+        overrideAccess: false,
+        user: req.user,
+        req,
+      })
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error
+      // A record saved before a rule it now breaks: say which, not the name of its field.
+      const message = t.incompleteReference(reference.label ?? reference.title)
+      throw new ValidationError({
+        collection: LINK_CHECKS_SLUG,
+        errors: [{ path: 'useArchive', message }],
+        req,
+      })
+    }
   }
   return data
 }

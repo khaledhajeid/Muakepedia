@@ -222,6 +222,8 @@ describe('Quarterly quality sample', () => {
     await save(users.editor, {
       articles: [{ id: 'row-two', ...good, links: 'issue', note: 'رابط المرجع الثاني' }] as never,
     })
+    // An editor's word on the conclusion is dropped: it is the Super Admin's.
+    expect((await save(users.editor, { conclusion })).conclusion).toBeNull()
     await rejectsOn(save(users.superAdmin, { status: 'closed' }), 'conclusion')
     const closed = await save(users.superAdmin, { status: 'closed', conclusion })
     expect(closed).toMatchObject({ status: 'closed', closedBy: users.superAdmin.id })

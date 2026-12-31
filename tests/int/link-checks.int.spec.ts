@@ -255,6 +255,28 @@ describe('External link checks', () => {
     expect(await seen(users.reviewer)).toBeNull()
   })
 
+  it('names the reference that must be completed before it takes a copy', async () => {
+    const { id } = await row(`${site}/gone`)
+    const tier = (value: string | null) =>
+      payload.db.updateOne({ collection: 'references', id: page.id, data: { tier: value } })
+    // As one saved before source tiers existed.
+    await tier(null)
+    await expect(
+      payload.update({
+        collection: LINK_CHECKS_SLUG,
+        id,
+        data: { useArchive: true },
+        ...as(users.editor),
+      }),
+    ).rejects.toMatchObject({
+      data: {
+        errors: [{ path: 'useArchive', message: expect.stringContaining(page.label!) }],
+      },
+    })
+    expect(await row(`${site}/gone`)).toMatchObject({ useArchive: false })
+    await tier('3')
+  })
+
   it('writes the copy on the reference once an editor approves it', async () => {
     const { id } = await row(`${site}/gone`)
     const approve = (user: User) =>
@@ -274,6 +296,50 @@ describe('External link checks', () => {
     const updated = await reference(page.id)
     expect(updated.archiveUrl).toBe(COPY)
     expect(updated.csl).toMatchObject({ custom: { 'archived-url': COPY, 'url-status': 'dead' } })
+  })
+
+  it('asks again when another reference comes to use the dead address', async () => {
+    const second = await payload.create({
+      collection: 'references',
+      data: {
+        type: 'webpage',
+        tier: '3',
+        title: `ثانية ${tag}`,
+        contributors: [{ role: 'author', kind: 'person', family: 'كاتب', given: 'ثان' }],
+        url: `${site}/gone`,
+        accessed: '2026-01-02T00:00:00.000Z',
+      } as RequiredDataFromCollectionSlug<'references'>,
+      overrideAccess: true,
+    })
+    await night('2027-01-12T03:00:00Z', { [`${site}/gone`]: gone })
+    const { id, useArchive, references } = await row(`${site}/gone`)
+    expect(useArchive).toBe(false)
+    expect(references).toEqual(expect.arrayContaining([page.id, second.id]))
+    await payload.update({
+      collection: LINK_CHECKS_SLUG,
+      id,
+      data: { useArchive: true },
+      ...as(users.editor),
+    })
+    expect((await reference(second.id)).archiveUrl).toBe(COPY)
+    await payload.delete({ collection: 'references', id: second.id, overrideAccess: true })
+    await night('2027-01-13T03:00:00Z', { [`${site}/gone`]: gone })
+    expect(await row(`${site}/gone`)).toMatchObject({ useArchive: true })
+  })
+
+  it('never looks for a copy of a DOI, whatever its registry last answered', async () => {
+    const doi = `https://doi.org/10.5555/${tag}`
+    const { id } = await row(doi)
+    await payload.db.updateOne({
+      collection: LINK_CHECKS_SLUG,
+      id,
+      data: { status: 'broken', failures: 2, nextCheckAt: '2027-01-14T00:00:00.000Z' },
+    })
+    const { findCopy } = await night('2027-01-14T03:00:00Z', {
+      [doi]: { ok: false, reason: 'unreachable' },
+    })
+    expect(await row(doi)).toMatchObject({ status: 'broken', reason: 'unreachable' })
+    expect(findCopy).not.toHaveBeenCalled()
   })
 
   it('takes the mark away when the address is corrected or answers again', async () => {

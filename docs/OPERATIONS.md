@@ -370,7 +370,7 @@ From a terminal, `sentry issue list` shows the open issues (`sentry auth login` 
 
 ## Quality audit: link checks and the quarterly sample (P5-07a)
 
-Both run from Payload's job queue through `/api/payload-jobs/run`, like the purge of review reports, so they need no schedule of their own and no environment variables.
+Both run from Payload's job queue through `/api/payload-jobs/run`, like the purge of review reports, so they need no schedule of their own and no environment variables. If the server is stopped in the middle of a scheduled task, the run is closed as failed after an hour, reported to Sentry, and the next one is queued as usual.
 
 ### External links (nightly, 03:00 UTC)
 
@@ -379,7 +379,7 @@ The task `checkLinks` (`src/links/`) checks the addresses and DOIs in the refere
 - **Broken** means a definite answer (404, 410, an unregistered DOI or a host that no longer exists) from two checks on different nights. Everything else that isn't fine is **unverified**: many publishers refuse robots, and some sites are down for a night or closed to other countries. Open those by hand.
 - **What it can't see:** some sites answer "200 OK" with a page saying nothing was found (who.int does), and a page can change its content at the same address. Those count as working; the quarterly sample is where a person looks.
 - **How often:** working links about once a month, the rest weekly. Up to 300 links and 150 seconds a night; what doesn't fit waits for the next night.
-- **Archived copies:** for a link that is gone, the checker asks the Internet Archive for the copy nearest the date the page was read. An editor opens it, then ticks the approval box; saving adds it to the references that have no copy. Readers then see «نسخة مؤرشفة (الرابط الأصلي لا يعمل)» after the entry. Nothing found automatically is shown to readers before that.
+- **Archived copies:** for a link that is gone, the checker asks the Internet Archive for the copy nearest the date the page was read. An editor opens it, then ticks the approval box; saving adds it to the references that have no copy. If one of them is missing required details, the message names it: complete it, then approve again. When another reference starts using the same dead address, the box is cleared so the copy can be approved for it too. Readers then see «نسخة مؤرشفة (الرابط الأصلي لا يعمل)» after the entry. Nothing found automatically is shown to readers before that.
 - **A broken link in an article's text** is corrected in the article itself.
 - **What leaves the site:** a plain request to each address, naming the site; DOIs go to doi.org and broken addresses to archive.org. The checker contacts public addresses on ports 80 and 443 only, so a link can't be used to reach anything internal.
 

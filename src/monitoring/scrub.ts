@@ -31,6 +31,10 @@ export function scrubText(text: string): string {
 
 const clean = (value: unknown) => (typeof value === 'string' ? scrubText(value) : value)
 
+/** An inline script's «file» is the page's own address, token and all; a bundle's is a file. */
+const cleanFile = (file: string) =>
+  file.includes('/_next/') || file.includes('/.next/') ? file : scrubText(file)
+
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const { request, contexts } = event
   delete event.user
@@ -41,7 +45,11 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
   if (event.transaction) event.transaction = scrubText(event.transaction)
   for (const exception of event.exception?.values ?? []) {
     if (exception.value) exception.value = scrubText(exception.value)
-    for (const frame of exception.stacktrace?.frames ?? []) delete frame.vars
+    for (const frame of exception.stacktrace?.frames ?? []) {
+      delete frame.vars
+      if (frame.filename) frame.filename = cleanFile(frame.filename)
+      if (frame.abs_path) frame.abs_path = cleanFile(frame.abs_path)
+    }
   }
   if (request) {
     const agent = request.headers?.['User-Agent'] ?? request.headers?.['user-agent']

@@ -1,5 +1,7 @@
 import type { PayloadRequest, TaskConfig } from 'payload'
 
+import { every } from '@/lib/schedule'
+
 import { STANDARDS_SLUG } from './standards'
 import { retentionCutoff, retentionYears } from './reports'
 
@@ -31,7 +33,7 @@ export async function purgeReports(req: PayloadRequest, now = new Date()): Promi
 
 export const purgeReportsTask: TaskConfig<{ input: object; output: { deleted: number } }> = {
   slug: 'purgeReviewReports',
-  schedule: [{ cron: '0 2 * * *', queue: 'default' }],
+  schedule: every('0 2 * * *'),
   retries: 2,
   handler: async ({ req }) => ({ output: { deleted: await purgeReports(req) } }),
 }

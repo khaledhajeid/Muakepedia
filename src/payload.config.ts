@@ -1,5 +1,4 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
-import { resendAdapter } from '@payloadcms/email-resend'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { ar } from '@payloadcms/translations/languages/ar'
 import path from 'path'
@@ -31,6 +30,7 @@ import { ArticleChecklists } from './collections/ArticleChecklists'
 import { REPORT_MIME_TYPES, ReviewReports } from './collections/ReviewReports'
 import { drawSampleTask } from './editorial/drawSample'
 import { purgeReportsTask } from './editorial/purgeReports'
+import { resendEmail } from './email/resend'
 import { explainRefusal } from './hooks/refusals'
 import { logger } from './monitoring/logger'
 import { Media, MEDIA_MAX_BYTES, MEDIA_MIME_TYPES } from './collections/Media'
@@ -179,7 +179,7 @@ export default buildConfig({
   // Invites and password resets go out through Resend when it is configured. Without a key
   // (local development, tests) Payload only logs each email's recipient and subject.
   ...(process.env.RESEND_API_KEY && {
-    email: resendAdapter({
+    email: resendEmail({
       apiKey: process.env.RESEND_API_KEY,
       defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || '',
       defaultFromName: strings.admin.shortName,
