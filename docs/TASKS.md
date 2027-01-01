@@ -142,7 +142,7 @@ _Docs 1–2 = `docs/reference/01-…` (theoretical framework) and `02-…` (edit
 - [~] **P6-02** Create real admin accounts, scopes, reviewers — _Ready for people; none added yet: the owner is the only account for now (2027-01-01). Until a domain lets email out (P6-03), the Super Admin gets each invite's set-password link on screen to hand over (`src/auth/invite.ts`); before, such an invite said it was sent. Steps and a pre-launch check in docs/OPERATIONS.md («Staff accounts»). **Left:** editors with their areas, their reviewers, and a second Super Admin_
 - [ ] **P6-03** Domain + DNS (Cloudflare) + Vercel production
 - [ ] **P6-04** Staging UAT with editors; fix list
-- [ ] **P6-05** Editor & reviewer guide (Arabic)
+- [x] **P6-05** Editor & reviewer guide (Arabic) — _[EDITOR_GUIDE.md](EDITOR_GUIDE.md): first sign-in, who does what, writing, review, publishing, corrections, terms, dossiers, tree requests. Every quoted label checked against the admin's strings. Update its line on email notifications once P6-03 turns email on_
 - [ ] **P6-06** Go-live + post-launch monitoring
 - [ ] **P6-07** Launch content gate (Doc 2 §15): only content meeting its level's minimum review, or labelled with the review it actually had; no placeholder content, invented stats, reviewers or partners; one pilot dossier documented end to end (Doc 1 Appendix A)
 
