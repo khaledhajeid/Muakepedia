@@ -15,7 +15,13 @@ Each face is cut by character range, and a browser fetches only the files a page
 The Arabic block is never cut further: a letter or a mark taken from another file does not join
 its neighbours.
 
-## Making them
+## Alexandria and IBM Plex Sans Arabic (P6-08)
+
+The Gates identity's faces: Alexandria (variable) for headings and IBM Plex Sans Arabic (400 and 600) for everything else. The admin uses them; the public site moves to them page by page. The
+files are Fontsource's own cuts, unchanged (`@fontsource-variable/alexandria` 6.0.3,
+`@fontsource/ibm-plex-sans-arabic` 6.0.1), with the character ranges those packages declare.
+
+## Making the Amiri and Noto files
 
 The sources are Google Fonts' own files (Amiri 1.002, Noto Sans Arabic 2.012). With fonttools
 and brotli installed, for each file and its `unicode-range` in `fonts.css`:

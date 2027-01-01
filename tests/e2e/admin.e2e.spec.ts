@@ -4,6 +4,7 @@ import sharp from 'sharp'
 
 import { nextCode as nextDossierCode } from '../../src/lib/articleCode.js'
 import config from '../../src/payload.config.js'
+import { openDetails } from '../helpers/articleForm'
 import { login } from '../helpers/login'
 import { cleanupTree, codeMaker } from '../helpers/tree'
 import { seedTestUser, cleanupTestUser, testUser } from '../helpers/seedUser'
@@ -70,6 +71,33 @@ test.describe('Admin Panel', () => {
     )
     await launch.screenshot({ path: testInfo.outputPath('launch-gate.png') })
     await expectNoA11yViolations(page, { include: '[aria-labelledby="mk-widget-launch"]' })
+  })
+
+  test('the menu stays open on a laptop, in areas, and shows where you are', async () => {
+    await page.goto('/admin')
+    const menu = page.getByRole('navigation', { name: 'أقسام لوحة التحرير' })
+    await expect(menu.getByRole('link', { name: 'الرئيسية' })).toBeInViewport()
+    await menu.getByRole('link', { name: 'شجرة التصنيف' }).click()
+    await expect(page).toHaveURL(/\/admin\/collections\/classification-nodes/)
+    await expect(menu.getByRole('link', { name: 'مداخل الشجرة' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await menu.getByRole('link', { name: 'إصدارات الشجرة' }).click()
+    await expect(page).toHaveURL(/\/admin\/collections\/tree-releases/)
+    await expect(menu.getByRole('link', { name: 'مداخل الشجرة' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'المفاهيم' })).toBeHidden()
+    await expectNoA11yViolations(page, { include: '.mk-nav' })
+  })
+
+  test('the dashboard opens with what waits, and its own parts pass the accessibility checks', async () => {
+    await page.goto('/admin')
+    await expect(page.getByRole('heading', { level: 1, name: 'ما ينتظرك اليوم' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'مقالة جديدة' })).toHaveAttribute(
+      'href',
+      '/admin/collections/articles/create',
+    )
+    await expectNoA11yViolations(page, { include: '.mk-today' })
   })
 
   test('can navigate to list view', async () => {
@@ -139,6 +167,7 @@ test.describe('Admin Panel', () => {
       .poll(async () => (await latest()).slug, { timeout: 15_000 })
       .toMatch(/^مقالة-تجريبية-\d+$/)
     await page.reload()
+    await openDetails(page)
     await expect(page.locator('#field-code')).toHaveValue(/^MAA-\d{6}$/)
     await expect(page.locator('#field-slug')).toHaveValue(/^مقالة-تجريبية-\d+$/)
     // The editor's hidden floating parts must not widen the RTL page.
@@ -596,9 +625,9 @@ test.describe('Admin Panel', () => {
       const editorPage = await editorContext.newPage()
       await login({ page: editorPage, user: editorLogin })
       await editorPage.goto('/admin')
-      const pending = editorPage.getByRole('region', { name: 'طلبات المراجعة المعلّقة' })
-      await expect(pending.locator('.mk-widget__count')).toHaveText('1')
-      await pending.getByRole('link', { name: article.titleAr }).click()
+      const today = editorPage.getByRole('region', { name: 'ما ينتظرك اليوم' })
+      await expect(today.locator('.mk-widget__count')).toHaveText('1')
+      await today.getByRole('link', { name: article.titleAr }).click()
       await editorPage.waitForURL(`**/admin/collections/revision-requests/${requests[0].id}`)
       const review = editorPage.locator('.mk-review')
       await expect(review.getByRole('heading', { level: 2 })).toHaveText(article.titleAr)
@@ -621,8 +650,8 @@ test.describe('Admin Panel', () => {
       await editorPage.goto('/admin')
       await expect(
         editorPage
-          .getByRole('region', { name: 'طلبات المراجعة المعلّقة' })
-          .getByText('لا طلبات معلّقة.'),
+          .getByRole('region', { name: 'ما ينتظرك اليوم' })
+          .getByText('لا شيء ينتظرك الآن.'),
       ).toBeVisible()
       await expect(editorPage.locator('.mk-revision-badge')).toHaveCount(0)
       await editorContext.close()
@@ -1000,6 +1029,7 @@ test.describe('Admin Panel', () => {
     })
     try {
       await page.goto(`/admin/collections/articles/${article.id}`)
+      await openDetails(page)
       await expect(page.locator('#field-reviewLevel')).toContainText('مراجعة تحريرية داخلية')
       await expect(page.locator('#field-stage')).toContainText('منشورة')
       await page.getByText('المراجعة العلمية', { exact: true }).click()

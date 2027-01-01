@@ -102,6 +102,8 @@ components:
 
 # Design System: Muakepedia
 
+> **Being replaced (P6-08, 2027-01-02).** The owner chose a new identity, «Gates»: the logo's arch as a shape, a colour and a drawing for each of the seven fields, Alexandria headings and IBM Plex Sans Arabic text (`src/brand/gates.ts`). The admin already uses it. What follows describes the public pages that have not moved yet; do not extend it to new ones.
+
 ## Overview
 
 **Creative North Star: "The Critical Edition Apparatus"**

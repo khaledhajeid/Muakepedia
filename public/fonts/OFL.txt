@@ -1,5 +1,7 @@
 Amiri: Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri)
 Noto Sans Arabic: Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
+Alexandria: Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+IBM Plex Sans Arabic: Copyright 2017 IBM Corp. with Reserved Font Name "Plex"
 
 The files in this folder are subsets of these fonts.
 

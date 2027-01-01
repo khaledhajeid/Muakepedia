@@ -8,7 +8,7 @@ import { hasText } from '@/components/body/render'
 import { PUBLIC_DOSSIER_STATUSES } from '@/dossiers/rules'
 import { authorUsers, independentReviews } from '@/editorial/authorship'
 import { loadStandards } from '@/editorial/load'
-import { meetsReviewGate } from '@/editorial/review'
+import { meetsReviewGate, POST_PUBLICATION, type Stage } from '@/editorial/review'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { loadPoliciesHub } from '@/lib/policyPages'
 import { QUALITY_SAMPLES_SLUG } from '@/editorial/drawSample'
@@ -22,6 +22,7 @@ import { PUBLIC_CONCEPT_STATUSES, termSourcesOf } from '@/terminology/rules'
 
 import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
 import { dossiersOf, type LaunchResult, launchResults } from './launch'
+import { type Today, todayOf } from './today'
 
 /*
  * What the admin dashboard's widgets show (P2-13). Every query runs with the viewer's own
@@ -346,6 +347,51 @@ export async function auditState(req: PayloadRequest): Promise<AuditState | null
         }
       : null,
   }
+}
+
+/* --------------------------------------------- what waits today, and the latest articles */
+
+/** What waits on the viewer, from every queue of theirs (./today.ts). */
+export async function today(req: PayloadRequest): Promise<Today | null> {
+  if (!(await verifiedViewer(req))) return null
+  const [queue, pending, feedback, review] = await Promise.all([
+    myQueue(req),
+    pendingRevisions(req),
+    openFeedback(req),
+    reviewDue(req),
+  ])
+  return todayOf({ queue, pending, feedback, review })
+}
+
+export type LatestArticle = ArticleRow & { stage: Stage; edited: boolean }
+
+/** The articles saved last in the viewer's scope, each with its stage. */
+export async function latestArticles(req: PayloadRequest): Promise<LatestArticle[] | null> {
+  if (!(await verifiedViewer(req))) return null
+  const scope = await scopeFilter(req, 'latestNode.path')
+  if (scope === false) return []
+  const { docs } = await req.payload.find({
+    collection: 'articles',
+    draft: true,
+    where: and({ archived: { not_equals: true } }, scope),
+    sort: '-updatedAt',
+    limit: LIST_LIMIT,
+    depth: 0,
+    select: { ...ARTICLE_ROW, _status: true, stage: true },
+    overrideAccess: false,
+    req,
+  })
+  return docs.map((a) => {
+    const stage = a.stage ?? 'draft'
+    return {
+      id: a.id,
+      code: a.code,
+      titleAr: a.titleAr,
+      updatedAt: a.updatedAt,
+      stage,
+      edited: POST_PUBLICATION.includes(stage) && a._status === 'draft',
+    }
+  })
 }
 
 /* --------------------------------------------------------- recent activity */

@@ -105,13 +105,9 @@ export default buildConfig({
         Logo: '/components/admin/Logo#Logo',
       },
       providers: ['/components/admin/FontProvider#FontProvider'],
-      // Revision requests waiting on the signed-in person (P2-12); on the dashboard the
-      // pending-revisions widget shows them.
-      // Then the import of existing articles, authors and references (P6-01).
-      beforeNavLinks: [
-        '/components/admin/revisions/RevisionBadge#RevisionBadge',
-        '/components/admin/import/ImportLink#ImportLink',
-      ],
+      // The menu in nine areas (P6-08), with the requests waiting on the person (P2-12) and the
+      // import page (P6-01) in theirs.
+      Nav: '/components/admin/nav/Nav#Nav',
       views: {
         import: {
           Component: '/components/admin/import/ImportView#ImportView',
@@ -130,6 +126,8 @@ export default buildConfig({
   // Arabic-only admin (RTL is automatic for 'ar'). Add languages here when the UI goes multilingual.
   i18n: {
     supportedLanguages: { ar },
+    // Payload's own wording has a spelling mistake here («أنشاء»).
+    translations: { ar: { general: { createNew: 'إنشاء جديد' } } },
     fallbackLanguage: 'ar',
   },
   collections: [
@@ -163,7 +161,10 @@ export default buildConfig({
     ContactMessages,
     NewsletterSubscribers,
     Documents,
-  ].map(withRevalidation),
+  ]
+    .map(withRevalidation)
+    // The raw API response is a developer's tab: one thing fewer over every form.
+    .map((c) => ({ ...c, admin: { ...c.admin, hideAPIURL: true } })),
   // Site pages and settings (P1-17): read by the public, changed by the Super Admin.
   globals: [
     SiteSettings,

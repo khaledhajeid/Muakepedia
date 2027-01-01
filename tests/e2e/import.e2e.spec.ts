@@ -71,13 +71,8 @@ test.describe('Content import', () => {
     page.locator('input[type="file"]').setInputFiles({ name, mimeType, buffer })
 
   test('a Word file becomes a draft, once checked', async () => {
-    // The menu starts closed at this width.
-    const link = page.getByRole('link', { name: 'استيراد المحتوى' })
-    await expect(async () => {
-      await page.locator('#nav-toggler button').first().click()
-      await expect(link).toBeInViewport({ timeout: 2_000 })
-    }).toPass({ timeout: 15_000 })
-    await link.click()
+    await page.getByRole('link', { name: 'المقالات', exact: true }).click()
+    await page.getByRole('link', { name: 'استيراد المحتوى' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'استيراد المحتوى' })).toBeVisible()
     await expect(page).toHaveTitle(/استيراد المحتوى/)
 
