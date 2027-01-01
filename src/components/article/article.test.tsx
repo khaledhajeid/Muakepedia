@@ -80,7 +80,7 @@ describe('MetaStrip', () => {
     expect(out).toBe('<dl class="mk-meta"></dl>')
   })
 
-  it('states no review when none is recorded, but still says one is due', () => {
+  it('says when the article had no complete review (Doc 2 §15.1), and that one is due', () => {
     const strip = (reviewDueAt?: string) =>
       renderToStaticMarkup(
         <MetaStrip
@@ -89,10 +89,11 @@ describe('MetaStrip', () => {
           minutes={0}
         />,
       )
-    expect(strip()).toBe('<dl class="mk-meta"></dl>')
+    expect(strip()).toContain('دون مراجعة مكتملة')
+    expect(strip()).not.toContain('mk-meta__due')
     const due = strip('2026-06-01T00:00:00Z')
     expect(due).toContain('mk-meta__due')
-    expect(due).not.toContain('بلا مراجعة مسجلة')
+    expect(due).toContain('دون مراجعة مكتملة')
   })
 })
 

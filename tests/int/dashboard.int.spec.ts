@@ -6,7 +6,14 @@ import {
 } from 'payload'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { myQueue, pendingRevisions, production, recentActivity, reviewDue } from '@/dashboard/data'
+import {
+  launchState,
+  myQueue,
+  pendingRevisions,
+  production,
+  recentActivity,
+  reviewDue,
+} from '@/dashboard/data'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
 
@@ -206,10 +213,44 @@ describe('Dashboard widgets', () => {
     expect(after.items - before.items).toBe(1)
   })
 
+  it('launch gate: the Super Admin alone, counting a published exception as labelled', async () => {
+    expect(await launchState(await reqAs(editor))).toBeNull()
+    expect(await launchState(await reqAs(reviewer))).toBeNull()
+    expect(await launchState(await reqAs(superAdmin, false))).toBeNull()
+
+    const read = async () => {
+      const state = (await launchState(await reqAs(superAdmin)))!
+      return { excepted: state.excepted, by: new Map(state.results.map((r) => [r.item, r])) }
+    }
+    const before = await read()
+    await liveArticle()
+    await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة ${tag} باستثناء`,
+        primaryNode: field.id,
+        ...ready,
+        reviews: [],
+        reviewException: { granted: true, reason: 'سبب للاختبار' },
+        _status: 'published',
+      } as unknown as Article,
+      ...as(superAdmin),
+    })
+    const after = await read()
+    expect(after.excepted - before.excepted).toBe(1)
+    for (const item of ['reviews', 'checklists'] as const) {
+      const [was, is] = [before.by.get(item)!.count!, after.by.get(item)!.count!]
+      expect([is.met - was.met, is.of - was.of]).toEqual([2, 2])
+    }
+    expect(after.by.get('articles')!.ok).toBe(true)
+    expect(after.by.get('dossier')!.ok).toBe(true)
+  })
+
   it('shows nothing to a session without an account', async () => {
     const req = await createLocalReq({}, payload)
     expect(await myQueue(req)).toBeNull()
     expect(await pendingRevisions(req)).toBeNull()
     expect(await production(req)).toBeNull()
+    expect(await launchState(req)).toBeNull()
   })
 })

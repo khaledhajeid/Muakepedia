@@ -195,6 +195,7 @@ export interface Config {
     'recent-activity': RecentActivityWidget;
     production: ProductionWidget;
     quality: QualityWidget;
+    launch: LaunchWidget;
     audit: AuditWidget;
     collections: CollectionsWidget;
   };
@@ -4249,6 +4250,16 @@ export interface ProductionWidget {
  * via the `definition` "quality_widget".
  */
 export interface QualityWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "launch_widget".
+ */
+export interface LaunchWidget {
   data?: {
     [k: string]: unknown;
   };

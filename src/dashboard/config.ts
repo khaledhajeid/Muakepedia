@@ -58,6 +58,12 @@ export const dashboard: DashboardConfig = {
       minWidth: 'small',
     },
     {
+      slug: 'launch',
+      label: t.launch.label,
+      Component: `${dir}/LaunchWidget#LaunchWidget`,
+      minWidth: 'small',
+    },
+    {
       slug: 'audit',
       label: t.audit.label,
       Component: `${dir}/AuditWidget#AuditWidget`,
@@ -89,6 +95,7 @@ export const dashboard: DashboardConfig = {
                 half('review-due'),
                 half('production'),
                 half('quality'),
+                half('launch'),
                 half('audit'),
                 half('recent-activity'),
               ]

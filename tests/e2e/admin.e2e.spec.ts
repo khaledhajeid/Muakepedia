@@ -59,6 +59,19 @@ test.describe('Admin Panel', () => {
     await expect(dashboardArtifact).toBeVisible()
   })
 
+  test('the dashboard tells the Super Admin what the launch content still lacks', async ({}, testInfo) => {
+    await page.goto('/admin')
+    const launch = page.getByRole('region', { name: 'جاهزية المحتوى للإطلاق' })
+    await expect(launch.getByRole('row')).toHaveCount(9)
+    await expect(launch.getByRole('row', { name: /الإطار النظري/ })).toContainText('مستوفى')
+    await expect(launch.getByRole('link', { name: /الإطار النظري/ })).toHaveAttribute(
+      'href',
+      '/admin/globals/theoretical-framework',
+    )
+    await launch.screenshot({ path: testInfo.outputPath('launch-gate.png') })
+    await expectNoA11yViolations(page, { include: '[aria-labelledby="mk-widget-launch"]' })
+  })
+
   test('can navigate to list view', async () => {
     await page.goto('/admin/collections/users')
     await expect(page).toHaveURL(/\/admin\/collections\/users(\?.*)?$/)
