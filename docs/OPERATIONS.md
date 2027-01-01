@@ -412,7 +412,7 @@ An article still holding a mark is refused when published.
 
 ## Staff accounts: adding people (P6-02)
 
-Only the Super Admin adds editors and gives them their areas. Do it in this order, since a reviewer needs an editor to work under.
+Only the Super Admin adds editors and gives them their areas. Send each new person the [Arabic guide](EDITOR_GUIDE.md) with their invite. Do it in this order, since a reviewer needs an editor to work under.
 
 1. **Editors.** Users → «دعوة حساب جديد» → name, email, role «محرر». Without email set up, copy the link shown and send it to that person alone (see Email above).
 2. **Their areas.** Open the new account and choose its areas of the tree. An area covers everything beneath it, so a whole domain is one choice. An editor with no area can't edit or publish any article.
