@@ -1262,7 +1262,7 @@ export const Articles: CollectionConfig = {
   endpoints: [checklistEndpoint],
   admin: {
     useAsTitle: 'titleAr',
-    defaultColumns: ['code', 'titleAr', 'primaryNode', 'level', '_status', 'updatedAt'],
+    defaultColumns: ['titleAr', 'stage', 'primaryNode', 'level', 'code', 'updatedAt'],
     description: t.description,
     listSearchableFields: ['code', 'titleAr', 'titleEn', 'slug'],
     // The draft as readers will see it (P2-15): a pane beside the form, refreshed on every
@@ -1320,6 +1320,15 @@ export const Articles: CollectionConfig = {
     afterDelete: [unsyncArticle],
   },
   fields: [
+    {
+      // The gates the article passes through on its way to readers (P6-08).
+      name: 'stagePath',
+      type: 'ui',
+      admin: {
+        disableListColumn: true,
+        components: { Field: '/components/admin/articles/StagePath#StagePath' },
+      },
+    },
     {
       type: 'tabs',
       tabs: [
@@ -1903,21 +1912,14 @@ export const Articles: CollectionConfig = {
       },
     },
     {
-      name: 'code',
-      label: t.code,
-      type: 'text',
-      unique: true,
-      index: true,
-      access: { create: never, update: never },
-      admin: { position: 'sidebar', readOnly: true, description: t.codeHint, condition: saved },
-    },
-    {
-      name: 'slug',
-      label: t.slug,
-      type: 'text',
-      unique: true,
-      index: true,
-      admin: { position: 'sidebar', description: t.slugHint },
+      // What the quality checklist still misses, before anything else in the sidebar (P6-08).
+      name: 'checklistBrief',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        disableListColumn: true,
+        components: { Field: '/components/admin/articles/ChecklistBrief#ChecklistBrief' },
+      },
     },
     {
       name: 'level',
@@ -1935,18 +1937,18 @@ export const Articles: CollectionConfig = {
         components: { Field: '/components/admin/articles/LevelTemplate#LevelTemplate' },
       },
     },
-    // Derived on each publication (enforceArticle).
     {
-      name: 'versionNumber',
-      label: t.versionNumber,
-      type: 'text',
+      name: 'stage',
+      label: t.stage,
+      type: 'select',
+      options: STAGES.map((value) => ({ value, label: t.stages[value] })),
+      defaultValue: 'draft',
       index: true,
-      access: { create: never, update: never },
+      access: { create: publishers, update: publishers },
       admin: {
         position: 'sidebar',
-        readOnly: true,
-        description: t.versionNumberHint,
-        condition: (data) => Boolean(data?.versionNumber),
+        description: t.stageHint,
+        components: { Cell: '/components/admin/articles/StageCell#StageCell' },
       },
     },
     // What the next publication of a published article changes; recorded in the changelog
@@ -1987,117 +1989,139 @@ export const Articles: CollectionConfig = {
       ],
     },
     {
-      name: 'stage',
-      label: t.stage,
-      type: 'select',
-      options: STAGES.map((value) => ({ value, label: t.stages[value] })),
-      defaultValue: 'draft',
-      index: true,
-      access: { create: publishers, update: publishers },
-      admin: { position: 'sidebar', description: t.stageHint },
-    },
-    // Derived from the recorded reviews (enforceArticle): what the article page declares.
-    {
-      name: 'reviewLevel',
-      label: t.reviewLevel,
-      type: 'select',
-      options: REVIEW_LEVELS.map((value) => ({ value, label: t.reviewLevels[value] })),
-      defaultValue: 'none',
-      access: { create: never, update: never },
-      admin: { position: 'sidebar', readOnly: true, description: t.reviewLevelHint },
-    },
-    {
-      name: 'featured',
-      label: t.featured,
-      access: { create: publishers, update: publishers },
-      type: 'checkbox',
-      defaultValue: false,
-      index: true,
-      admin: { position: 'sidebar' },
-    },
-    {
-      name: 'featuredOrder',
-      label: t.featuredOrder,
-      access: { create: publishers, update: publishers },
-      type: 'number',
-      min: 0,
-      admin: {
-        position: 'sidebar',
-        description: t.featuredOrderHint,
-        condition: (data) => Boolean(data?.featured),
-      },
-    },
-    {
-      name: 'featuredUntil',
-      label: t.featuredUntil,
-      access: { create: publishers, update: publishers },
-      type: 'date',
-      admin: {
-        position: 'sidebar',
-        description: t.featuredUntilHint,
-        date: { pickerAppearance: 'dayOnly' },
-        condition: (data) => Boolean(data?.featured),
-      },
-    },
-    {
-      name: 'reviewedAt',
-      label: t.reviewedAt,
-      type: 'date',
-      admin: { position: 'sidebar', date: { pickerAppearance: 'dayOnly' } },
-    },
-    {
-      name: 'reviewDueAt',
-      label: t.reviewDueAt,
-      type: 'date',
-      index: true,
-      admin: {
-        position: 'sidebar',
-        description: t.reviewDueAtHint,
-        date: { pickerAppearance: 'dayOnly' },
-      },
-    },
-    {
-      name: 'archived',
-      label: t.archived,
-      access: { create: publishers, update: publishers },
-      type: 'checkbox',
-      defaultValue: false,
-      index: true,
-      admin: { position: 'sidebar', description: t.archivedHint },
-    },
-    {
-      name: 'mergedInto',
-      label: t.mergedInto,
-      type: 'relationship',
-      relationTo: 'articles',
-      access: { create: publishers, update: publishers },
-      filterOptions: ({ id }) => {
-        const and: Where[] = [
-          { _status: { equals: 'published' } },
-          { archived: { not_equals: true } },
-        ]
-        if (id) and.push({ id: { not_equals: id } })
-        return { and }
-      },
-      admin: {
-        position: 'sidebar',
-        allowCreate: false,
-        description: t.mergedIntoHint,
-        condition: (data) => Boolean(data?.archived),
-      },
-    },
-    // Derived by the hook.
-    {
-      name: 'publishedAt',
-      label: t.publishedAt,
-      type: 'date',
-      index: true,
-      access: { create: never, update: never },
-      admin: {
-        position: 'sidebar',
-        readOnly: true,
-        condition: (data) => Boolean(data?.publishedAt),
-      },
+      // Set once or worked out by the system: out of the way until someone needs them (P6-08).
+      type: 'collapsible',
+      label: t.moreDetails,
+      admin: { position: 'sidebar', initCollapsed: true },
+      fields: [
+        {
+          name: 'slug',
+          label: t.slug,
+          type: 'text',
+          unique: true,
+          index: true,
+          admin: { description: t.slugHint },
+        },
+        {
+          name: 'code',
+          label: t.code,
+          type: 'text',
+          unique: true,
+          index: true,
+          access: { create: never, update: never },
+          admin: { readOnly: true, description: t.codeHint, condition: saved },
+        },
+        // Derived on each publication (enforceArticle).
+        {
+          name: 'versionNumber',
+          label: t.versionNumber,
+          type: 'text',
+          index: true,
+          access: { create: never, update: never },
+          admin: {
+            readOnly: true,
+            description: t.versionNumberHint,
+            condition: (data) => Boolean(data?.versionNumber),
+          },
+        },
+        // Derived from the recorded reviews (enforceArticle): what the article page declares.
+        {
+          name: 'reviewLevel',
+          label: t.reviewLevel,
+          type: 'select',
+          options: REVIEW_LEVELS.map((value) => ({ value, label: t.reviewLevels[value] })),
+          defaultValue: 'none',
+          access: { create: never, update: never },
+          admin: { readOnly: true, description: t.reviewLevelHint },
+        },
+        // Derived by the hook.
+        {
+          name: 'publishedAt',
+          label: t.publishedAt,
+          type: 'date',
+          index: true,
+          access: { create: never, update: never },
+          admin: {
+            readOnly: true,
+            condition: (data) => Boolean(data?.publishedAt),
+          },
+        },
+        {
+          name: 'reviewedAt',
+          label: t.reviewedAt,
+          type: 'date',
+          admin: { date: { pickerAppearance: 'dayOnly' } },
+        },
+        {
+          name: 'reviewDueAt',
+          label: t.reviewDueAt,
+          type: 'date',
+          index: true,
+          admin: {
+            description: t.reviewDueAtHint,
+            date: { pickerAppearance: 'dayOnly' },
+          },
+        },
+        {
+          name: 'featured',
+          label: t.featured,
+          access: { create: publishers, update: publishers },
+          type: 'checkbox',
+          defaultValue: false,
+          index: true,
+        },
+        {
+          name: 'featuredOrder',
+          label: t.featuredOrder,
+          access: { create: publishers, update: publishers },
+          type: 'number',
+          min: 0,
+          admin: {
+            description: t.featuredOrderHint,
+            condition: (data) => Boolean(data?.featured),
+          },
+        },
+        {
+          name: 'featuredUntil',
+          label: t.featuredUntil,
+          access: { create: publishers, update: publishers },
+          type: 'date',
+          admin: {
+            description: t.featuredUntilHint,
+            date: { pickerAppearance: 'dayOnly' },
+            condition: (data) => Boolean(data?.featured),
+          },
+        },
+        {
+          name: 'archived',
+          label: t.archived,
+          access: { create: publishers, update: publishers },
+          type: 'checkbox',
+          defaultValue: false,
+          index: true,
+          admin: { description: t.archivedHint },
+        },
+        {
+          name: 'mergedInto',
+          label: t.mergedInto,
+          type: 'relationship',
+          relationTo: 'articles',
+          access: { create: publishers, update: publishers },
+          filterOptions: ({ id }) => {
+            const and: Where[] = [
+              { _status: { equals: 'published' } },
+              { archived: { not_equals: true } },
+            ]
+            if (id) and.push({ id: { not_equals: id } })
+            return { and }
+          },
+          admin: {
+            allowCreate: false,
+            description: t.mergedIntoHint,
+            condition: (data) => Boolean(data?.archived),
+          },
+        },
+      ],
     },
     {
       name: 'titleKey',

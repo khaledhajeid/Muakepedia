@@ -188,6 +188,8 @@ export interface Config {
   };
   locale: null;
   widgets: {
+    today: TodayWidget;
+    'latest-articles': LatestArticlesWidget;
     'pending-revisions': PendingRevisionsWidget;
     'my-queue': MyQueueWidget;
     'open-feedback': OpenFeedbackWidget;
@@ -819,21 +821,13 @@ export interface Article {
     image?: (number | null) | Media;
   };
   /**
-   * يُمنح عند الإنشاء ولا يتغيّر أبدًا، ويبقى رابط المقالة المختصر به صالحًا دائمًا.
-   */
-  code?: string | null;
-  /**
-   * يتبع العنوان حتى أول نشر ما لم يُعدَّل يدويًا، ثم يثبت. تعديله بعد النشر يغيّر رابط المقالة.
-   */
-  slug?: string | null;
-  /**
    * مستوى المقالة وفق السياسة التحريرية، ولا تُنشر بدونه. لكل مستوى حدّه الأدنى من المراجع وأقسامه وموعد مراجعته.
    */
   level?: ('A' | 'B' | 'C' | 'D') | null;
   /**
-   * يُرقَّم عند كل نشر: 1.0 أولًا، ثم يزيد الرقم الفرعي بالتصحيح الطفيف والرئيس بالتصحيح الجوهري.
+   * قبل النشر الأول: مسودة ← قيد التحرير ← قيد التحكيم ← معتمدة. بعده: منشورة، أو «قيد المراجعة» إن أُعيدت المادة لمراجعة أو تصحيح جوهري، ويراها القراء كذلك.
    */
-  versionNumber?: string | null;
+  stage?: ('draft' | 'editing' | 'peerReview' | 'approved' | 'published' | 'underRevision' | 'withdrawn') | null;
   /**
    * قبل نشر مقالة منشورة: طفيف (لغوي أو شكلي) أو جوهري (يغيّر معنى أو نتيجة). الجوهري يُعلَن للقراء مع سببه ويرفع رقم الإصدار الرئيس.
    */
@@ -849,13 +843,27 @@ export interface Article {
     reason?: string | null;
   };
   /**
-   * قبل النشر الأول: مسودة ← قيد التحرير ← قيد التحكيم ← معتمدة. بعده: منشورة، أو «قيد المراجعة» إن أُعيدت المادة لمراجعة أو تصحيح جوهري، ويراها القراء كذلك.
+   * يتبع العنوان حتى أول نشر ما لم يُعدَّل يدويًا، ثم يثبت. تعديله بعد النشر يغيّر رابط المقالة.
    */
-  stage?: ('draft' | 'editing' | 'peerReview' | 'approved' | 'published' | 'underRevision' | 'withdrawn') | null;
+  slug?: string | null;
+  /**
+   * يُمنح عند الإنشاء ولا يتغيّر أبدًا، ويبقى رابط المقالة المختصر به صالحًا دائمًا.
+   */
+  code?: string | null;
+  /**
+   * يُرقَّم عند كل نشر: 1.0 أولًا، ثم يزيد الرقم الفرعي بالتصحيح الطفيف والرئيس بالتصحيح الجوهري.
+   */
+  versionNumber?: string | null;
   /**
    * ما تعلنه صفحة المقالة، محسوبًا من المراجعات المسجلة وحدها.
    */
   reviewLevel?: ('external' | 'specialist' | 'terminology' | 'editorial' | 'none') | null;
+  publishedAt?: string | null;
+  reviewedAt?: string | null;
+  /**
+   * إن تُرك فارغًا حُسب عند النشر من تاريخ آخر مراجعة وفاصل المستوى. مقالات المستوى D تُراجَع عند ظهور محفّز.
+   */
+  reviewDueAt?: string | null;
   featured?: boolean | null;
   /**
    * الأصغر يظهر أولًا في الصفحة الرئيسة.
@@ -865,11 +873,6 @@ export interface Article {
    * تخرج من المختارات بعد هذا التاريخ. اتركه فارغًا لإبقائها.
    */
   featuredUntil?: string | null;
-  reviewedAt?: string | null;
-  /**
-   * إن تُرك فارغًا حُسب عند النشر من تاريخ آخر مراجعة وفاصل المستوى. مقالات المستوى D تُراجَع عند ظهور محفّز.
-   */
-  reviewDueAt?: string | null;
   /**
    * تختفي المقالة المؤرشفة عن القراء بعد نشر التغيير، ويبقى معرّفها محجوزًا. الأرشفة بدل الحذف.
    */
@@ -878,7 +881,6 @@ export interface Article {
    * تُحوَّل روابط هذه المقالة إلى المقالة المختارة. اتركه فارغًا ليرى الزائر صفحة «مقالة مؤرشفة».
    */
   mergedInto?: (number | null) | Article;
-  publishedAt?: string | null;
   titleKey?: string | null;
   latestNode?: (number | null) | ClassificationNode;
   lastEditedBy?: (number | null) | User;
@@ -2611,10 +2613,8 @@ export interface ArticlesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
-  code?: T;
-  slug?: T;
   level?: T;
-  versionNumber?: T;
+  stage?: T;
   correction?:
     | T
     | {
@@ -2622,16 +2622,18 @@ export interface ArticlesSelect<T extends boolean = true> {
         note?: T;
         reason?: T;
       };
-  stage?: T;
+  slug?: T;
+  code?: T;
+  versionNumber?: T;
   reviewLevel?: T;
+  publishedAt?: T;
+  reviewedAt?: T;
+  reviewDueAt?: T;
   featured?: T;
   featuredOrder?: T;
   featuredUntil?: T;
-  reviewedAt?: T;
-  reviewDueAt?: T;
   archived?: T;
   mergedInto?: T;
-  publishedAt?: T;
   titleKey?: T;
   latestNode?: T;
   lastEditedBy?: T;
@@ -4184,6 +4186,26 @@ export interface PayloadJobsStatsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "today_widget".
+ */
+export interface TodayWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'medium' | 'large' | 'x-large' | 'full';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "latest-articles_widget".
+ */
+export interface LatestArticlesWidget {
+  data?: {
+    [k: string]: unknown;
+  };
+  width: 'small' | 'medium' | 'large' | 'x-large' | 'full';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,6 +1,7 @@
 import { Link } from '@payloadcms/ui'
 import type { WidgetServerProps } from 'payload'
 
+import { Gate } from '@/components/admin/StageGate'
 import { launchState } from '@/dashboard/data'
 import type { LaunchItem } from '@/dashboard/launch'
 import { ar } from '@/i18n/ar'
@@ -50,8 +51,13 @@ export async function LaunchWidget({ req }: WidgetServerProps) {
                 ) : null}
               </th>
               <td>
-                {ok ? t.met : <strong>{t.unmet}</strong>}
-                {count?.of ? ` (${count.met}/${count.of})` : null}
+                <span className="mk-stage" data-stage={ok ? 'published' : 'draft'}>
+                  <Gate stage={ok ? 'published' : 'draft'} />
+                  <span>
+                    {ok ? t.met : t.unmet}
+                    {count?.of ? ` (${count.met}/${count.of})` : null}
+                  </span>
+                </span>
               </td>
             </tr>
           ))}

@@ -396,7 +396,7 @@ The sizes (10 articles and 20 terms) are starting values of ours, since the poli
 
 ## Importing existing content (P6-01)
 
-`/admin/import` («استيراد المحتوى», at the top of the menu), for editors and the Super Admin. Nothing to configure. Files are read in the editor's browser (`mammoth`, `read-excel-file`, loaded when a file is chosen) and are not kept; what they hold is saved through the site's API as that editor, so an editor can only place articles inside their own scope. Everything created is in the audit log.
+`/admin/import` («استيراد المحتوى», under «المقالات» in the menu), for editors and the Super Admin. Nothing to configure. Files are read in the editor's browser (`mammoth`, `read-excel-file`, loaded when a file is chosen) and are not kept; what they hold is saved through the site's API as that editor, so an editor can only place articles inside their own scope. Everything created is in the audit log.
 
 **Order:** authors and references first, then articles, since a sheet of articles names both.
 

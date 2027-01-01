@@ -7,12 +7,14 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import {
+  latestArticles,
   launchState,
   myQueue,
   pendingRevisions,
   production,
   recentActivity,
   reviewDue,
+  today,
 } from '@/dashboard/data'
 import config from '@/payload.config'
 import type { Article, ClassificationNode, User } from '@/payload-types'
@@ -143,6 +145,12 @@ describe('Dashboard widgets', () => {
     expect(ids((await pendingFor(outsider)).items)).not.toContain(request.id)
     expect(await pendingFor(superAdmin)).toMatchObject({ view: 'all' })
     expect(ids((await pendingFor(superAdmin)).items)).toContain(request.id)
+    // The top of the dashboard: it waits on the editor, not on whoever sent it.
+    const waits = async (user: User) =>
+      (await today(await reqAs(user)))!.items.filter((i) => i.kind !== 'overdue').map((i) => i.id)
+    expect(await waits(editor)).toContain(request.id)
+    expect(await waits(outsider)).not.toContain(request.id)
+    expect(await waits(reviewer)).not.toContain(request.id)
     const mine = await pendingFor(reviewer)
     expect(mine.view).toBe('mine')
     // Reviewers cannot read other accounts: the widget names no one for them.
@@ -155,6 +163,10 @@ describe('Dashboard widgets', () => {
       ...as(editor),
     })
     expect(ids((await pendingFor(editor)).items)).not.toContain(request.id)
+    expect((await today(await reqAs(reviewer)))!.items[0]).toMatchObject({
+      kind: 'sentBack',
+      id: request.id,
+    })
     const sentBack = (await myQueue(await reqAs(reviewer)))!.sentBack
     expect(sentBack.find((r) => r.id === request.id)?.article?.id).toBe(article.id)
   })
@@ -196,6 +208,24 @@ describe('Dashboard widgets', () => {
     expect(row).toMatchObject({ status: 'published', editor: { id: editor.id } })
     const outside = (await recentActivity(await reqAs(outsider)))!
     expect(ids(outside.items)).not.toContain(article.id)
+  })
+
+  it('latest articles: each with its stage, in the viewer’s scope, nothing before 2FA', async () => {
+    const article = await liveArticle()
+    const row = async (user: User) =>
+      (await latestArticles(await reqAs(user)))!.find((a) => a.id === article.id)
+    expect(await row(editor)).toMatchObject({ stage: 'published', edited: false })
+    await payload.update({
+      collection: 'articles',
+      id: article.id,
+      data: { summary: 'تعديل لم يُنشر' },
+      draft: true,
+      ...as(editor),
+    })
+    expect(await row(editor)).toMatchObject({ stage: 'published', edited: true })
+    expect(await row(outsider)).toBeUndefined()
+    expect(await latestArticles(await reqAs(editor, false))).toBeNull()
+    expect(await today(await reqAs(editor, false))).toBeNull()
   })
 
   it('production counts live articles by level, archived ones left out', async () => {
@@ -252,5 +282,7 @@ describe('Dashboard widgets', () => {
     expect(await pendingRevisions(req)).toBeNull()
     expect(await production(req)).toBeNull()
     expect(await launchState(req)).toBeNull()
+    expect(await today(req)).toBeNull()
+    expect(await latestArticles(req)).toBeNull()
   })
 })

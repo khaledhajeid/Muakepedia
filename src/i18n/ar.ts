@@ -733,6 +733,12 @@ export const ar = {
   },
   /** The pre-publication quality checklist (P2-21; Doc 2 Appendix A, table 13). */
   checklist: {
+    brief: {
+      title: 'شروط النشر التي لم تكتمل',
+      more: (n: number) => `و${n} غيرها. التفاصيل في تبويب «قائمة الجودة».`,
+      where: 'التفاصيل في تبويب «قائمة الجودة».',
+      ready: 'استوفت المقالة شروط النشر كلها.',
+    },
     singular: 'قائمة جودة معتمدة',
     plural: 'قوائم الجودة المعتمدة',
     description:
@@ -1582,6 +1588,10 @@ export const ar = {
       underRevision: 'قيد المراجعة',
       withdrawn: 'مسحوبة',
     },
+    stageEdited: (stage: string) => `${stage}، وفيها تعديلات لم تُنشر`,
+    stagePath: 'طريق المقالة إلى القراء',
+    stagePassed: '(مرّت بها)',
+    moreDetails: 'تفاصيل إضافية',
     reviewLevel: 'المراجعة المعلنة',
     reviewLevelHint: 'ما تعلنه صفحة المقالة، محسوبًا من المراجعات المسجلة وحدها.',
     reviewLevels: {
@@ -2552,6 +2562,27 @@ export const ar = {
   dashboard: {
     untitled: 'مقالة بلا عنوان',
     more: (n: number) => `و${n} غيرها`,
+    today: {
+      label: 'ما ينتظرك اليوم',
+      none: 'لا شيء ينتظرك الآن.',
+      noneHint: 'ما يُحال إليك من طلبات وملاحظات يظهر هنا أولًا.',
+      newArticle: 'مقالة جديدة',
+      sentBack: 'أعادها المحرر لتعدّلها',
+      revision: (from: string | null) => (from ? `تعديلات من ${from}` : 'تعديلات مقدَّمة'),
+      waitsOn: (editor: string) => `بانتظار ${editor}`,
+      overdue: 'حان موعد مراجعتها',
+      actions: {
+        sentBack: 'عدّلها',
+        revision: 'راجعها',
+        feedback: 'اقرأها',
+        overdue: 'افتحها',
+      },
+    },
+    latest: {
+      label: 'آخر المقالات',
+      none: 'لا مقالات بعد.',
+      all: 'كل المقالات',
+    },
     queue: {
       label: 'عملي الجاري',
       drafts: 'مسودات حفظتها ولم تُنشر',
@@ -2671,6 +2702,28 @@ export const ar = {
     titleSuffix: '— لوحة تحرير موسوعة مُواكب',
     description: 'لوحة التحرير لموسوعة مُواكب عربي العلمية.',
     panelName: 'لوحة التحرير',
+    nav: {
+      label: 'أقسام لوحة التحرير',
+      home: 'الرئيسية',
+      areas: {
+        articles: 'المقالات',
+        review: 'المراجعة',
+        terms: 'المصطلحات',
+        dossiers: 'الملفات البحثية',
+        tree: 'شجرة التصنيف',
+        library: 'المكتبة',
+        site: 'صفحات الموقع',
+        accounts: 'الحسابات والإعدادات',
+      },
+      /** An area's first section, where it would repeat the area's name. */
+      all: {
+        articles: 'كل المقالات',
+        dossiers: 'كل الملفات',
+        tree: 'مداخل الشجرة',
+      } as Partial<Record<string, string>>,
+      leave: 'تسجيل الخروج',
+      close: 'إغلاق القائمة',
+    },
     totpReset: {
       label: 'المصادقة الثنائية',
       description:

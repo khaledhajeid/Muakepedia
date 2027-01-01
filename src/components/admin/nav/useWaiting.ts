@@ -1,6 +1,6 @@
 'use client'
 
-import { Link, useAuth, useConfig } from '@payloadcms/ui'
+import { useAuth, useConfig } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
@@ -9,13 +9,12 @@ import { ar } from '@/i18n/ar'
 const t = ar.revisions.badge
 
 /**
- * At the top of the admin's navigation: the revision requests waiting on the signed-in
- * person, with a link to them. Editors (and the Super Admin) see requests pending their
- * review; reviewers see their requests sent back for changes. Hidden when there are none.
- * The count comes from the collection's own access (each editor counts only their queue)
- * and is refreshed on every navigation.
+ * The revision requests waiting on the signed-in person (P2-12), and the list that shows them.
+ * Editors (and the Super Admin) see requests pending their review; reviewers see their requests
+ * sent back for changes. The count comes from the collection's own access (each editor counts
+ * only their queue) and is refreshed on every navigation. Null when there are none.
  */
-export function RevisionBadge() {
+export function useWaiting(): { count: number; href: string; label: string } | null {
   const { user } = useAuth<{ id: number; role?: string }>()
   const pathname = usePathname()
   const {
@@ -48,15 +47,11 @@ export function RevisionBadge() {
   }, [api, pathname, reviewer, serverURL, status, user?.role, userId])
 
   if (!count) return null
-
-  const href = `${admin}/collections/revision-requests?${new URLSearchParams({
-    'where[status][equals]': status,
-  })}`
-
-  return (
-    <Link className="mk-revision-badge" href={href} prefetch={false}>
-      <span>{reviewer ? t.reviewer : t.editor}</span>
-      <span className="mk-revision-badge__count">{count}</span>
-    </Link>
-  )
+  return {
+    count,
+    href: `${admin}/collections/revision-requests?${new URLSearchParams({
+      'where[status][equals]': status,
+    })}`,
+    label: reviewer ? t.reviewer : t.editor,
+  }
 }

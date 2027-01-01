@@ -7,6 +7,7 @@ import config from '../../src/payload.config.js'
 import type { Article, ClassificationNode, User } from '../../src/payload-types'
 import { publishable } from '../helpers/checklist'
 import { expectNoA11yViolations } from '../helpers/a11y'
+import { openDetails } from '../helpers/articleForm'
 import { login } from '../helpers/login'
 import { testUser } from '../helpers/seedUser'
 import { cleanupTree, codeMaker } from '../helpers/tree'
@@ -300,7 +301,7 @@ test.describe('Role paths', () => {
       await page.goto('/admin')
       const menu = page.locator('nav')
       for (const path of has) {
-        await expect(menu.locator(`a[href$="/admin${path}"]`), path).toHaveCount(1)
+        await expect(menu.locator(`a[href$="/admin${path}"]`), path).not.toHaveCount(0)
       }
       for (const path of not) {
         await expect(menu.locator(`a[href$="/admin${path}"]`), path).toHaveCount(0)
@@ -337,7 +338,6 @@ test.describe('Role paths', () => {
 
     // The editor is told at the top of the menu, and sends it back saying why.
     await editor.goto('/admin')
-    await editor.locator('#nav-toggler button').first().click()
     await editor.locator('.mk-revision-badge').click()
     await editor.locator('table').getByRole('link').first().click()
     const review = editor.locator('.mk-review')
@@ -424,6 +424,7 @@ test.describe('Role paths', () => {
     const own = await article('مقالة المحرر')
     await editArticle(editor, own.id)
     await editor.locator('#field-summary').fill('نشره المحرر.')
+    await openDetails(editor)
     await editor.locator('#field-featured').check()
     await sign(editor)
     await publishButton(editor).click()
@@ -444,6 +445,7 @@ test.describe('Role paths', () => {
     await expect(editor.getByRole('button', { name: 'حذف' })).toHaveCount(0)
     await editor.keyboard.press('Escape')
     expect(await api(editor, 'DELETE', `/articles/${own.id}`)).toBe(403)
+    await openDetails(editor)
     await editor.locator('#field-archived').check()
     await publishButton(editor).click()
     await expect.poll(async () => (await stored(own.id)).archived).toBe(true)
