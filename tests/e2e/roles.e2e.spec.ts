@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import config from '../../src/payload.config.js'
 import type { Article, ClassificationNode, User } from '../../src/payload-types'
 import { publishable } from '../helpers/checklist'
+import { expectNoA11yViolations } from '../helpers/a11y'
 import { login } from '../helpers/login'
 import { testUser } from '../helpers/seedUser'
 import { cleanupTree, codeMaker } from '../helpers/tree'
@@ -540,19 +541,28 @@ test.describe('Role paths', () => {
     await expect.poll(async () => (await invited())?.role).toBe('editor')
     const account = await invited()
 
+    // No email provider here, so the link is the Super Admin's to copy and hand over.
+    const handed = admin.getByLabel('رابط اختيار كلمة المرور')
+    await expect(handed).toBeFocused()
+    const link = new URL(await handed.inputValue()).pathname
+    await expectNoA11yViolations(admin, { include: '.mk-invite' })
+    await admin.screenshot({ path: testInfo.outputPath('invite-link.png'), fullPage: true })
+    await admin.getByRole('button', { name: 'نسخ الرابط' }).click()
+    await expect(admin.locator('.mk-invite-link__status')).not.toBeEmpty()
+
     // Their domain is the Super Admin's to give.
     await admin.goto(`/admin/collections/users/${account.id}`)
     await pick(admin, admin.locator('#field-scopeNodes'), domainA.nameAr)
     await admin.locator('#action-save').click()
     await expect.poll(async () => (await invited()).scopeNodes).toEqual([domainA.id])
 
-    // The link in the email leads to a password, then to the authenticator, then to work.
+    // The link leads to a password, then to the authenticator, then to work.
     const context = await browser.newContext({
       baseURL: testInfo.project.use.baseURL,
       locale: 'ar',
     })
     const page = await context.newPage()
-    await page.goto(`/admin/reset/${account.resetPasswordToken}`)
+    await page.goto(link)
     // Typing before the form is hydrated is lost, so it is filled again until it is taken.
     await expect(async () => {
       if (/\/admin\/reset/.test(page.url())) {

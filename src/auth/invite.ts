@@ -5,6 +5,7 @@ import { totpAccess } from 'payload-totp'
 
 import { activeUser, relationId } from '@/access/roles'
 import { recordAudit } from '@/audit/AuditLog'
+import { emailConfigured } from '@/email/send'
 import { siteURL } from '@/email/site'
 import { renderEmail } from '@/email/template'
 import { ar } from '@/i18n/ar'
@@ -19,6 +20,10 @@ import type { User } from '@/payload-types'
  *   (Users' `enforceAccountRules`). Super Admin may also invite editors.
  * - The invite can be sent again (new token, old link dead) by Super Admin for any other
  *   active account, and by an editor for their own active reviewers.
+ * - When the email can't go out (no provider set up, or it failed), the Super Admin gets the
+ *   link itself, once, to hand over privately (P6-02). That grants nothing new: they may
+ *   already set any account's password. An editor never receives it, since whoever holds the
+ *   link chooses the account's password.
  *
  * Endpoints here sit outside payload-totp's access wrapper, so both check the 2FA-verified
  * session explicitly, like `reset-totp`.
@@ -53,8 +58,14 @@ const linkEmail = (spec: {
 const greetingFor = (user: Pick<User, 'name'>) =>
   user.name ? `${ar.email.hello} ${user.name}،` : `${ar.email.hello}،`
 
-/** Issues a fresh set-password token for `user` and emails the invite. The old link stops working. */
-export async function sendInvite(req: PayloadRequest, user: User): Promise<void> {
+/**
+ * Issues a fresh set-password token for `user` and emails the invite. The old link stops working.
+ * `sent` is whether the email went out; without a provider Payload would only log it.
+ */
+export async function sendInvite(
+  req: PayloadRequest,
+  user: User,
+): Promise<{ sent: boolean; url: string }> {
   const token = crypto.randomBytes(32).toString('hex')
   await req.payload.update({
     collection: 'users',
@@ -66,17 +77,26 @@ export async function sendInvite(req: PayloadRequest, user: User): Promise<void>
     overrideAccess: true,
     req,
   })
-  await req.payload.sendEmail({
-    to: user.email,
-    subject: ar.email.invite.subject,
-    ...linkEmail({
-      greeting: greetingFor(user),
-      body: ar.email.invite.body,
-      action: ar.email.invite.action,
-      url: setPasswordURL(token),
-      footer: ar.email.invite.footer,
-    }),
-  })
+  const url = setPasswordURL(token)
+  let sent = false
+  if (emailConfigured()) {
+    try {
+      await req.payload.sendEmail({
+        to: user.email,
+        subject: ar.email.invite.subject,
+        ...linkEmail({
+          greeting: greetingFor(user),
+          body: ar.email.invite.body,
+          action: ar.email.invite.action,
+          url,
+          footer: ar.email.invite.footer,
+        }),
+      })
+      sent = true
+    } catch (err) {
+      req.payload.logger.error({ err, msg: 'Invite email failed', userId: user.id })
+    }
+  }
   // The token update above names no field worth logging; the invite logs itself.
   await recordAudit(req, {
     action: 'invite',
@@ -84,7 +104,12 @@ export async function sendInvite(req: PayloadRequest, user: User): Promise<void>
     docId: user.id,
     docTitle: user.email,
   })
+  return { sent, url }
 }
+
+/** The link for an invite that wasn't emailed: the Super Admin's alone to hand over. */
+const linkFor = (actor: User | null, { sent, url }: { sent: boolean; url: string }) =>
+  !sent && actor?.role === 'superAdmin' ? { link: url } : {}
 
 /** Payload's own forgot-password email, in Arabic and linked to the site's own address. */
 export const forgotPasswordEmail = {
@@ -116,7 +141,7 @@ export type InviteInput = {
 export async function inviteAccount(
   req: PayloadRequest,
   input: InviteInput,
-): Promise<{ user: User; sent: boolean }> {
+): Promise<{ user: User; sent: boolean; link?: string }> {
   const actor = activeUser(req.user)
   const data: Partial<User> & { password: string } = {
     email: input.email,
@@ -144,13 +169,8 @@ export async function inviteAccount(
     req.context[INVITING] = previous
   }
   // The account stays even if the email fails; the invite can be sent again from its page.
-  try {
-    await sendInvite(req, user)
-    return { user, sent: true }
-  } catch (err) {
-    req.payload.logger.error({ err, msg: 'Invite email failed', userId: user.id })
-    return { user, sent: false }
-  }
+  const invite = await sendInvite(req, user)
+  return { user, sent: invite.sent, ...linkFor(actor, invite) }
 }
 
 /** Whether `actor` may (re)send an invite to `target`. */
@@ -168,6 +188,10 @@ const verifiedSession = async (req: PayloadRequest, roles: User['role'][]) =>
 
 const fail = (message: string, status: number) => Response.json({ message }, { status })
 
+/** A reply that may carry a set-password link: never kept by a browser or a cache. */
+const privately = (body: object, status = 200) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
+
 /** POST /api/users/invite {email, name, role?, supervisor?}: create an account and invite it. */
 export const inviteEndpoint: Endpoint = {
   path: '/invite',
@@ -181,13 +205,13 @@ export const inviteEndpoint: Endpoint = {
     if (!email) return fail(ar.users.invite.errors.email, 400)
     const supervisor = Number(body?.supervisor)
     try {
-      const { user, sent } = await inviteAccount(req, {
+      const { user, sent, link } = await inviteAccount(req, {
         email,
         name: typeof body?.name === 'string' ? body.name : null,
         role: body?.role === 'editor' ? 'editor' : 'reviewer',
         supervisor: Number.isInteger(supervisor) && supervisor > 0 ? supervisor : null,
       })
-      return Response.json({ id: user.id, sent }, { status: 201 })
+      return privately({ id: user.id, sent, link }, 201)
     } catch (err) {
       if (err instanceof ValidationError) {
         const first = err.data?.errors?.[0]
@@ -224,13 +248,16 @@ export const resendInviteEndpoint: Endpoint = {
       throw err
     }
     // Accounts the actor may not manage look the same as missing ones.
-    if (!canInvite(activeUser(req.user), target)) return fail(req.t('error:notFound'), 404)
-    try {
-      await sendInvite(req, target)
-    } catch (err) {
-      req.payload.logger.error({ err, msg: 'Invite email failed', userId: target.id })
+    const actor = activeUser(req.user)
+    if (!canInvite(actor, target)) return fail(req.t('error:notFound'), 404)
+    // Refused before a new token is written: it would end a link the Super Admin handed over.
+    if (!emailConfigured() && actor?.role !== 'superAdmin') {
+      return fail(ar.users.invite.errors.noEmail, 503)
+    }
+    const invite = await sendInvite(req, target)
+    if (!invite.sent && actor?.role !== 'superAdmin') {
       return fail(ar.users.invite.errors.send, 502)
     }
-    return Response.json({ ok: true })
+    return privately({ ok: true, sent: invite.sent, ...linkFor(actor, invite) })
   },
 }

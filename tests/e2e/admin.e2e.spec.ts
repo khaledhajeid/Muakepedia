@@ -621,7 +621,7 @@ test.describe('Admin Panel', () => {
     }
   })
 
-  test('an editor invites a reviewer from the users list and can send the invite again', async ({
+  test('an editor invites a reviewer from the users list; without email the Super Admin has the link', async ({
     browser,
   }, testInfo) => {
     const payload = await getPayload({ config })
@@ -667,7 +667,14 @@ test.describe('Admin Panel', () => {
         fullPage: true,
       })
       await resend.click()
-      await expect(editorPage.getByText('أُرسلت الدعوة من جديد.')).toBeVisible()
+      // No email provider here: the editor is sent to the Super Admin, and shown no link.
+      await expect(editorPage.getByText('اطلب من المدير العام رابط الدعوة')).toBeVisible()
+      await expect(editorPage.locator('.mk-invite-link')).toHaveCount(0)
+
+      await page.goto(`/admin/collections/users/${docs[0]!.id}`)
+      await page.getByRole('button', { name: 'إعادة إرسال الدعوة' }).click()
+      await expect(page.getByLabel('رابط اختيار كلمة المرور')).toHaveValue(/\/admin\/reset\/\w+$/)
+      await page.screenshot({ path: testInfo.outputPath('invite-link.png'), fullPage: true })
       // The audit log and the site pages are Super Admin's alone: not even in an editor's menu.
       for (const href of ['/collections/audit-log', '/collections/team-members', '/globals/home']) {
         await expect(editorPage.locator(`a[href$="${href}"]`)).toHaveCount(0)
@@ -676,7 +683,7 @@ test.describe('Admin Panel', () => {
       // Super Admin sees both invites in the log, and can open the account from an entry.
       await page.goto('/admin/collections/audit-log')
       const rows = page.locator('.table tbody tr').filter({ hasText: invitee })
-      await expect(rows.filter({ hasText: 'إرسال دعوة' })).toHaveCount(2)
+      await expect(rows.filter({ hasText: 'إصدار دعوة' })).toHaveCount(2)
       await expect(rows.filter({ hasText: 'إنشاء' })).toHaveCount(1)
       await page.screenshot({ path: testInfo.outputPath('audit-list.png'), fullPage: true })
       await rows.filter({ hasText: 'إنشاء' }).locator('a').first().click()

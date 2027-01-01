@@ -97,7 +97,7 @@ The Super Admin sets how long reports are kept: **Editorial standards → Record
 
 ## Email: Resend (P1-15)
 
-Staff invites and password resets are sent through [Resend](https://resend.com). Without `RESEND_API_KEY` Payload sends nothing and only logs each email's recipient and subject. That's fine locally, but in production invited reviewers would never get their link.
+Staff invites and password resets are sent through [Resend](https://resend.com). Without `RESEND_API_KEY` Payload sends nothing and only logs each email's recipient and subject. Until it is set up, the Super Admin gets each invite's link on screen and passes it on (below), and nobody can reset their own password by email.
 
 1. In Resend, **add and verify the sending domain** (the DNS records go in Cloudflare). Use a subdomain such as `mail.<domain>` so the main domain's mail setup stays separate.
 2. Create an API key with **Sending access** only, limited to that domain.
@@ -110,6 +110,8 @@ Staff invites and password resets are sent through [Resend](https://resend.com).
 | `NEXT_PUBLIC_SERVER_URL` | The site's public address, no trailing slash. Links in emails use it | no        |
 
 **Invites:** an editor invites a reviewer from the users list (Super Admin can invite editors too). The account gets a random password nobody knows. The email links to the admin's set-password page and is valid for 7 days. After setting a password, the reviewer signs in and sets up 2FA. If the link expires or is lost, use **Send invite again** on the account's page: it issues a new link and the old one stops working. Deactivating an account cancels any pending link.
+
+**When the email can't be sent** (Resend isn't set up, or it refused), the invite says so, and the Super Admin gets the set-password link once, with a copy button, to send to that person alone in a private chat. Whoever opens the link chooses the account's password, so editors never receive it: an editor who invites a reviewer then asks the Super Admin to open the account and press **Send invite again**. The same button serves someone who forgot their password while email is off.
 
 **Links never use the request's address.** They are always built from `NEXT_PUBLIC_SERVER_URL`, so a forged `Host` header can't redirect a token to another site. On Preview this means links point to production unless the variable is set for Preview too.
 
@@ -407,3 +409,21 @@ The sizes (10 articles and 20 terms) are starting values of ours, since the poli
 An article still holding a mark is refused when published.
 
 **Sheets.** `.xlsx` (the first sheet) or `.csv`, 500 rows at most, the first row holding the headings; the template has them all, with the accepted values on its second sheet. Names: «العائلة، الاسم», separated by semicolons. Dates: `2026-12-31`. A source tier missing from the sheet can be chosen for all its rows. A row with a problem is left out and says why; correct the file and send it again, as rows already saved are skipped (authors by name or ORCID, references by DOI or title and year, articles by title). Two different authors of the same name have to be added by hand.
+
+## Staff accounts: adding people (P6-02)
+
+Only the Super Admin adds editors and gives them their areas. Do it in this order, since a reviewer needs an editor to work under.
+
+1. **Editors.** Users → «دعوة حساب جديد» → name, email, role «محرر». Without email set up, copy the link shown and send it to that person alone (see Email above).
+2. **Their areas.** Open the new account and choose its areas of the tree. An area covers everything beneath it, so a whole domain is one choice. An editor with no area can't edit or publish any article.
+3. **Extra duties**, on the same page, if they have them: knowledge engineer (the tree and its proposals) or terminologist (verifying terms).
+4. **Reviewers.** Invite them with role «مراجع» and their supervising editor. They work in that editor's areas and need none of their own.
+5. **Link authors to accounts.** If someone on the staff also writes, choose their account on their author record. That is what keeps them from approving their own work.
+6. **When someone leaves**, untick «الحساب نشط». Never delete the account: its history stays.
+
+Before launch, check that:
+
+- every top-level domain with content has an editor;
+- each article has someone other than its authors to publish it. Nobody publishes an article that credits them, the Super Admin included, so one person alone can't both write and publish;
+- level D terms have two people to check them;
+- there is a **second Super Admin** (invite an editor, then change the role on their account). Only another Super Admin can reset a lost authenticator or send a new password link from the admin. With a single one, keep the password and the authenticator's backup somewhere safe.

@@ -73,10 +73,12 @@ describe('Invites', () => {
   })
 
   beforeEach(() => {
+    vi.stubEnv('RESEND_API_KEY', 're_test')
     sent = []
   })
 
   afterAll(async () => {
+    vi.unstubAllEnvs()
     sendEmail.mockRestore()
     adapterSend.mockRestore()
     await payload.delete({
@@ -191,9 +193,71 @@ describe('Invites', () => {
   it('keeps the account when the email fails, so the invite can be sent again', async () => {
     sendEmail.mockRejectedValueOnce(new Error('provider down'))
     const req = await reqAs(verified(editorA))
-    const { user, sent: delivered } = await inviteAccount(req, { email: email('bounce') })
+    const { user, sent: delivered, link } = await inviteAccount(req, { email: email('bounce') })
     expect(delivered).toBe(false)
+    expect(link).toBeUndefined()
     expect((await load(user.id)).supervisor).toBe(editorA.id)
+  })
+
+  it('without email, only the Super Admin gets the link, and it works once', async () => {
+    vi.stubEnv('RESEND_API_KEY', '')
+    const res = await inviteEndpoint.handler(
+      await reqAs(verified(superAdmin), { email: email('by-hand'), role: 'editor' }),
+    )
+    expect(res.status).toBe(201)
+    expect(res.headers.get('cache-control')).toBe('no-store')
+    const body = (await res.json()) as { id: number; sent: boolean; link: string }
+    expect(body.sent).toBe(false)
+    expect(tokenIn(body.link)).toBe((await load(body.id)).resetPasswordToken)
+
+    // Asked for again, the first link dies.
+    const again = await resendInviteEndpoint.handler(
+      await reqAs(verified(superAdmin), undefined, body.id),
+    )
+    const { link } = (await again.json()) as { link: string }
+    const use = (url: string) =>
+      payload.resetPassword({
+        collection: 'users',
+        data: { token: tokenIn(url) as string, password: 'Handed-Over-Pass-77' },
+        overrideAccess: true,
+      })
+    await expect(use(body.link)).rejects.toThrow()
+    await use(link)
+    await expect(use(link)).rejects.toThrow()
+    expect(sent).toHaveLength(0)
+  })
+
+  it('without email, an editor is told so, never given a link, and ends no earlier one', async () => {
+    vi.stubEnv('RESEND_API_KEY', '')
+    const res = await inviteEndpoint.handler(
+      await reqAs(verified(editorA), { email: email('editor-by-hand') }),
+    )
+    const text = await res.text()
+    expect(JSON.parse(text)).toEqual({ id: expect.any(Number), sent: false })
+    const { id } = JSON.parse(text) as { id: number }
+
+    const before = (await load(id)).resetPasswordToken
+    const again = await resendInviteEndpoint.handler(await reqAs(verified(editorA), undefined, id))
+    expect(again.status).toBe(503)
+    expect(await again.text()).not.toContain('/admin/reset/')
+    expect((await load(id)).resetPasswordToken).toBe(before)
+  })
+
+  it('a failed email gives the Super Admin the link, and an editor an error', async () => {
+    const resend = async (actor: User) =>
+      resendInviteEndpoint.handler(await reqAs(verified(actor), undefined, reviewerA.id))
+    sendEmail.mockRejectedValueOnce(new Error('provider down'))
+    const given = (await (await resend(superAdmin)).json()) as { sent: boolean; link: string }
+    expect(given.sent).toBe(false)
+    expect(tokenIn(given.link)).toBe((await load(reviewerA.id)).resetPasswordToken)
+
+    sendEmail.mockRejectedValueOnce(new Error('provider down'))
+    const refused = await resend(editorA)
+    expect(refused.status).toBe(502)
+    expect(await refused.text()).not.toContain('/admin/reset/')
+
+    // Once the email goes out, nobody is shown the link.
+    expect(await (await resend(superAdmin)).json()).toEqual({ ok: true, sent: true })
   })
 
   it('sends again with a new link, only to accounts the actor manages', async () => {

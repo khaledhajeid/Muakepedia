@@ -139,7 +139,7 @@ _Docs 1–2 = `docs/reference/01-…` (theoretical framework) and `02-…` (edit
 ## Phase 6 — Launch
 
 - [x] **P6-01** Content import tooling (articles/authors/references from existing sources) — _«استيراد المحتوى» at `/admin/import`, for editors and the Super Admin (`src/import`, `src/components/admin/import`). **Word** (`.docx`, up to 20 at once): title, headings, lists, tables, footnotes and links become a draft in the editor's own blocks; images and equations leave a mark where they stood, and an article still holding one can't be published. **Sheets** (`.xlsx`, `.csv`, up to 500 rows) of authors, references and articles: a template to download, every row checked and its problems named before anything is saved, rows already in the encyclopedia left out so a file can be sent again. Files are read in the browser and saved through the collections' own API, so no new endpoint, and access, checks and the audit log apply as for anything typed in. Not covered: references written as text in a Word file stay text. Steps in docs/OPERATIONS.md_
-- [ ] **P6-02** Create real admin accounts, scopes, reviewers
+- [~] **P6-02** Create real admin accounts, scopes, reviewers — _Ready for people; none added yet: the owner is the only account for now (2027-01-01). Until a domain lets email out (P6-03), the Super Admin gets each invite's set-password link on screen to hand over (`src/auth/invite.ts`); before, such an invite said it was sent. Steps and a pre-launch check in docs/OPERATIONS.md («Staff accounts»). **Left:** editors with their areas, their reviewers, and a second Super Admin_
 - [ ] **P6-03** Domain + DNS (Cloudflare) + Vercel production
 - [ ] **P6-04** Staging UAT with editors; fix list
 - [ ] **P6-05** Editor & reviewer guide (Arabic)

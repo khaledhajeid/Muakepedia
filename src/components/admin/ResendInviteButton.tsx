@@ -5,12 +5,15 @@ import { useState } from 'react'
 
 import { ar } from '@/i18n/ar'
 
+import { InviteLink } from './InviteLink'
+
 const t = ar.users.invite
 
 /**
  * On an account's page: email a fresh set-password link (the old one stops working).
  * Shown to Super Admin for other accounts and to an editor for their own reviewers; the
- * server checks the same (src/auth/invite.ts).
+ * server checks the same (src/auth/invite.ts). When the email can't go out, the Super Admin
+ * gets the link here to hand over.
  */
 export function ResendInviteButton() {
   const { user } = useAuth<{ id: number; role?: string }>()
@@ -24,6 +27,7 @@ export function ResendInviteButton() {
     },
   } = useConfig()
   const [busy, setBusy] = useState(false)
+  const [link, setLink] = useState<string | null>(null)
 
   const supervisorId =
     supervisor && typeof supervisor === 'object' ? (supervisor as { id: number }).id : supervisor
@@ -38,9 +42,10 @@ export function ResendInviteButton() {
         method: 'POST',
         credentials: 'include',
       })
-      const body = (await res.json().catch(() => ({}))) as { message?: string }
+      const body = (await res.json().catch(() => ({}))) as { message?: string; link?: string }
       if (!res.ok) throw new Error(body.message ?? t.errors.failed)
-      toast.success(t.resend.done)
+      if (body.link) setLink(body.link)
+      else toast.success(t.resend.done)
     } catch (err) {
       toast.error(err instanceof Error && err.message ? err.message : t.errors.failed)
     } finally {
@@ -51,10 +56,14 @@ export function ResendInviteButton() {
   return (
     <div className="field-type mk-totp-reset">
       <p className="mk-totp-reset__label">{t.resend.label}</p>
-      <p className="field-description">{t.resend.description}</p>
-      <Button buttonStyle="secondary" size="small" disabled={busy} onClick={send}>
-        {t.resend.button}
-      </Button>
+      {!link && <p className="field-description">{t.resend.description}</p>}
+      {link ? (
+        <InviteLink link={link} onDone={() => setLink(null)} />
+      ) : (
+        <Button buttonStyle="secondary" size="small" disabled={busy} onClick={send}>
+          {t.resend.button}
+        </Button>
+      )}
     </div>
   )
 }
