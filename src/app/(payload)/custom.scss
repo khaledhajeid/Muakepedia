@@ -197,8 +197,32 @@ html[dir='rtl'] .template-default {
   color: var(--theme-error-500);
 }
 
+.mk-invite-link__field {
+  display: grid;
+  gap: calc(var(--base) / 4);
+  max-inline-size: 40rem;
+
+  input {
+    inline-size: 100%;
+    padding: calc(var(--base) * 0.4) calc(var(--base) * 0.6);
+    border: 1px solid var(--theme-elevation-400);
+    border-radius: var(--style-radius-s);
+    background: var(--theme-input-bg);
+    color: var(--theme-elevation-800);
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+}
+
+.mk-invite-link__status {
+  min-block-size: 1.5em;
+  margin: calc(var(--base) / 4) 0 0;
+  color: var(--theme-elevation-650);
+}
+
 .mk-invite__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: calc(var(--base) / 2);
   margin-block-start: var(--base);
 

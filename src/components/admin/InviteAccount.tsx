@@ -6,6 +6,8 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 
 import { ar } from '@/i18n/ar'
 
+import { InviteLink } from './InviteLink'
+
 const t = ar.users.invite
 
 type Editor = { id: number; email: string; name?: string | null }
@@ -32,6 +34,7 @@ export function InviteAccount() {
   const [supervisor, setSupervisor] = useState('')
   const [editors, setEditors] = useState<Editor[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [handOver, setHandOver] = useState<{ email: string; link: string } | null>(null)
 
   const isSuperAdmin = user?.role === 'superAdmin'
 
@@ -79,12 +82,17 @@ export function InviteAccount() {
           }),
         }),
       })
-      const body = (await res.json().catch(() => ({}))) as { message?: string; sent?: boolean }
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string
+        sent?: boolean
+        link?: string
+      }
       if (!res.ok) {
         setError(body.message ?? t.errors.failed)
         return
       }
       if (body.sent) toast.success(t.sent)
+      else if (body.link) setHandOver({ email: email.trim(), link: body.link })
       else toast.warning(t.createdNotSent)
       reset()
       setOpen(false)
@@ -94,6 +102,15 @@ export function InviteAccount() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (handOver) {
+    return (
+      <div className="mk-invite mk-invite--open">
+        <h2 className="mk-invite__title">{t.link.title(handOver.email)}</h2>
+        <InviteLink link={handOver.link} onDone={() => setHandOver(null)} />
+      </div>
+    )
   }
 
   if (!open) {

@@ -3,11 +3,14 @@ import { expect, type Page } from '@playwright/test'
 
 /**
  * What axe leaves out or cannot judge (P5-03), read from the rendered page. Each line names the
- * WCAG criterion it answers for.
+ * WCAG criterion it answers for. `include` limits it to one part of the page, as it does axe;
+ * the page's own width is always checked.
  */
-function beyondAxe(): string[] {
+function beyondAxe(include: string | null): string[] {
   const out: string[] = []
   const root = document.documentElement
+  const part = include ? document.querySelector(include) : document.body
+  if (!part) return [`nothing on the page matches ${include}`]
   const shown = (e: Element) => {
     const box = e.getBoundingClientRect()
     return box.width > 1 && box.height > 1 && getComputedStyle(e).visibility !== 'hidden'
@@ -20,15 +23,13 @@ function beyondAxe(): string[] {
     out.push(`1.4.10 page is ${root.scrollWidth}px wide in ${root.clientWidth}px`)
 
   // 1.3.1: Safari drops the list role of a list with no marker, unless the role is written.
-  for (const list of document.querySelectorAll('ul:not([role]), ol:not([role])')) {
+  for (const list of part.querySelectorAll('ul:not([role]), ol:not([role])')) {
     if (shown(list) && !list.closest('nav') && getComputedStyle(list).listStyleType === 'none')
       out.push(`1.3.1 list without a marker needs role="list": ${name(list)}`)
   }
 
   // 2.5.3: a control's spoken name holds the words it shows.
-  for (const control of document.querySelectorAll<HTMLElement>(
-    'a[aria-label], button[aria-label]',
-  )) {
+  for (const control of part.querySelectorAll<HTMLElement>('a[aria-label], button[aria-label]')) {
     const words = control.innerText.replace(/[[\]]/g, '').trim()
     if (words && shown(control) && !control.getAttribute('aria-label')!.includes(words))
       out.push(`2.5.3 the name leaves out what it shows: ${name(control)}`)
@@ -52,7 +53,7 @@ function beyondAxe(): string[] {
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
   }
   const paper = getComputedStyle(root).backgroundColor
-  for (const link of document.querySelectorAll('p a, li a, dd a, figcaption a')) {
+  for (const link of part.querySelectorAll('p a, li a, dd a, figcaption a')) {
     const parent = link.parentElement!
     const around = [...parent.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)
     if (around.join('').trim().length < 4 || !shown(link)) continue
@@ -66,7 +67,7 @@ function beyondAxe(): string[] {
 
   // 3.1.2: a Latin passage (two words on, so not a name or a code) is marked, or an Arabic
   // voice reads it.
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT)
   while (walker.nextNode()) {
     const parent = walker.currentNode.parentElement!
     if (parent.closest('[lang="en"], [aria-hidden="true"], script, style, .katex, pre, code'))
@@ -98,6 +99,6 @@ export async function expectNoA11yViolations(
       (v) =>
         `${v.id} (${v.impact}): ${v.nodes.length} node(s) — ${v.help} — ${v.nodes[0]?.target.join(' ')}`,
     ),
-    ...(await page.evaluate(beyondAxe)),
+    ...(await page.evaluate(beyondAxe, options.include ?? null)),
   ]).toEqual([])
 }
