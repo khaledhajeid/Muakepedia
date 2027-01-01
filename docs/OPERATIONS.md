@@ -427,3 +427,29 @@ Before launch, check that:
 - each article has someone other than its authors to publish it. Nobody publishes an article that credits them, the Super Admin included, so one person alone can't both write and publish;
 - level D terms have two people to check them;
 - there is a **second Super Admin** (invite an editor, then change the role on their account). Only another Super Admin can reset a lost authenticator or send a new password link from the admin. With a single one, keep the password and the authenticator's backup somewhere safe.
+
+## Launch content gate (P6-07)
+
+The Super Admin's dashboard has a widget, «جاهزية المحتوى للإطلاق», that checks what is published against the conditions of the editorial policy (chapter 15). If it isn't there, add it from the dashboard's own edit mode or reset the layout: a layout saved earlier doesn't pick up new widgets.
+
+| Condition            | Met when                                                                                                                                           |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Published articles   | There is at least one                                                                                                                              |
+| Review               | Every one has its level's minimum review, or was published by a recorded exception. Its page then states the review it had, or «دون مراجعة مكتملة» |
+| Checklists           | Every one has a signed checklist for its current version                                                                                           |
+| Pilot dossier        | A dossier approved for production has at least one published article                                                                               |
+| Term base            | There are published terms, and each has a source                                                                                                   |
+| Framework and policy | Both documents are published with their version number                                                                                             |
+| About page           | It has an introduction or text                                                                                                                     |
+
+The system can't judge the rest, so a person checks it before launch: no filler content, and no figures, reviewers or partners that are invented or unconfirmed.
+
+**The pilot dossier** follows the framework's appendix A:
+
+1. Create the dossier as «مقترح» with its rationale and scope.
+2. At least two people assess it independently, then the Super Admin records the selection decision, with the alternatives considered.
+3. Complete the seven sections, then record the decision approving it for production.
+4. Write, review and publish its first articles, and document their terms.
+5. Write down what worked, what didn't and what to change in the framework. The values the documents mark as proposals are then adjusted in «المعايير التحريرية».
+
+One person can't do it alone: it takes two assessors, and someone other than the author to review and publish.

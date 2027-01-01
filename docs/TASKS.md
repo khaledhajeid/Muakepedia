@@ -144,7 +144,7 @@ _Docs 1–2 = `docs/reference/01-…` (theoretical framework) and `02-…` (edit
 - [ ] **P6-04** Staging UAT with editors; fix list
 - [x] **P6-05** Editor & reviewer guide (Arabic) — _[EDITOR_GUIDE.md](EDITOR_GUIDE.md): first sign-in, who does what, writing, review, publishing, corrections, terms, dossiers, tree requests. Every quoted label checked against the admin's strings. Update its line on email notifications once P6-03 turns email on_
 - [ ] **P6-06** Go-live + post-launch monitoring
-- [ ] **P6-07** Launch content gate (Doc 2 §15): only content meeting its level's minimum review, or labelled with the review it actually had; no placeholder content, invented stats, reviewers or partners; one pilot dossier documented end to end (Doc 1 Appendix A)
+- [~] **P6-07** Launch content gate (Doc 2 §15): only content meeting its level's minimum review, or labelled with the review it actually had; no placeholder content, invented stats, reviewers or partners; one pilot dossier documented end to end (Doc 1 Appendix A) — _**Built:** the Super Admin's dashboard checks the published content against §15 («جاهزية المحتوى للإطلاق», `src/dashboard/launch.ts`), and an article published by exception without a complete review now says so on its page (§15.1; owner's decision 2027-01-01, replacing P3-21's «omit»). Steps in docs/OPERATIONS.md («Launch content gate»). **Pilot topic (owner, 2027-01-01):** desalination brine and the Gulf's marine environment (MAK-ENV); a working plan of its sections is with the owner. **Left, for people:** the dossier's two assessments and decisions, its first articles and terms, publishing the framework, the editorial policy and the about page_
 
 ## Phase 7 — Post-launch
 

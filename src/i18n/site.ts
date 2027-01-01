@@ -471,7 +471,7 @@ export const ar = {
       specialist: 'مراجعة متخصصة',
       terminology: 'تدقيق مصطلحي مزدوج',
       editorial: 'مراجعة تحريرية',
-      none: 'بلا مراجعة مسجلة',
+      none: 'دون مراجعة مكتملة',
     },
     reviewDue: 'حان موعد مراجعتها الدورية',
     reading: 'القراءة',

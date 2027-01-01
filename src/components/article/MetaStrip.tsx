@@ -27,7 +27,8 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 /**
  * The article's facts under its title (P3-05): code, level, version (linking to its fixed,
  * citable address), publication and last review, the review it passed, reading time. Each
- * shows only when true of this article.
+ * shows only when true of this article. An article published by exception without the review
+ * its level asks for says so (Doc 2 §15.1).
  */
 export function MetaStrip({
   article,
@@ -39,8 +40,6 @@ export function MetaStrip({
   minutes: number
 }) {
   const { code, level, versionNumber: version, reviewLevel } = article
-  // No recorded review is no fact about the article, so it isn't shown (P3-21).
-  const reviewed = reviewLevel && reviewLevel !== 'none' ? reviewLevel : null
   return (
     <dl className="mk-meta">
       {code && (
@@ -63,9 +62,11 @@ export function MetaStrip({
       )}
       {facts.publishedAt && <Fact term={t.published}>{date(facts.publishedAt)}</Fact>}
       {facts.reviewedAt && <Fact term={t.reviewed}>{date(facts.reviewedAt)}</Fact>}
-      {(reviewed || facts.reviewDue) && (
+      {(reviewLevel || facts.reviewDue) && (
         <Fact term={t.review}>
-          {reviewed && <strong className="mk-meta__review">{t.reviewLevels[reviewed]}</strong>}
+          {reviewLevel && (
+            <strong className="mk-meta__review">{t.reviewLevels[reviewLevel]}</strong>
+          )}
           {facts.reviewDue && <span className="mk-meta__due">{t.reviewDue}</span>}
         </Fact>
       )}

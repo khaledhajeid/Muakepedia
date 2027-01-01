@@ -4,11 +4,16 @@ import { activeUser, isSuperAdmin } from '@/access/roles'
 import { scopeForRequest, scopeWhere } from '@/access/scope'
 import { verifiedStaff } from '@/access/tree'
 import { AUDIT_SLUG } from '@/audit/AuditLog'
+import { hasText } from '@/components/body/render'
+import { PUBLIC_DOSSIER_STATUSES } from '@/dossiers/rules'
+import { authorUsers, independentReviews } from '@/editorial/authorship'
 import { loadStandards } from '@/editorial/load'
+import { meetsReviewGate } from '@/editorial/review'
 import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { loadPoliciesHub } from '@/lib/policyPages'
 import { QUALITY_SAMPLES_SLUG } from '@/editorial/drawSample'
 import { isChecked } from '@/editorial/sampleChecks'
-import { REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
+import { isArticleLevel, REVIEW_LOOKAHEAD_DAYS } from '@/editorial/standards'
 import { LINK_CHECKS_SLUG } from '@/links/check'
 import type { SourceTier } from '@/lib/csl'
 import type { Article, AuditLog, Feedback, RevisionRequest, User } from '@/payload-types'
@@ -16,6 +21,7 @@ import { arabicEquivalents } from '@/terminology/load'
 import { PUBLIC_CONCEPT_STATUSES, termSourcesOf } from '@/terminology/rules'
 
 import { type LiveRow, productionOf, qualityOf, signedKey } from './indicators'
+import { dossiersOf, type LaunchResult, launchResults } from './launch'
 
 /*
  * What the admin dashboard's widgets show (P2-13). Every query runs with the viewer's own
@@ -499,4 +505,75 @@ export async function quality(req: PayloadRequest) {
     termsOf(req),
   ])
   return qualityOf(rows, standards, tiers, signed, equivalents, terms)
+}
+
+/* ------------------------------------------------------------ launch gate */
+
+export type LaunchState = { results: LaunchResult[]; excepted: number }
+
+/**
+ * Whether the published content meets the launch conditions (P6-07; Doc 2 §15), for the
+ * Super Admin. The articles' reviews are read past field access: they are hidden from an
+ * account credited on the article, the Super Admin's included, and would count as missing.
+ * Only totals leave this function.
+ */
+export async function launchState(req: PayloadRequest): Promise<LaunchState | null> {
+  if (!isSuperAdmin((await verifiedViewer(req)) as PayloadRequest['user'])) return null
+  const [live, hub, about, figures] = await Promise.all([
+    req.payload.find({
+      collection: 'articles',
+      where: LIVE,
+      pagination: false,
+      depth: 0,
+      select: {
+        level: true,
+        authors: true,
+        reviews: true,
+        reviewException: true,
+        primaryDossier: true,
+      },
+      overrideAccess: true,
+      req,
+    }),
+    loadPoliciesHub(req.payload),
+    req.payload.findGlobal({ slug: 'about', depth: 0, overrideAccess: false }),
+    quality(req),
+  ])
+  if (!figures) return null
+
+  let reviewed = 0
+  let excepted = 0
+  for (const a of live.docs as Article[]) {
+    const reviews = independentReviews(a.reviews ?? [], await authorUsers(req, a.authors))
+    if (isArticleLevel(a.level) && meetsReviewGate(a.level, reviews)) reviewed++
+    else if (a.reviewException?.granted) excepted++
+  }
+
+  const ids = dossiersOf(live.docs as Article[])
+  const dossiers = ids.length
+    ? (
+        await req.payload.count({
+          collection: 'dossiers',
+          where: and({ id: { in: ids } }, { status: { in: [...PUBLIC_DOSSIER_STATUSES] } }),
+          overrideAccess: false,
+          req,
+        })
+      ).totalDocs
+    : 0
+  const published = new Set(hub.documents.map((d) => d.slug))
+
+  return {
+    excepted,
+    results: launchResults({
+      articles: live.docs.length,
+      reviewed,
+      excepted,
+      checklist: figures.checklist,
+      terms: figures.terms,
+      dossiers,
+      framework: published.has('theoretical-framework'),
+      policy: published.has('editorial-policy'),
+      about: Boolean(about.intro?.trim()) || hasText(about.body),
+    }),
+  }
 }

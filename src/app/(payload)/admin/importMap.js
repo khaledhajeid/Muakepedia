@@ -64,6 +64,7 @@ import { ReviewDueWidget as ReviewDueWidget_65c86fe6078531b37ad6fe6820693a6a } f
 import { ActivityWidget as ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9 } from '../../../components/admin/dashboard/ActivityWidget'
 import { ProductionWidget as ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6 } from '../../../components/admin/dashboard/ProductionWidget'
 import { QualityWidget as QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908 } from '../../../components/admin/dashboard/QualityWidget'
+import { LaunchWidget as LaunchWidget_854bf80abeb088a6331d44c5d415eac2 } from '../../../components/admin/dashboard/LaunchWidget'
 import { AuditWidget as AuditWidget_625bd964ee5c9578df4761c6e4f79b01 } from '../../../components/admin/dashboard/AuditWidget'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { S3ClientUploadHandler as S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24 } from '@payloadcms/storage-s3/client'
@@ -136,6 +137,7 @@ export const importMap = {
   "/components/admin/dashboard/ActivityWidget#ActivityWidget": ActivityWidget_c5ce5cfd1fbd6db4f99a4dd11ec754f9,
   "/components/admin/dashboard/ProductionWidget#ProductionWidget": ProductionWidget_51ee23d0531122c7ab8d1ca5501846b6,
   "/components/admin/dashboard/QualityWidget#QualityWidget": QualityWidget_f4270ed5bff66ba6e7f64eb1c5667908,
+  "/components/admin/dashboard/LaunchWidget#LaunchWidget": LaunchWidget_854bf80abeb088a6331d44c5d415eac2,
   "/components/admin/dashboard/AuditWidget#AuditWidget": AuditWidget_625bd964ee5c9578df4761c6e4f79b01,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/storage-s3/client#S3ClientUploadHandler": S3ClientUploadHandler_f97aa6c64367fa259c5bc0567239ef24
