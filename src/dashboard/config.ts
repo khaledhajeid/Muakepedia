@@ -1,12 +1,10 @@
-import type { DashboardConfig, WidgetInstance } from 'payload'
+import type { DashboardConfig } from 'payload'
 
 import { activeUser } from '@/access/roles'
 import { ar } from '@/i18n/ar'
 
 const t = ar.dashboard
 const dir = '/components/admin/dashboard'
-
-type Slug = Exclude<WidgetInstance['widgetSlug'], 'collections'>
 
 /**
  * The admin dashboard (P2-13), on Payload's modular dashboard: each person can move, resize,
@@ -89,13 +87,14 @@ export const dashboard: DashboardConfig = {
   defaultLayout: ({ req }) => {
     const role = activeUser(req.user)?.role
     if (!role) return []
-    const half = (widgetSlug: Slug): WidgetInstance => ({ widgetSlug, width: 'medium' })
     return [
       { widgetSlug: 'today', width: 'full' },
-      half('latest-articles'),
-      half(
-        role === 'superAdmin' ? 'launch' : role === 'reviewer' ? 'pending-revisions' : 'my-queue',
-      ),
+      { widgetSlug: 'latest-articles', width: 'full' },
+      {
+        widgetSlug:
+          role === 'superAdmin' ? 'launch' : role === 'reviewer' ? 'pending-revisions' : 'my-queue',
+        width: 'full',
+      },
     ]
   },
 }

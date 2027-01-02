@@ -21,7 +21,7 @@ export async function AuditWidget({ req }: WidgetServerProps) {
       id="audit"
       title={t.label}
       count={links.broken}
-      footer={
+      more={
         links.broken
           ? {
               href: `${collections}/${LINK_CHECKS_SLUG}?where[status][equals]=broken`,

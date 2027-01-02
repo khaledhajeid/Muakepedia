@@ -57,7 +57,8 @@ function Gates() {
 
 /**
  * The top of the dashboard (P6-08): what waits on the person, each with the one thing to do
- * about it, and the way to start an article. With nothing waiting, the gates stand alone.
+ * about it, and the way to start an article. With nothing waiting, the seven gates stand
+ * in its place.
  */
 export async function TodayWidget({ req, permissions }: WidgetServerProps) {
   const waiting = await today(req)
@@ -70,7 +71,6 @@ export async function TodayWidget({ req, permissions }: WidgetServerProps) {
         <h1 className="mk-today__title" id="mk-widget-today">
           {t.label}
         </h1>
-        {total ? <span className="mk-widget__count">{total}</span> : null}
         {permissions.collections?.articles?.create ? (
           <Link className="mk-action" href={`${base}/articles/create`} prefetch={false}>
             {t.newArticle}
@@ -92,12 +92,14 @@ export async function TodayWidget({ req, permissions }: WidgetServerProps) {
         </ul>
       ) : (
         <div className="mk-today__none">
-          <p>{t.none}</p>
-          <p>{t.noneHint}</p>
+          <div>
+            <p>{t.none}</p>
+            <p>{t.noneHint}</p>
+          </div>
+          <Gates />
         </div>
       )}
       <More shown={items.length} total={total} />
-      <Gates />
     </section>
   )
 }

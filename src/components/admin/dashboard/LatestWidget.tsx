@@ -17,7 +17,7 @@ export async function LatestWidget({ req }: WidgetServerProps) {
     <Widget
       id="latest"
       title={t.label}
-      footer={
+      more={
         articles.length
           ? { href: `${adminRoute(req)}/collections/articles`, label: t.all }
           : undefined

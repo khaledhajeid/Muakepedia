@@ -32,6 +32,8 @@ export function NavClient({ areas, home }: { areas: NavArea[]; home: string }) {
   }, [hydrated, laptop, preferred, setNavOpen, tablet])
 
   const current = areas.find((area) => area.items.some((item) => isAt(pathname, item.href)))
+  // The last areas run the encyclopedia rather than fill it: named apart.
+  const management = areas.find((area) => area.id === 'site' || area.id === 'accounts')?.id
   const className = [
     'nav mk-nav',
     navOpen && 'nav--nav-open',
@@ -47,7 +49,7 @@ export function NavClient({ areas, home }: { areas: NavArea[]; home: string }) {
         <nav className="mk-nav__wrap" aria-label={t.label}>
           <Link className="mk-nav__brand" href={home} prefetch={false}>
             <img src="/brand/mark-light.png" alt="" width={40} height={40} />
-            <span>{ar.admin.shortName}</span>
+            <span>{ar.admin.menuName}</span>
           </Link>
           <ul className="mk-nav__areas">
             <li>
@@ -65,7 +67,8 @@ export function NavClient({ areas, home }: { areas: NavArea[]; home: string }) {
               const open = area === current
               const badge = area.id === 'review' ? waiting : null
               return (
-                <li key={area.id} className={open ? 'mk-nav__open' : undefined}>
+                <li key={area.id}>
+                  {area.id === management ? <p className="mk-nav__group">{t.management}</p> : null}
                   <Link
                     className={badge ? 'mk-nav__area mk-revision-badge' : 'mk-nav__area'}
                     href={badge?.href ?? area.items[0].href}

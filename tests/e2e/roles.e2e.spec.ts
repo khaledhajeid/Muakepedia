@@ -227,6 +227,11 @@ test.describe('Role paths', () => {
   /** Signs the quality checklist, as every published version asks of its editor. */
   const sign = async (page: Page) => {
     await page.getByText('قائمة الجودة', { exact: true }).click()
+    // The fields under the list are drawn once they are near the screen.
+    await page
+      .locator('.mk-checklist__items > li')
+      .last()
+      .evaluate((el) => el.scrollIntoView({ block: 'start' }))
     await page.getByLabel('أُقرّ، بصفتي المحرر العلمي، باستيفاء بنود القائمة').check()
   }
 

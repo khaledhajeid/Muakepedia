@@ -34,7 +34,7 @@ export function ChecklistBrief() {
               <li key={r.item}>{ar.checklist.items[r.item]}</li>
             ))}
           </ul>
-          <p>{left.length > SHOWN ? t.more(left.length - SHOWN) : t.where}</p>
+          <p>{t.summary(rows.length - left.length, rows.length)}</p>
         </>
       ) : (
         <p>{t.ready}</p>

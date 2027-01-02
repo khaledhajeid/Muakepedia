@@ -11,7 +11,11 @@ export async function openDetails(page: Page): Promise<void> {
     .locator('.collapsible__toggle')
   await expect(toggle).toBeVisible()
   await expect(async () => {
-    if (!(await inside.isVisible())) await toggle.click({ timeout: 2_000 })
+    if ((await toggle.getAttribute('class'))?.includes('--collapsed')) {
+      await toggle.click({ timeout: 2_000 })
+    }
+    // The admin draws fields only once they are near the screen.
+    await toggle.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await expect(inside).toBeVisible({ timeout: 2_000 })
   }).toPass({ timeout: 15_000 })
 }

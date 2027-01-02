@@ -626,7 +626,7 @@ test.describe('Admin Panel', () => {
       await login({ page: editorPage, user: editorLogin })
       await editorPage.goto('/admin')
       const today = editorPage.getByRole('region', { name: 'ما ينتظرك اليوم' })
-      await expect(today.locator('.mk-widget__count')).toHaveText('1')
+      await expect(today.getByRole('listitem')).toHaveCount(1)
       await today.getByRole('link', { name: article.titleAr }).click()
       await editorPage.waitForURL(`**/admin/collections/revision-requests/${requests[0].id}`)
       const review = editorPage.locator('.mk-review')
@@ -1080,6 +1080,8 @@ test.describe('Admin Panel', () => {
       await expect(items.nth(13)).toContainText('الموجز')
       await expect(items.nth(2)).toContainText('أقرّ به المحرر')
       await expect(items.nth(15)).toContainText('لم تُوقَّع بعد')
+      // The fields under the list are drawn once they are near the screen.
+      await items.nth(15).evaluate((el) => el.scrollIntoView({ block: 'start' }))
 
       await page.getByLabel('أُقرّ، بصفتي المحرر العلمي، باستيفاء بنود القائمة').check()
       // Autosaved as a draft; the server stamps the signature.

@@ -734,9 +734,8 @@ export const ar = {
   /** The pre-publication quality checklist (P2-21; Doc 2 Appendix A, table 13). */
   checklist: {
     brief: {
-      title: 'شروط النشر التي لم تكتمل',
-      more: (n: number) => `و${n} غيرها. التفاصيل في تبويب «قائمة الجودة».`,
-      where: 'التفاصيل في تبويب «قائمة الجودة».',
+      title: 'ما بقي قبل النشر',
+      summary: (done: number, of: number) => `استُوفي ${done} من ${of}. التفاصيل في «قائمة الجودة».`,
       ready: 'استوفت المقالة شروط النشر كلها.',
     },
     singular: 'قائمة جودة معتمدة',
@@ -1450,7 +1449,7 @@ export const ar = {
       review: 'المراجعة العلمية',
       checklist: 'قائمة الجودة',
       credits: 'الإسهام والإفصاح',
-      seo: 'محركات البحث والمشاركة',
+      seo: 'البحث والمشاركة',
     },
     creditsHint:
       'ما تعلنه صفحة المقالة عن المسؤولين عنها وعن تضارب المصالح واستعمال الأدوات الآلية (السياسة التحريرية §8 و§10). تُنشر المقالات كلها بترخيص المشاع الإبداعي، النسبة والمشاركة بالمثل (CC BY-SA 4.0).',
@@ -1589,8 +1588,6 @@ export const ar = {
       withdrawn: 'مسحوبة',
     },
     stageEdited: (stage: string) => `${stage}، وفيها تعديلات لم تُنشر`,
-    stagePath: 'طريق المقالة إلى القراء',
-    stagePassed: '(مرّت بها)',
     moreDetails: 'تفاصيل إضافية',
     reviewLevel: 'المراجعة المعلنة',
     reviewLevelHint: 'ما تعلنه صفحة المقالة، محسوبًا من المراجعات المسجلة وحدها.',
@@ -2699,6 +2696,7 @@ export const ar = {
   },
   admin: {
     shortName: 'موسوعة مُواكب',
+    menuName: 'مُواكب',
     titleSuffix: '— لوحة تحرير موسوعة مُواكب',
     description: 'لوحة التحرير لموسوعة مُواكب عربي العلمية.',
     panelName: 'لوحة التحرير',
@@ -2721,6 +2719,7 @@ export const ar = {
         dossiers: 'كل الملفات',
         tree: 'مداخل الشجرة',
       } as Partial<Record<string, string>>,
+      management: 'الإدارة',
       leave: 'تسجيل الخروج',
       close: 'إغلاق القائمة',
     },
