@@ -222,7 +222,14 @@ describe('Dashboard widgets', () => {
       draft: true,
       ...as(editor),
     })
-    expect(await row(editor)).toMatchObject({ stage: 'published', edited: true })
+    expect(await row(editor)).toMatchObject({ stage: 'published', edited: true, offSite: false })
+    await payload.update({
+      collection: 'articles',
+      id: article.id,
+      data: { _status: 'draft' },
+      ...as(editor),
+    })
+    expect(await row(editor)).toMatchObject({ edited: false, offSite: true })
     expect(await row(outsider)).toBeUndefined()
     expect(await latestArticles(await reqAs(editor, false))).toBeNull()
     expect(await today(await reqAs(editor, false))).toBeNull()

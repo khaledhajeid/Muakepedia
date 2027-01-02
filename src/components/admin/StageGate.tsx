@@ -40,8 +40,27 @@ export function Gate({ stage }: { stage: Stage }) {
   )
 }
 
-/** The gate and the stage's name; `edited`: a published article with changes not yet published. */
-export function StageGate({ stage, edited }: { stage: Stage; edited?: boolean }) {
+/**
+ * The gate and the stage's name; `edited`: a published article with changes not yet published;
+ * `offSite`: one unpublished since, its gate shut whatever its stage says.
+ */
+export function StageGate({
+  stage,
+  edited,
+  offSite,
+}: {
+  stage: Stage
+  edited?: boolean
+  offSite?: boolean
+}) {
+  if (offSite) {
+    return (
+      <span className="mk-stage" data-stage="draft">
+        <Gate stage="draft" />
+        <span>{t.stageOffSite}</span>
+      </span>
+    )
+  }
   return (
     <span className="mk-stage" data-stage={stage}>
       <Gate stage={stage} />

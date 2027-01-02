@@ -121,6 +121,72 @@ test.describe('Admin Panel', () => {
     await expectNoA11yViolations(page, { include: '.mk-nav' })
   })
 
+  test('on a laptop the menu stays as it was left, closed or open', async () => {
+    const menu = page.locator('.mk-nav')
+    const toggle = page.locator('.nav-toggler:visible').first()
+    for (const open of [false, true]) {
+      const saved = page.waitForResponse(
+        (r) => r.url().includes('/payload-preferences/nav') && r.request().method() === 'POST',
+      )
+      await toggle.click()
+      await saved
+      await page.reload()
+      // Long enough for the menu to be put back after the page is ready.
+      await page.waitForTimeout(1_000)
+      await expect(menu).toHaveClass(open ? /nav--nav-open/ : /^(?!.*nav--nav-open)/)
+    }
+  })
+
+  test('an unpublished article is not called published, and keeps its title on a phone', async () => {
+    const payload = await getPayload({ config })
+    const node = await payload.find({
+      collection: 'classification-nodes',
+      where: { level: { equals: 'L2' } },
+      limit: 1,
+    })
+    const article = await payload.create({
+      collection: 'articles',
+      data: {
+        titleAr: `مقالة للمرحلة ${Date.now()}`,
+        primaryNode: node.docs[0].id,
+        ...(await publishable(payload)),
+        _status: 'published',
+      } as unknown as RequiredDataFromCollectionSlug<'articles'>,
+      overrideAccess: true,
+    })
+    try {
+      await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: { summary: 'تعديل لم يُنشر' },
+        draft: true,
+        overrideAccess: true,
+      })
+      const viewport = page.viewportSize()!
+      await page.setViewportSize({ width: 375, height: 800 })
+      await page.goto('/admin')
+      const row = page.locator('.mk-latest li', { hasText: article.titleAr })
+      await expect(row).toContainText('وفيها تعديلات لم تُنشر')
+      expect((await row.getByRole('link').boundingBox())!.width).toBeGreaterThan(200)
+      await page.setViewportSize(viewport)
+
+      await payload.update({
+        collection: 'articles',
+        id: article.id,
+        data: { _status: 'draft' },
+        overrideAccess: true,
+      })
+      await page.goto('/admin')
+      await expect(row).toContainText('أُلغي نشرها')
+      await page.goto('/admin/collections/articles')
+      await expect(page.locator('tbody tr', { hasText: article.titleAr })).toContainText(
+        'أُلغي نشرها',
+      )
+    } finally {
+      await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+    }
+  })
+
   test('the dashboard opens with what waits, and its own parts pass the accessibility checks', async () => {
     await page.goto('/admin')
     await expect(page.getByRole('heading', { level: 1, name: 'ما ينتظرك اليوم' })).toBeVisible()
