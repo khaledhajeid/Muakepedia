@@ -2,7 +2,8 @@
 @import '../../fonts/fonts.css';
 
 /*
- * Muakepedia public design tokens — "critical edition apparatus".
+ * Muakepedia public design tokens: the Gates identity (P6-08). The logo's arch is the shape,
+ * each field of knowledge a gate of its own colour (src/brand), maroon the road they stand on.
  * Brand colours are binding (PRODUCT.md). Semantic tokens switch with the
  * reading theme; components use the semantic names, never raw hex.
  */
@@ -20,12 +21,15 @@
   --color-slate: #f8f9fa;
 
   /* Type */
-  --font-text: 'Amiri', 'Amiri Fallback', 'Noto Naskh Arabic', serif;
-  --font-label: 'Noto Sans Arabic', 'Noto Sans Arabic Fallback', system-ui, sans-serif;
+  --font-head: 'Alexandria', 'Alexandria Fallback', system-ui, sans-serif;
+  --font-text: 'IBM Plex Sans Arabic', 'Plex Arabic Fallback', system-ui, sans-serif;
+  --font-label: var(--font-text);
 
   /* Reading measure (~66 Arabic characters at body size) */
   --container-measure: 40rem;
   --container-page: 72rem;
+  /* The masthead, the home and the colophon. */
+  --container-site: 77.5rem;
 }
 
 /* Semantic tokens, resolved per theme */
@@ -37,11 +41,22 @@
   --color-rubric-hover: var(--rubric-hover);
   --color-rule: var(--rule);
   --color-rule-strong: var(--rule-strong);
+  --color-ground: var(--ground);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-control-ink: var(--control-ink);
+  --color-road: var(--road);
 }
 
 :root {
   color-scheme: light;
-  --paper: #f8f9fa;
+  --paper: #ffffff;
+  /* The rose ground: the home's opening, tinted panels, what the pointer is on. */
+  --ground: #f6e9ee;
+  --control: #5c1d3a;
+  --control-hover: #7a284e;
+  --control-ink: #ffffff;
+  --road: #5c1d3a;
   --ink: #1e1e24;
   --ink-muted: #55555f;
   --rubric: #5c1d3a;
@@ -57,6 +72,10 @@
   :root:not([data-theme='light']) {
     color-scheme: dark;
     --paper: #1e1e24;
+    --ground: #2f1a25;
+    --control: #7a284e;
+    --control-hover: #93365f;
+    --road: #5c1d3a;
     --ink: #fbf5f7;
     --ink-muted: #a9a3ac;
     --rubric: #d2a6b6;
@@ -72,6 +91,10 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --paper: #1e1e24;
+  --ground: #2f1a25;
+  --control: #7a284e;
+  --control-hover: #93365f;
+  --road: #5c1d3a;
   --ink: #fbf5f7;
   --ink-muted: #a9a3ac;
   --rubric: #d2a6b6;
@@ -191,7 +214,7 @@
     caret-color: var(--rubric);
   }
 
-  /* On paper the body sets at about 11.5pt rather than the screen's 19px. */
+  /* On paper the body sets at about 10.5pt rather than the screen's 17px. */
   @media print {
     html {
       font-size: calc(81.25% * var(--text-scale, 1));
@@ -199,8 +222,8 @@
   }
 
   body {
-    font-size: 1.1875rem;
-    line-height: 1.95;
+    font-size: 1.0625rem;
+    line-height: 1.9;
     font-feature-settings: 'kern', 'liga', 'calt';
     /* A word longer than the line breaks rather than push the page sideways (WCAG 1.4.10). */
     overflow-wrap: break-word;
@@ -235,13 +258,14 @@
   :focus-visible {
     outline: 2px solid var(--rubric);
     outline-offset: 3px;
-    border-radius: 1px;
+    border-radius: 4px;
   }
 
   h1,
   h2,
   h3,
   h4 {
+    font-family: var(--font-head);
     text-wrap: balance;
   }
 
@@ -281,8 +305,7 @@
     outline: none;
   }
 
-  /* Newsletter sign-up (P4-05): the suggest leaf's ruled field and its rubric action on one
-     line, in the label face; Turnstile and the status line beneath. Stands in the footer, the
+  /* Newsletter sign-up (P4-05): the search field's pill, its action inside it; Turnstile and the status line beneath. Stands in the footer, the
      home and the newsletter page, so it lives here rather than in the article sheet. */
   .mk-signup {
     max-width: 28rem;
@@ -322,32 +345,25 @@
   }
   .mk-signup__row {
     display: flex;
-    align-items: flex-end;
-    gap: 1rem;
-    margin-top: 0.25rem;
-    border-bottom: 1px solid var(--rule-strong);
-    transition:
-      border-color 160ms ease-out,
-      box-shadow 160ms ease-out;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding: 0.3125rem;
+    padding-inline-start: 1.25rem;
+    background: var(--paper);
+    border: 2px solid var(--rubric);
+    border-radius: 99px;
   }
   .mk-signup__row:focus-within {
-    border-bottom-color: var(--rubric);
-    box-shadow: 0 2px 0 0 var(--rubric);
-    /* Forced colours (Windows high contrast) drop shadows and draw this instead. */
-    outline: 2px solid transparent;
-  }
-  .mk-signup__row:has([aria-invalid='true']) {
-    border-bottom-color: var(--rubric);
+    outline: 2px solid var(--rubric);
+    outline-offset: 2px;
   }
   .mk-signup__input {
     flex: 1;
     min-width: 0;
     min-height: 2.75rem;
-    padding-block: 0.5rem;
     background: transparent;
     border: 0;
-    border-radius: 0;
-    font-family: var(--font-label);
     font-size: 1rem;
     color: var(--ink);
     text-align: left;
@@ -358,19 +374,20 @@
   .mk-signup__send {
     flex: none;
     min-height: 2.75rem;
-    padding-inline: 0.25rem;
-    font-family: var(--font-label);
-    font-size: 0.9375rem;
-    font-weight: 700;
-    color: var(--rubric);
+    padding-inline: 1.5rem;
+    border-radius: 99px;
+    background: var(--control);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--control-ink);
     cursor: pointer;
-    transition: color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .mk-signup__send:hover {
-    color: var(--rubric-hover);
+    background: var(--control-hover);
   }
   .mk-signup__send[aria-disabled='true'] {
-    color: var(--ink-muted);
+    opacity: 0.75;
     cursor: progress;
   }
   .mk-signup__verify {
@@ -496,6 +513,128 @@
     min-height: 2.75rem;
   }
 
+  /* The home's opening (P6-08): the seven fields as gates on a maroon road. A row holds seven,
+     four on a phone with the rest centred on a road of their own beneath; a field added later
+     takes the next place. */
+  .mk-gates {
+    --per: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 76rem;
+    margin-inline: auto;
+    isolation: isolate;
+  }
+  @media (width >= 48rem) {
+    .mk-gates {
+      --per: 7;
+    }
+  }
+  .mk-gates > li {
+    display: flex;
+    flex: 0 0 calc(100% / var(--per));
+  }
+  .mk-gates__way {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  .mk-gates > li:nth-child(n + 5) {
+    margin-top: 1.5rem;
+  }
+  @media (width >= 48rem) {
+    .mk-gates > li:nth-child(n + 5) {
+      margin-top: 0;
+    }
+    .mk-gates > li:nth-child(n + 8) {
+      margin-top: 1.5rem;
+    }
+  }
+  /* A gate comes up out of the road as the page opens, and grows a little under the pointer:
+     what stands below the road's line is cut off. */
+  .mk-gates__gate {
+    display: flex;
+    align-items: flex-end;
+    /* One height for every gate's place, so they all stand on one line. */
+    aspect-ratio: 100 / 164;
+    padding-inline: clamp(0.25rem, 0.6vw, 0.5rem);
+    clip-path: inset(-20% 0 0);
+  }
+  .mk-gates__gate > svg {
+    display: block;
+    width: 100%;
+    transform-origin: bottom;
+    transition: transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: mk-gate-up 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  a.mk-gates__way:is(:hover, :focus-visible) svg {
+    transform: scaleY(1.06);
+  }
+  @keyframes mk-gate-up {
+    from {
+      transform: translateY(35%);
+    }
+  }
+  .mk-gates__name {
+    position: relative;
+    flex: 1;
+    padding: 0.75rem 0.25rem;
+    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-wrap: balance;
+    color: #fff;
+  }
+  @media (width >= 48rem) {
+    .mk-gates__name {
+      padding: 1rem 0.5rem 1.25rem;
+      font-size: clamp(0.875rem, 1.25vw, 1rem);
+    }
+  }
+  /* The road runs from edge to edge, behind every name. */
+  .mk-gates__name::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 -100vw;
+    background: var(--road);
+  }
+  a.mk-gates__way:hover .mk-gates__name {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+  a.mk-gates__way:focus-visible {
+    outline: none;
+  }
+  a.mk-gates__way:focus-visible .mk-gates__name {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+    border-radius: 10px;
+  }
+
+  /* The colophon, the road's far side: the page's tokens on maroon in both themes. */
+  .mk-colophon {
+    --paper: #421429;
+    --ground: #5c1d3a;
+    --ink: #ffffff;
+    --ink-muted: #e6cfd8;
+    --rubric: #ffffff;
+    --rubric-hover: #f6c6dd;
+    --rule: #7a4a5f;
+    --link-rule: #c79db0;
+    --rule-strong: #ffffff;
+    --control: #ffffff;
+    --control-hover: #f6e9ee;
+    --control-ink: #5c1d3a;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
   /* Show the brand mark variant that matches the active theme */
   .theme-light-only {
     display: block;
@@ -517,6 +656,17 @@
       display: block;
     }
   }
+}
+
+/* The home's masthead stands on the opening's ground. Unlayered, like the rules below. */
+body:has([data-home-opening]) .mk-masthead {
+  background: var(--ground);
+  border-color: transparent;
+}
+
+/* A home with nothing but its opening: the road runs straight into the colophon. */
+body:has([data-home-opening]:last-child) .mk-colophon {
+  margin-top: 0;
 }
 
 /* A page with its own search field and the ways on (not found, error, tombstone): the

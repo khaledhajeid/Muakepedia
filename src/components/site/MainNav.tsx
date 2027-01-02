@@ -7,7 +7,7 @@ import { ar } from '@/i18n/site'
 
 import { ariaCurrent, type NavLink } from './nav'
 
-/** The sections in the masthead on wide screens, in the apparatus voice. */
+/** The sections in the masthead on wide screens; the current one on a tinted pill. */
 export function MainNav({ links }: { links: readonly NavLink[] }) {
   const pathname = usePathname()
   if (!links.length) return null
@@ -21,7 +21,7 @@ export function MainNav({ links }: { links: readonly NavLink[] }) {
               <Link
                 href={link.href}
                 aria-current={current}
-                className={`flex min-h-11 items-center px-3 font-label text-[0.9375rem] underline-offset-[0.6em] ${current ? 'text-rubric underline decoration-rule-strong' : 'text-ink no-underline hover:text-rubric'}`}
+                className={`flex min-h-11 items-center rounded-full px-4 text-base font-semibold no-underline transition-colors duration-150 ${current ? 'bg-ground text-rubric' : 'text-ink hover:bg-rubric/8 hover:text-rubric'}`}
               >
                 {link.label}
               </Link>

@@ -9,7 +9,7 @@ import { isCurrent } from './nav'
 import { SEARCH_PATH, SearchForm, SearchIcon } from './SearchForm'
 
 const iconLink =
-  'grid size-11 place-items-center text-ink-muted no-underline transition-colors duration-150 hover:text-rubric'
+  'grid size-11 place-items-center rounded-full text-ink no-underline transition-colors duration-150 hover:bg-rubric/8 hover:text-rubric'
 
 /**
  * The masthead's search: a field on wide screens, an icon to the search page on narrow

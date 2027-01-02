@@ -52,7 +52,14 @@ function beyondAxe(include: string | null): string[] {
     const [x, y] = [luminance(a), luminance(b)]
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
   }
-  const paper = getComputedStyle(root).backgroundColor
+  /** The colour behind an element: the nearest ground painted under it (the colophon's is maroon). */
+  const paper = (e: Element): string => {
+    for (let at: Element | null = e; at; at = at.parentElement) {
+      const ground = getComputedStyle(at).backgroundColor
+      if (!/^rgba\(.*, 0\)$|^transparent$/.test(ground)) return ground
+    }
+    return getComputedStyle(root).backgroundColor
+  }
   for (const link of part.querySelectorAll('p a, li a, dd a, figcaption a')) {
     const parent = link.parentElement!
     const around = [...parent.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent)
@@ -60,7 +67,7 @@ function beyondAxe(include: string | null): string[] {
     const style = getComputedStyle(link)
     const underlined =
       style.textDecorationLine.includes('underline') &&
-      contrast(style.textDecorationColor, paper) >= 3
+      contrast(style.textDecorationColor, paper(link)) >= 3
     if (!underlined && contrast(style.color, getComputedStyle(parent).color) < 3)
       out.push(`1.4.1 link in text can't be told from it: ${name(link)}`)
   }

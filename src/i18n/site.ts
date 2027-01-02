@@ -8,7 +8,6 @@ export const ar = {
     name: 'موسوعة مُواكب عربي العلمية',
     latinName: 'Muakepedia',
     description: 'موسوعة علمية عربية تنتظم مقالاتها في شجرة تصنيف معرفي.',
-    provenance: ['مقالات بأقلام متخصصين', 'مراجعة تحريرية', 'تصدر عن مُواكب عربي'],
     publisher: 'تصدر عن مُواكب عربي',
     /** The publisher's name as citations give it. */
     publisherName: 'مُواكب عربي',
@@ -94,13 +93,12 @@ export const ar = {
     allResults: (q: string) => `كل النتائج عن «${q}»`,
   },
   home: {
+    /** The home's title until the Home global gives another (P6-08). */
+    heroTitle: 'ادخل من أي باب',
     domainsHeading: 'مجالات المعرفة',
-    /** `version` already in Arabic-Indic digits. */
-    domainsNote: (version: string) => `شجرة التصنيف المعرفي، الإصدار ${version}`,
     featuredHeading: 'مقالات مختارة',
     featuredNote: 'يختارها المحررون',
     latestHeading: 'أحدث المقالات',
-    latestNote: 'بحسب تاريخ النشر',
     publishedOn: 'نُشرت في',
   },
   /** The public classification tree page (P3-03). */

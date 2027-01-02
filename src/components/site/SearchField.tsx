@@ -36,8 +36,7 @@ const DEBOUNCE_MS = 150
  * The search field's input with suggestions as the reader types (P3-13): an ARIA 1.2
  * combobox over a listbox of entries, the last option «all results». Arrows move through the
  * options, Enter opens one (or submits the form), Escape closes the list. The list is a
- * summoned leaf under the field's baseline (the Printed-Leaf Rule). Without script it is the
- * plain field of a GET form.
+ * panel under the field. Without script it is the plain field of a GET form.
  */
 export function SearchField({
   id,
@@ -156,7 +155,7 @@ export function SearchField({
         spellCheck={false}
         enterKeyHint="search"
         maxLength={200}
-        className={`min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none focus-visible:outline-none ${compact ? 'py-1 text-base' : 'py-2 text-xl'}`}
+        className={`min-w-0 flex-1 bg-transparent text-ink placeholder:text-ink-muted focus:outline-none focus-visible:outline-none ${compact ? 'py-1 text-[0.9375rem]' : 'py-2 text-base sm:text-lg'}`}
       />
       <ul
         id={listId}
@@ -165,16 +164,11 @@ export function SearchField({
         hidden={!expanded}
         // Pressing an option must not blur the field before the click lands.
         onMouseDown={(event) => event.preventDefault()}
-        className={`absolute top-full z-30 mt-0.5 border-b border-rule bg-paper ${compact ? 'border-t border-t-rule-strong -end-4 w-[26rem] max-w-[calc(100vw-1.5rem)] px-4 pb-1' : 'inset-x-0'}`}
+        className={`absolute top-full z-30 mt-2 rounded-2xl border border-rule bg-paper p-2 shadow-[0_12px_32px_-8px_rgb(66_20_41/0.25)] ${compact ? 'end-0 w-[26rem] max-w-[calc(100vw-1.5rem)]' : 'inset-x-0'}`}
       >
         {hits.map((hit, i) => (
           // The link itself is the option: an option may hold no control of its own.
-          <li
-            key={hit.href}
-            role="presentation"
-            onMouseEnter={() => setActive(i)}
-            className="group border-b border-rule"
-          >
+          <li key={hit.href} role="presentation" onMouseEnter={() => setActive(i)}>
             <Link
               id={optionId(i)}
               role="option"
@@ -182,16 +176,12 @@ export function SearchField({
               href={sitePath(hit.href)}
               tabIndex={-1}
               onClick={close}
-              className={`flex items-baseline justify-between gap-4 py-2.5 text-ink no-underline ${i === active ? 'text-rubric' : ''}`}
+              className={`flex items-baseline justify-between gap-4 rounded-xl px-4 py-2.5 no-underline ${i === active ? 'bg-ground text-rubric' : 'text-ink'}`}
             >
-              <span
-                className={`min-w-0 text-lg ${i === active ? 'underline decoration-rule-strong underline-offset-[0.35em]' : ''}`}
-              >
+              <span className="min-w-0">
                 <Highlighted text={hit.title} terms={terms} />
               </span>
-              <span className="shrink-0 font-label text-xs text-ink-muted">
-                {ar.search.kinds[hit.kind]}
-              </span>
+              <span className="shrink-0 text-sm text-ink-muted">{ar.search.kinds[hit.kind]}</span>
             </Link>
           </li>
         ))}
@@ -204,7 +194,7 @@ export function SearchField({
             close()
             input.current?.form?.requestSubmit()
           }}
-          className={`flex min-h-11 cursor-pointer items-center font-label text-sm text-rubric ${active === hits.length ? 'underline decoration-rule-strong underline-offset-[0.35em]' : ''}`}
+          className={`flex min-h-11 cursor-pointer items-center rounded-xl px-4 text-[0.9375rem] font-semibold text-rubric ${active === hits.length ? 'bg-ground' : ''}`}
         >
           {ar.search.allResults(query)}
         </li>

@@ -11,7 +11,7 @@ import { ThemeToggle } from './ThemeToggle'
 
 /**
  * The sections on narrow screens: a menu button in the masthead and, when open, the list
- * as apparatus rows in the page flow below it (nothing floats). Returns both as siblings
+ * as rows in the page flow below it (nothing floats). Returns both as siblings
  * so the masthead's wrapping row places them. Closes on navigation and on Escape.
  */
 export function MobileNav({ links }: { links: readonly NavLink[] }) {
@@ -43,7 +43,7 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
         aria-controls={panelId}
         aria-label={ar.nav.menu}
         onClick={() => setOpenOn(open ? null : pathname)}
-        className="grid size-11 cursor-pointer place-items-center text-ink-muted transition-colors duration-150 hover:text-rubric aria-expanded:text-rubric md:hidden"
+        className="grid size-11 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-150 hover:bg-rubric/8 hover:text-rubric aria-expanded:bg-rubric/8 aria-expanded:text-rubric md:hidden"
       >
         <svg
           aria-hidden="true"
@@ -51,7 +51,7 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
           className="size-5"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="2"
           strokeLinecap="round"
         >
           {open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -61,17 +61,17 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
         id={panelId}
         aria-label={ar.nav.main}
         hidden={!open}
-        className="order-last basis-full border-t border-rule md:hidden"
+        className="order-last mt-3 basis-full border-t border-rule pt-2 md:hidden"
       >
         <ul>
           {links.map((link) => {
             const current = ariaCurrent(pathname, link.href)
             return (
-              <li key={link.href} className="border-b border-rule last:border-b-0">
+              <li key={link.href}>
                 <Link
                   href={link.href}
                   aria-current={current}
-                  className={`flex min-h-11 items-center py-3 text-xl no-underline ${current ? 'font-bold text-rubric' : 'text-ink hover:text-rubric'}`}
+                  className={`flex min-h-12 items-center rounded-xl px-3 text-lg font-semibold no-underline ${current ? 'bg-rubric/8 text-rubric' : 'text-ink hover:text-rubric'}`}
                 >
                   {link.label}
                 </Link>
@@ -79,7 +79,7 @@ export function MobileNav({ links }: { links: readonly NavLink[] }) {
             )
           })}
         </ul>
-        <div className="border-t border-rule">
+        <div className="mt-2 border-t border-rule px-3 pt-1">
           <ThemeToggle labelled />
         </div>
       </nav>

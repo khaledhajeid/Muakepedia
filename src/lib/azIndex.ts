@@ -42,11 +42,11 @@ async function publicRows(payload: Payload): Promise<Row[]> {
   return (docs as Row[]).filter((r) => r.code && r.slug && r.titleAr?.trim())
 }
 
-/** Each primary node's domain name (also the author page's, P3-15): node → its L1 ancestor (by path) → that node's name. */
+/** Each primary node's domain (also the author page's, P3-15): node → its L1 ancestor (by path). */
 export async function domainsOf(
   payload: Payload,
   rows: Pick<Row, 'primaryNode'>[],
-): Promise<Map<number, string>> {
+): Promise<Map<number, { name: string; code: string }>> {
   const ids = [...new Set(rows.map((r) => nodeId(r.primaryNode)).filter((v) => v != null))]
   if (!ids.length) return new Map()
   const { docs: nodes } = await payload.find({
@@ -65,15 +65,15 @@ export async function domainsOf(
         where: { id: { in: domainIds } },
         pagination: false,
         depth: 0,
-        select: { nameAr: true },
+        select: { nameAr: true, code: true },
         ...visitor,
       })
     : { docs: [] }
-  const names = new Map(domains.map((d) => [d.id, d.nameAr]))
-  const result = new Map<number, string>()
+  const byId = new Map(domains.map((d) => [d.id, { name: d.nameAr, code: d.code }]))
+  const result = new Map<number, { name: string; code: string }>()
   for (const [node, domain] of domainOf) {
-    const name = domain != null ? names.get(domain) : undefined
-    if (name) result.set(node, name)
+    const found = domain != null ? byId.get(domain) : undefined
+    if (found) result.set(node, found)
   }
   return result
 }
@@ -86,7 +86,7 @@ export async function loadAzIndex(payload: Payload): Promise<AzIndex> {
     code: r.code as string,
     title: r.titleAr.trim(),
     titleEn: r.titleEn?.trim() || null,
-    domain: domains.get(nodeId(r.primaryNode) as number) ?? null,
+    domain: domains.get(nodeId(r.primaryNode) as number)?.name ?? null,
     href: publicPaths.article(r.slug as string),
   }))
   return { groups: groupByLetter(entries), total: entries.length }

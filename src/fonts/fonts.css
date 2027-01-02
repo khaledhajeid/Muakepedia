@@ -166,6 +166,23 @@
   size-adjust: 121.35%;
 }
 
+@font-face {
+  font-family: 'Plex Arabic Fallback';
+  src: local('Arial');
+  ascent-override: 98.84%;
+  descent-override: 37.81%;
+  line-gap-override: 0%;
+  size-adjust: 109.77%;
+}
+@font-face {
+  font-family: 'Alexandria Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
+  ascent-override: 64.83%;
+  descent-override: 16.81%;
+  line-gap-override: 0%;
+  size-adjust: 149.3%;
+}
+
 /* The Gates identity (P6-08): Alexandria for headings, IBM Plex Sans Arabic for the rest. */
 @font-face {
   font-family: 'Alexandria';
