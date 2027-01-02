@@ -4,9 +4,9 @@ import { ar } from '@/i18n/site'
 const t = ar.azPage
 
 /**
- * The alphabet as a ruled line of letters (DESIGN.md "A–Z index"): a letter with entries
- * links to its group on the index page; one without is set muted, as text, so nothing links
- * to an empty place. The other group shows only when it has entries.
+ * The alphabet as a row of small arched doors (P6-08): a letter with entries links to its
+ * group on the index page; one without is a muted letter with no door, so nothing links to an
+ * empty place. The other group shows only when it has entries.
  */
 export function LetterStrip({
   counts,
@@ -19,21 +19,18 @@ export function LetterStrip({
   const letters: IndexLetter[] = [...ARABIC_LETTERS, ...(counts.get(OTHER) ? [OTHER] : [])]
   return (
     <nav aria-label={t.letters}>
-      <ul
-        role="list"
-        className="flex flex-wrap justify-center border-y border-rule py-1 md:justify-between"
-      >
+      <ul role="list" className="flex flex-wrap justify-center gap-1.5 lg:gap-1">
         {letters.map((letter) => {
           const count = counts.get(letter) ?? 0
           const label = letter === OTHER ? t.other : letter
-          const cell = `flex min-h-11 min-w-[1.875rem] items-center justify-center ${letter === OTHER ? 'px-2 font-label text-base' : 'text-xl'}`
+          const cell = `flex h-12 min-w-10 lg:min-w-9 items-center justify-center rounded-t-full rounded-b-md pt-1 ${letter === OTHER ? 'px-4 text-base' : 'text-xl'}`
           return (
             <li key={letter}>
               {count ? (
                 <a
                   href={`${base}#${letterAnchor(letter)}`}
                   aria-label={t.letterLink(label, ar.counts.articles(count))}
-                  className={`${cell} font-bold text-rubric no-underline hover:text-rubric-hover hover:underline`}
+                  className={`${cell} bg-ground font-bold text-rubric no-underline transition-colors duration-150 hover:bg-control hover:text-control-ink`}
                 >
                   {label}
                 </a>

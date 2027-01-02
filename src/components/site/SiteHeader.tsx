@@ -12,40 +12,40 @@ import { headerLinks, type NavLink, siteSections } from './nav'
 import { ThemeToggle } from './ThemeToggle'
 
 /**
- * The masthead: an optional notice line, then mark and rubricated name at the start, the
- * sections, search and theme at the end, over the full-ink rule. `links` are all the
+ * The masthead: an optional notice line, then the mark and name at the start, the sections,
+ * search and theme at the end; on the home it stands on the opening's ground (P6-08). `links` are all the
  * sections: the row shows those marked `header`; on narrow screens every section folds
  * behind a menu button and opens in the flow below the row.
  */
 export function Masthead({ links, banner }: { links: readonly NavLink[]; banner: string | null }) {
   return (
-    <header className="border-b border-rule-strong print:hidden">
+    <header className="mk-masthead border-b border-rule print:hidden">
       {banner && (
-        <p className="border-b border-rule px-5 py-2 text-center font-label text-sm text-ink sm:px-8">
-          {banner}
-        </p>
+        <p className="bg-road px-5 py-2 text-center text-sm text-white sm:px-8">{banner}</p>
       )}
-      <div className="mx-auto flex max-w-page flex-wrap items-center gap-x-1 px-5 py-3 sm:gap-x-4 sm:px-8">
+      <div className="mx-auto flex max-w-site flex-wrap items-center gap-x-1 px-5 py-3 sm:gap-x-4 sm:px-8">
         <Link
           href="/"
-          className="flex items-center gap-2 no-underline sm:gap-3"
+          className="flex min-w-0 flex-1 items-center gap-2 no-underline sm:flex-none"
           aria-label={ar.a11y.home(ar.site.name)}
         >
           <Image
             src="/brand/mark-brand.png"
             alt=""
-            width={40}
-            height={40}
-            className="theme-light-only size-10"
+            width={44}
+            height={44}
+            className="theme-light-only size-11 shrink-0"
           />
           <Image
             src="/brand/mark-light.png"
             alt=""
-            width={40}
-            height={40}
-            className="theme-dark-only size-10"
+            width={44}
+            height={44}
+            className="theme-dark-only size-11 shrink-0"
           />
-          <span className="text-lg font-bold text-rubric sm:text-2xl">{ar.site.name}</span>
+          <span className="font-head text-[0.9375rem] leading-snug font-bold text-balance text-rubric sm:text-lg">
+            {ar.site.name}
+          </span>
         </Link>
         <div className="ms-auto flex items-center gap-x-4">
           <MainNav links={headerLinks(links)} />

@@ -1,7 +1,9 @@
 # Fonts
 
-Amiri (text) and Noto Sans Arabic (labels), served from `public/fonts` and declared in
-`fonts.css`. Both are under the SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
+Served from `public/fonts` and declared in `fonts.css`, all under the SIL Open Font License 1.1
+(`public/fonts/OFL.txt`). Alexandria sets the headings and IBM Plex Sans Arabic the rest, in the
+admin and on the public site (P6-08). Of the faces before them, Noto Sans Arabic is the
+admin's fallback and Amiri is declared but unused; it goes once the last pages have moved over.
 
 Each face is cut by character range, and a browser fetches only the files a page needs:
 
@@ -17,8 +19,9 @@ its neighbours.
 
 ## Alexandria and IBM Plex Sans Arabic (P6-08)
 
-The Gates identity's faces: Alexandria (variable) for headings and IBM Plex Sans Arabic (400 and 600) for everything else. The admin uses them; the public site moves to them page by page. The
-files are Fontsource's own cuts, unchanged (`@fontsource-variable/alexandria` 6.0.3,
+Alexandria is variable; IBM Plex Sans Arabic comes in 400, 600 and 700. The layout preloads the
+Arabic file of Alexandria and of Plex 400 (`preload.ts`). While they load, Arial stands in,
+sized like each of them (`… Fallback` in `fonts.css`), so that lines hardly move. The files are Fontsource's own cuts, unchanged (`@fontsource-variable/alexandria` 6.0.3,
 `@fontsource/ibm-plex-sans-arabic` 6.0.1), with the character ranges those packages declare.
 
 ## Making the Amiri and Noto files

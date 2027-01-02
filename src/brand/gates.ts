@@ -17,3 +17,9 @@ export const FIELD_COLORS = {
   'MAK-LAS': { gate: '#70307f', line: '#f6c6dd' },
   'MAK-HSS': { gate: '#956000', line: '#fff0c9' },
 } as const
+
+export type FieldCode = keyof typeof FIELD_COLORS
+
+/** A field's colours; the brand's own for a field that has none yet. */
+export const fieldColors = (code: string | null): { gate: string; line: string } =>
+  FIELD_COLORS[code as FieldCode] ?? { gate: '#5c1d3a', line: '#f3dfe7' }

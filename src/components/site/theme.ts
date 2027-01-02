@@ -3,7 +3,7 @@
 export const THEME_STORAGE_KEY = 'theme'
 
 /** Browser-chrome colours; must match --paper in styles.css for each theme. */
-export const THEME_COLORS = { light: '#f8f9fa', dark: '#1e1e24' } as const
+export const THEME_COLORS = { light: '#ffffff', dark: '#1e1e24' } as const
 
 /**
  * Applies a theme to <html> and repaints every theme-color meta so mobile browser

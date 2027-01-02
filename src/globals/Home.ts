@@ -23,7 +23,7 @@ export const Home: GlobalConfig = {
       label: t.heroTitle,
       type: 'text',
       required: true,
-      defaultValue: ar.site.name,
+      defaultValue: ar.home.heroTitle,
     },
     {
       name: 'heroText',

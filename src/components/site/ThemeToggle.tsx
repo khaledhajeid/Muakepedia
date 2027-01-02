@@ -52,8 +52,8 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
       aria-label={labelled ? undefined : ar.theme.darkMode}
       className={
         labelled
-          ? 'flex min-h-11 w-full cursor-pointer items-center gap-3 py-3 font-label text-base text-ink transition-colors duration-150 hover:text-rubric'
-          : 'grid size-11 cursor-pointer place-items-center text-ink-muted transition-colors duration-150 hover:text-rubric'
+          ? 'flex min-h-11 w-full cursor-pointer items-center gap-3 py-3 text-base text-ink transition-colors duration-150 hover:text-rubric'
+          : 'grid size-11 cursor-pointer place-items-center rounded-full text-ink transition-colors duration-150 hover:bg-rubric/8 hover:text-rubric'
       }
     >
       <svg
@@ -62,7 +62,7 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
         className="theme-light-only size-5"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
       >
@@ -74,7 +74,7 @@ export function ThemeToggle({ labelled = false }: { labelled?: boolean }) {
         className="theme-dark-only size-5"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.5"
+        strokeWidth="2"
         strokeLinecap="round"
       >
         <circle cx="12" cy="12" r="4" />

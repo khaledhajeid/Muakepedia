@@ -25,6 +25,8 @@ export type ArticleTeaser = {
   summary: string | null
   level: Article['level']
   domain: string | null
+  /** The domain's code, for its gate's colour and drawing (src/brand). */
+  domainCode: string | null
   publishedAt: string | null
   href: string
 }
@@ -51,7 +53,7 @@ export function homeSettings(stored: Partial<Home> | null | undefined) {
   const limit = (value: number | null | undefined, fallback: number, max: number) =>
     Math.min(max, Math.max(0, Math.trunc(saved && typeof value === 'number' ? value : fallback)))
   return {
-    title: (saved && stored?.heroTitle?.trim()) || ar.site.name,
+    title: (saved && stored?.heroTitle?.trim()) || ar.home.heroTitle,
     text: (saved ? stored?.heroText?.trim() : null) || ar.site.description,
     featuredLimit: limit(stored?.featuredLimit, 6, 12),
     latestLimit: limit(stored?.latestLimit, 6, 24),
@@ -88,7 +90,7 @@ async function loadDomains(payload: Payload) {
   const versions = nodes.map((n) => n.treeVersion).filter(Boolean)
   return {
     domains: nodes.map((n) => ({ code: n.code, name: n.nameAr, linked: true })),
-    byId: new Map(nodes.map((n) => [n.id, n.nameAr])),
+    byId: new Map(nodes.map((n) => [n.id, { name: n.nameAr, code: n.code }])),
     version: versions.sort((a, b) => b.localeCompare(a, 'en', { numeric: true }))[0] ?? '0.1',
   }
 }
@@ -114,7 +116,10 @@ const nodeId = (v: TeaserRow['primaryNode']) => (typeof v === 'object' && v ? v.
  * An article's teaser, linking to its page (P3-05), or null without a code or slug (never
  * true of a public article).
  */
-export function teaserOf(r: TeaserRow, domain: string | null = null): ArticleTeaser | null {
+export function teaserOf(
+  r: TeaserRow,
+  domain: { name: string; code: string } | null = null,
+): ArticleTeaser | null {
   if (!r.code || !r.slug) return null
   return {
     id: r.id,
@@ -122,13 +127,18 @@ export function teaserOf(r: TeaserRow, domain: string | null = null): ArticleTea
     title: r.titleAr,
     summary: r.summary?.trim() || null,
     level: r.level,
-    domain,
+    domain: domain?.name ?? null,
+    domainCode: domain?.code ?? null,
     publishedAt: r.publishedAt ?? null,
     href: publicPaths.article(r.slug),
   }
 }
 
-async function teasers(payload: Payload, rows: TeaserRow[], domains: Map<number, string>) {
+async function teasers(
+  payload: Payload,
+  rows: TeaserRow[],
+  domains: Map<number, { name: string; code: string }>,
+) {
   const ids = [...new Set(rows.map((r) => nodeId(r.primaryNode)).filter((v) => v != null))]
   const paths = new Map<number, number | null>()
   if (ids.length) {

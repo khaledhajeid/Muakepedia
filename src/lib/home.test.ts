@@ -7,7 +7,7 @@ import { domainIdOf, homeSettings } from './home'
 describe('homeSettings', () => {
   it("uses the global's defaults while it has never been saved", () => {
     expect(homeSettings(null)).toEqual({
-      title: ar.site.name,
+      title: ar.home.heroTitle,
       text: ar.site.description,
       featuredLimit: 6,
       latestLimit: 6,
@@ -27,7 +27,7 @@ describe('homeSettings', () => {
         latestLimit: 99,
       }),
     ).toEqual({
-      title: ar.site.name,
+      title: ar.home.heroTitle,
       text: 'نص',
       featuredLimit: 0,
       latestLimit: 24,

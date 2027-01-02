@@ -27,7 +27,8 @@ test.describe('Public site', () => {
     // approved; other suites add approved test domains, so the count varies.
     const domains = page.locator('section[aria-labelledby="domains-heading"] li')
     expect(await domains.count()).toBeGreaterThan(0)
-    await expect(domains.first().locator('[lang="en"]')).toHaveText(/^MAK-[A-Z]{3}$/)
+    await expect(domains.first()).toHaveAttribute('data-code', /^MAK-[A-Z]{3}$/)
+    await expect(domains.first()).not.toBeEmpty()
   })
 
   test('search form submits to the Arabic search route', async ({ page }) => {

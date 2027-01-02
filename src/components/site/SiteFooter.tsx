@@ -20,7 +20,7 @@ const f = ar.footer
 function Column({ title, id, children }: { title: string; id: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="text-lg font-bold text-rubric">
+      <h2 id={id} className="text-base font-bold text-rubric">
         {title}
       </h2>
       <div className="mt-3">{children}</div>
@@ -29,7 +29,7 @@ function Column({ title, id, children }: { title: string; id: string; children: 
 }
 
 /**
- * The colophon: the encyclopedia and its publisher, with the newsletter's sign-up beneath once
+ * The colophon, on maroon (P6-08): the encyclopedia and its publisher, with the newsletter's sign-up beneath once
  * it can be sent (P4-05); the site's pages; the official contacts and accounts (site
  * settings); then the licence line. Only what exists and is set shows.
  */
@@ -49,20 +49,20 @@ export function Colophon({
   const { email, phone, address, socials } = settings
   const hasContact = Boolean(email || phone || address || socials.length)
   return (
-    <footer className="print:hidden mt-24 border-t border-rule">
-      <div className="mx-auto grid max-w-page gap-x-12 gap-y-10 px-5 pt-10 pb-8 sm:px-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+    <footer className="mk-colophon mt-24 print:hidden">
+      <div className="mx-auto grid max-w-site gap-x-12 gap-y-10 px-5 pt-14 pb-10 sm:px-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <p className="text-xl font-bold text-rubric">{ar.site.name}</p>
-          <p className="mt-2 max-w-sm font-label text-sm leading-relaxed text-ink-muted">
+          <p className="font-head text-lg font-bold text-rubric">{ar.site.name}</p>
+          <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
             {ar.site.description}
           </p>
-          <p className="mt-2 font-label text-sm text-ink-muted">{ar.site.publisher}</p>
+          <p className="mt-2 text-sm text-ink-muted">{ar.site.publisher}</p>
           {newsletter && (
             <section aria-labelledby="footer-newsletter" className="mk-footer-signup mt-8">
-              <h2 id="footer-newsletter" className="text-lg font-bold text-rubric">
+              <h2 id="footer-newsletter" className="text-base font-bold text-rubric">
                 {ar.newsletter.heading}
               </h2>
-              <p className="mt-1 mb-3 font-label text-sm text-ink-muted">{ar.newsletter.pitch}</p>
+              <p className="mt-1 mb-3 text-sm text-ink-muted">{ar.newsletter.pitch}</p>
               <NewsletterForm send={subscribeNewsletter} siteKey={newsletter} />
             </section>
           )}
@@ -76,7 +76,7 @@ export function Colophon({
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="inline-flex min-h-11 items-center md:min-h-9 font-label text-sm text-ink no-underline hover:text-rubric"
+                      className="inline-flex min-h-11 items-center md:min-h-9 text-ink no-underline hover:text-rubric hover:underline"
                     >
                       {link.label}
                     </Link>
@@ -89,7 +89,7 @@ export function Colophon({
 
         {hasContact && (
           <Column title={f.contact} id="footer-contact">
-            <dl className="font-label text-sm">
+            <dl className="text-sm">
               {email && (
                 <div className="flex flex-wrap items-baseline gap-x-3">
                   <dt className="text-ink-muted">{f.email}</dt>
@@ -130,7 +130,7 @@ export function Colophon({
             {socials.length > 0 && (
               <div className="mt-3 border-t border-rule pt-3">
                 <h3 className="sr-only">{f.socials}</h3>
-                <ul role="list" className="flex flex-wrap gap-x-4 font-label text-sm">
+                <ul role="list" className="flex flex-wrap gap-x-4 text-sm">
                   {socials.map((s) => (
                     <li key={`${s.platform}-${s.url}`}>
                       <a
@@ -148,8 +148,8 @@ export function Colophon({
           </Column>
         )}
       </div>
-      <div className="mx-auto max-w-page px-5 sm:px-8">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-t border-rule py-5 font-label text-sm text-ink-muted">
+      <div className="mx-auto max-w-site px-5 sm:px-8">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 border-t border-rule py-5 text-sm text-ink-muted">
           <p>
             {f.licence}{' '}
             <a href={LICENCE_URL} rel="license" lang="en" dir="ltr">
