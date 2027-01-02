@@ -2296,3 +2296,196 @@ html[data-theme='dark'] .mk-brief li::before {
 .collection-edit--articles .document-fields__sidebar-fields {
   padding-block-end: 40vh;
 }
+
+/*
+ * Signing in (P6-08): the way in is a white gate, the fields' gates beside it, all on the maroon
+ * road. One shell for sign-in, forgotten and new passwords, and the two authenticator pages.
+ * !important only where payload-totp uses it.
+ */
+html[data-theme] section.template-minimal {
+  --mk-gate-width: min(30rem, 100vw);
+  --mk-gate-head: calc(var(--mk-gate-width) * 0.52);
+  --mk-gate-ground: #fff;
+  gap: 2.5rem;
+  align-items: flex-end;
+  block-size: auto;
+  min-block-size: 100vh;
+  padding: 2rem 0 0;
+  border-block-end: 14px solid var(--mk-brand);
+  background: #f6e9ee;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 0 1 26rem;
+    min-inline-size: 0;
+    aspect-ratio: 320 / 170;
+    background: url('/brand/gates-start.svg') bottom / contain no-repeat;
+  }
+
+  &::after {
+    background-image: url('/brand/gates-end.svg');
+  }
+}
+
+html[data-theme='dark'] section.template-minimal {
+  --mk-gate-ground: var(--theme-elevation-50);
+  background: #1b1217;
+}
+
+section.template-minimal .template-minimal__wrap {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: stretch;
+  inline-size: var(--mk-gate-width);
+  max-inline-size: none !important;
+  min-block-size: min(84vh, 44rem);
+  padding: calc(var(--mk-gate-width) * 0.13) 3rem 2.5rem;
+  text-align: start;
+
+  /* The gate itself: the logo's arch, then straight down to the road. */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: var(--mk-gate-ground);
+    mask:
+      url('/brand/arch-head.svg') top / 100% var(--mk-gate-head) no-repeat,
+      linear-gradient(#000 0 0) bottom / 100% calc(100% - var(--mk-gate-head) + 1px) no-repeat;
+  }
+
+  /* The mark, on the pages that don't show the full logo. */
+  &:not(:has(.mk-admin-logo))::after {
+    content: '';
+    order: -1;
+    align-self: center;
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 4.5rem;
+    background: url('/brand/mark-brand.png') center / contain no-repeat;
+  }
+
+  .login__brand {
+    margin-block-end: 0.5rem;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.7;
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  form input:not([type='checkbox']) {
+    min-block-size: 2.875rem;
+  }
+
+  .btn--style-primary {
+    min-block-size: 2.875rem;
+    font-size: 1rem;
+  }
+
+  /* Setting up the authenticator: show the key as text. */
+  > div > button[type='button'] {
+    min-block-size: 2.75rem;
+    color: var(--mk-brand);
+    font-size: 1rem;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+
+  code {
+    direction: ltr;
+    overflow-wrap: anywhere;
+  }
+}
+
+html[data-theme='dark'] section.template-minimal .template-minimal__wrap {
+  &:not(:has(.mk-admin-logo))::after {
+    background-image: url('/brand/mark-light.png');
+  }
+
+  > div > button[type='button'] {
+    color: var(--mk-brand-border);
+  }
+}
+
+/*
+ * The code from the authenticator. Numbers run from left to right in Arabic too, while
+ * payload-totp leaves its boxes to follow the page: the code came out reversed, and the ring it
+ * slides over the boxes by pixels landed outside them. Each box now shows its own focus.
+ */
+.template-minimal form:has(> input[name='token']) > div {
+  direction: ltr;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-block-start: 0.75rem;
+
+  > div {
+    display: none;
+  }
+
+  input {
+    flex: 0 1 3rem;
+    inline-size: 3rem;
+    min-inline-size: 0;
+    block-size: 3.5rem;
+    padding: 0;
+    border: 1px solid var(--theme-elevation-400);
+    border-radius: 9px;
+    background: var(--theme-input-bg);
+    box-shadow: none;
+    color: var(--theme-text);
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 600;
+
+    &:nth-child(3) {
+      margin-inline-end: 0.5rem;
+    }
+
+    &:focus {
+      border-color: var(--mk-brand-light);
+      outline: var(--accessibility-outline);
+      outline-offset: 0;
+      background: var(--theme-input-bg);
+    }
+
+    &:disabled {
+      background: var(--theme-elevation-100);
+      color: var(--theme-elevation-700);
+    }
+  }
+}
+
+@media (max-width: 1100px) {
+  html[data-theme] section.template-minimal {
+    &::before,
+    &::after {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  section.template-minimal .template-minimal__wrap {
+    min-block-size: calc(100vh - 2rem - 14px);
+    padding-inline: 1.5rem;
+  }
+}
