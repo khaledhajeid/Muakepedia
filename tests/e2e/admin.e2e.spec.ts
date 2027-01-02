@@ -139,21 +139,30 @@ test.describe('Admin Panel', () => {
 
   test('an unpublished article is not called published, and keeps its title on a phone', async () => {
     const payload = await getPayload({ config })
-    const node = await payload.find({
+    const tag = `e2e-stage-${Date.now()}`
+    const { next: nextCode, issued } = codeMaker()
+    const node = await payload.create({
       collection: 'classification-nodes',
-      where: { level: { equals: 'L2' } },
-      limit: 1,
+      data: {
+        code: nextCode(),
+        nameAr: `حقل ${tag}`,
+        nameEn: `Field ${tag}`,
+        level: 'L1',
+        status: 'approved',
+      } as RequiredDataFromCollectionSlug<'classification-nodes'>,
+      overrideAccess: true,
     })
     const article = await payload.create({
       collection: 'articles',
       data: {
-        titleAr: `مقالة للمرحلة ${Date.now()}`,
-        primaryNode: node.docs[0].id,
+        titleAr: `مقالة ${tag}`,
+        primaryNode: node.id,
         ...(await publishable(payload)),
         _status: 'published',
       } as unknown as RequiredDataFromCollectionSlug<'articles'>,
       overrideAccess: true,
     })
+    const viewport = page.viewportSize()!
     try {
       await payload.update({
         collection: 'articles',
@@ -162,13 +171,11 @@ test.describe('Admin Panel', () => {
         draft: true,
         overrideAccess: true,
       })
-      const viewport = page.viewportSize()!
       await page.setViewportSize({ width: 375, height: 800 })
       await page.goto('/admin')
       const row = page.locator('.mk-latest li', { hasText: article.titleAr })
       await expect(row).toContainText('وفيها تعديلات لم تُنشر')
       expect((await row.getByRole('link').boundingBox())!.width).toBeGreaterThan(200)
-      await page.setViewportSize(viewport)
 
       await payload.update({
         collection: 'articles',
@@ -178,12 +185,15 @@ test.describe('Admin Panel', () => {
       })
       await page.goto('/admin')
       await expect(row).toContainText('أُلغي نشرها')
+      await page.setViewportSize(viewport)
       await page.goto('/admin/collections/articles')
       await expect(page.locator('tbody tr', { hasText: article.titleAr })).toContainText(
         'أُلغي نشرها',
       )
     } finally {
+      await page.setViewportSize(viewport)
       await payload.delete({ collection: 'articles', id: article.id, overrideAccess: true })
+      await cleanupTree(payload, { tag, codes: issued })
     }
   })
 
