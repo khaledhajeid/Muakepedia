@@ -1,12 +1,13 @@
 import { Link } from '@payloadcms/ui'
-import type { WidgetServerProps } from 'payload'
+import type { PayloadRequest, WidgetServerProps } from 'payload'
 
 import { archPath, FIELD_COLORS } from '@/brand/gates'
+import { activeUser } from '@/access/roles'
 import { today } from '@/dashboard/data'
 import type { TodayItem } from '@/dashboard/today'
 import { ar } from '@/i18n/ar'
 
-import { adminRoute, daysAgo, More } from './shared'
+import { adminRoute, daysAgo } from './shared'
 
 const t = ar.dashboard.today
 
@@ -25,10 +26,43 @@ const reason = (item: TodayItem) => {
         .filter(Boolean)
         .join('، ')
     case 'feedback':
-      return ar.feedback.kinds[item.about]
+      return [ar.feedback.kinds[item.about], item.assignee && t.waitsOn(item.assignee)]
+        .filter(Boolean)
+        .join('، ')
     default:
       return t[item.kind]
   }
+}
+
+/** The whole list an item comes from, filtered to what waits on the viewer. */
+function listQuery(kind: TodayItem['kind'], req: PayloadRequest) {
+  const user = activeUser(req.user)
+  const me = String(user?.id)
+  const editor = user?.role === 'editor'
+  const all = 'where[or][0][and]'
+  const query: Record<TodayItem['kind'], Record<string, string>> = {
+    sentBack: {
+      [`${all}[0][status][equals]`]: 'changesRequested',
+      [`${all}[1][submitter][equals]`]: me,
+    },
+    revision: {
+      [`${all}[0][status][equals]`]: 'pending',
+      ...(editor && { [`${all}[1][assignedEditor][equals]`]: me }),
+    },
+    feedback: {
+      [`${all}[0][status][not_equals]`]: 'closed',
+      ...(editor && {
+        [`${all}[1][assignee][equals]`]: me,
+        'where[or][1][and][0][status][not_equals]': 'closed',
+        'where[or][1][and][1][assignee][exists]': 'false',
+      }),
+    },
+    overdue: {
+      [`${all}[0][_status][equals]`]: 'published',
+      [`${all}[1][reviewDueAt][less_than]`]: new Date().toISOString(),
+    },
+  }
+  return new URLSearchParams(query[kind])
 }
 
 /** The seven fields' gates in a row, the middle one tallest. */
@@ -63,7 +97,7 @@ function Gates() {
 export async function TodayWidget({ req, permissions }: WidgetServerProps) {
   const waiting = await today(req)
   if (!waiting) return null
-  const { total, items } = waiting
+  const { items, more } = waiting
   const base = `${adminRoute(req)}/collections`
   return (
     <section className="mk-today" aria-labelledby="mk-widget-today">
@@ -99,7 +133,17 @@ export async function TodayWidget({ req, permissions }: WidgetServerProps) {
           <Gates />
         </div>
       )}
-      <More shown={items.length} total={total} />
+      {more.length ? (
+        <ul className="mk-today__more">
+          {more.map(({ kind, total }) => (
+            <li key={kind}>
+              <Link href={`${base}/${WHERE[kind]}?${listQuery(kind, req)}`} prefetch={false}>
+                {t.all[kind](total)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   )
 }

@@ -1588,6 +1588,7 @@ export const ar = {
       withdrawn: 'مسحوبة',
     },
     stageEdited: (stage: string) => `${stage}، وفيها تعديلات لم تُنشر`,
+    stageOffSite: 'أُلغي نشرها',
     moreDetails: 'تفاصيل إضافية',
     reviewLevel: 'المراجعة المعلنة',
     reviewLevelHint: 'ما تعلنه صفحة المقالة، محسوبًا من المراجعات المسجلة وحدها.',
@@ -2573,6 +2574,12 @@ export const ar = {
         revision: 'راجعها',
         feedback: 'اقرأها',
         overdue: 'افتحها',
+      },
+      all: {
+        sentBack: (n: number) => `كل ما أُعيد إليك (${n})`,
+        revision: (n: number) => `كل طلبات المراجعة (${n})`,
+        feedback: (n: number) => `كل ملاحظات القرّاء (${n})`,
+        overdue: (n: number) => `كل ما حان موعد مراجعته (${n})`,
       },
     },
     latest: {

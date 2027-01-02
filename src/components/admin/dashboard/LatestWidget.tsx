@@ -30,7 +30,7 @@ export async function LatestWidget({ req }: WidgetServerProps) {
               <Link href={articleHref(req, a.id)} prefetch={false}>
                 {a.titleAr || ar.dashboard.untitled}
               </Link>
-              <StageGate stage={a.stage} edited={a.edited} />
+              <StageGate stage={a.stage} edited={a.edited} offSite={a.offSite} />
               <span className="mk-latest__when">{daysAgo(a.updatedAt)}</span>
             </li>
           ))}

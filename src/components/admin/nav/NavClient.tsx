@@ -1,9 +1,10 @@
 'use client'
 /* eslint-disable @next/next/no-img-element -- Payload graphics render outside next/image's optimisation path */
 
-import { Hamburger, Link, useNav, useWindowInfo } from '@payloadcms/ui'
+import { Hamburger, Link, useNav, usePreferences, useWindowInfo } from '@payloadcms/ui'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { PREFERENCE_KEYS } from 'payload/shared'
+import { useEffect, useRef } from 'react'
 
 import { ar } from '@/i18n/ar'
 
@@ -19,17 +20,31 @@ export function NavClient({ areas, home }: { areas: NavArea[]; home: string }) {
   const { hydrated, navOpen, navRef, setNavOpen, shouldAnimate } = useNav()
 
   // Payload shuts the menu on every screen up to 1440px, which is most laptops. Here it stays
-  // as the person left it (open at first) wherever it fits beside the page. After Payload's own
-  // effect for the same change of width, hence the timer.
+  // as the person left it (open at first) wherever it fits beside the page, and what they choose
+  // is saved as Payload saves it on wider screens.
   const {
     breakpoints: { l: laptop, m: tablet },
   } = useWindowInfo()
-  const [preferred] = useState(navOpen)
+  const { setPreference } = usePreferences()
+  const preferred = useRef(navOpen)
+  // Until the menu is put back, its closing is Payload's doing, not the person's choice.
+  const settled = useRef(false)
   useEffect(() => {
-    if (!hydrated || !preferred || !laptop || tablet) return
-    const timer = setTimeout(() => setNavOpen(true))
+    settled.current = false
+    if (!hydrated || !laptop || tablet) return
+    // After Payload's own effect for the same change of width.
+    const timer = setTimeout(() => {
+      settled.current = true
+      setNavOpen(preferred.current)
+    })
     return () => clearTimeout(timer)
-  }, [hydrated, laptop, preferred, setNavOpen, tablet])
+  }, [hydrated, laptop, setNavOpen, tablet])
+  useEffect(() => {
+    if (laptop === false) preferred.current = navOpen
+    if (!settled.current || navOpen === preferred.current) return
+    preferred.current = navOpen
+    void setPreference(PREFERENCE_KEYS.NAV, { open: navOpen }, true)
+  }, [laptop, navOpen, setPreference])
 
   const current = areas.find((area) => area.items.some((item) => isAt(pathname, item.href)))
   // The last areas run the encyclopedia rather than fill it: named apart.

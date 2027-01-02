@@ -2270,7 +2270,41 @@ html[data-theme='dark'] .mk-brief li::before {
   border-color: #f2959d;
 }
 
+/* Where a kind has more than the list shows: the way to all of it. */
+.mk-today__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.5rem 0 0;
+  padding: 0 1.25rem;
+  list-style: none;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--theme-text);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+}
+
 @media (max-width: 768px) {
+  /* The title on a line of its own: a long stage name would leave it no room. */
+  .mk-latest li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 0.625rem;
+
+    > a {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .mk-latest .mk-stage {
+    justify-self: start;
+    white-space: normal;
+  }
+
   .mk-today__item a {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

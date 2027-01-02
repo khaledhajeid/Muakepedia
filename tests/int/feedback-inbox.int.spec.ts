@@ -201,6 +201,13 @@ describe('Feedback inbox', () => {
     const taken = await save(editor, m.id, { assignee: colleague.id })
     expect(relationId(taken.assignee ?? null)).toBe(colleague.id)
     expect(taken.status).toBe('inProgress')
+    // It waits on whoever has it, no longer on the rest of the scope's editors.
+    const waitsOn = async (user: User) => {
+      const req = await createLocalReq({ user: verified(user) }, payload)
+      return (await openFeedback(req, { waiting: true }))!.items.map((i) => i.id)
+    }
+    expect(await waitsOn(colleague)).toContain(m.id)
+    expect(await waitsOn(editor)).not.toContain(m.id)
     // The Super Admin may take anything.
     expect(
       relationId((await save(superAdmin, m.id, { assignee: superAdmin.id })).assignee ?? null),

@@ -9,7 +9,7 @@ import { PUBLIC_DOSSIER_STATUSES } from '@/dossiers/rules'
 import { authorUsers, independentReviews } from '@/editorial/authorship'
 import { loadStandards } from '@/editorial/load'
 import { meetsReviewGate, POST_PUBLICATION, type Stage } from '@/editorial/review'
-import { PUBLIC_ARTICLES } from '@/lib/publicArticles'
+import { onSiteIds, PUBLIC_ARTICLES } from '@/lib/publicArticles'
 import { loadPoliciesHub } from '@/lib/policyPages'
 import { QUALITY_SAMPLES_SLUG } from '@/editorial/drawSample'
 import { isChecked } from '@/editorial/sampleChecks'
@@ -77,6 +77,7 @@ export type Queue = {
   totalDrafts: number
   /** Reviewers: their requests sent back for changes. */
   sentBack: { id: number; article: ArticleRow | null; decidedAt: string | null }[]
+  totalSentBack: number
 }
 
 /** The viewer's unpublished work: drafts they saved last, and (reviewers) requests sent back. */
@@ -100,6 +101,7 @@ export async function myQueue(req: PayloadRequest): Promise<Queue | null> {
   })
 
   let sentBack: Queue['sentBack'] = []
+  let totalSentBack = 0
   if (user.role === 'reviewer') {
     const requests = await req.payload.find({
       collection: 'revision-requests',
@@ -112,13 +114,19 @@ export async function myQueue(req: PayloadRequest): Promise<Queue | null> {
       overrideAccess: false,
       req,
     })
+    totalSentBack = requests.totalDocs
     sentBack = requests.docs.map((r) => ({
       id: r.id,
       article: typeof r.article === 'object' ? (r.article as ArticleRow) : null,
       decidedAt: r.decidedAt ?? null,
     }))
   }
-  return { drafts: drafts.docs as ArticleRow[], totalDrafts: drafts.totalDocs, sentBack }
+  return {
+    drafts: drafts.docs as ArticleRow[],
+    totalDrafts: drafts.totalDocs,
+    sentBack,
+    totalSentBack,
+  }
 }
 
 /* ------------------------------------------------------- pending revisions */
@@ -192,14 +200,22 @@ export type OpenFeedback = {
 /**
  * Readers' messages not yet closed (P4-02), oldest first, as the viewer may read them: the
  * Super Admin all, an editor their scope's suggestions and error reports and what is assigned
- * to them. Reviewers have no inbox.
+ * to them. Reviewers have no inbox. `waiting`: without what an editor's colleague already has.
  */
-export async function openFeedback(req: PayloadRequest): Promise<OpenFeedback | null> {
+export async function openFeedback(
+  req: PayloadRequest,
+  { waiting = false } = {},
+): Promise<OpenFeedback | null> {
   const user = await verifiedViewer(req)
   if (!user || user.role === 'reviewer') return null
   const { docs, totalDocs } = await req.payload.find({
     collection: 'feedback',
-    where: { status: { not_equals: 'closed' } },
+    where: and(
+      { status: { not_equals: 'closed' } },
+      waiting && user.role === 'editor'
+        ? { or: [{ assignee: { equals: user.id } }, { assignee: { exists: false } }] }
+        : null,
+    ),
     sort: 'receivedAt',
     limit: LIST_LIMIT,
     depth: 1,
@@ -353,17 +369,18 @@ export async function auditState(req: PayloadRequest): Promise<AuditState | null
 
 /** What waits on the viewer, from every queue of theirs (./today.ts). */
 export async function today(req: PayloadRequest): Promise<Today | null> {
-  if (!(await verifiedViewer(req))) return null
+  const user = await verifiedViewer(req)
+  if (!user) return null
   const [queue, pending, feedback, review] = await Promise.all([
     myQueue(req),
     pendingRevisions(req),
-    openFeedback(req),
+    openFeedback(req, { waiting: true }),
     reviewDue(req),
   ])
-  return todayOf({ queue, pending, feedback, review })
+  return todayOf({ viewer: user.id, queue, pending, feedback, review })
 }
 
-export type LatestArticle = ArticleRow & { stage: Stage; edited: boolean }
+export type LatestArticle = ArticleRow & { stage: Stage; edited: boolean; offSite: boolean }
 
 /** The articles saved last in the viewer's scope, each with its stage. */
 export async function latestArticles(req: PayloadRequest): Promise<LatestArticle[] | null> {
@@ -381,6 +398,14 @@ export async function latestArticles(req: PayloadRequest): Promise<LatestArticle
     overrideAccess: false,
     req,
   })
+  // Unpublishing leaves the stage as it was: whether readers still see an article with a draft
+  // over it is its live row's to say.
+  const drafted = (a: (typeof docs)[number]) =>
+    POST_PUBLICATION.includes(a.stage ?? 'draft') && a._status === 'draft'
+  const onSite = await onSiteIds(
+    req.payload,
+    docs.filter(drafted).map((a) => a.id),
+  )
   return docs.map((a) => {
     const stage = a.stage ?? 'draft'
     return {
@@ -389,7 +414,8 @@ export async function latestArticles(req: PayloadRequest): Promise<LatestArticle
       titleAr: a.titleAr,
       updatedAt: a.updatedAt,
       stage,
-      edited: POST_PUBLICATION.includes(stage) && a._status === 'draft',
+      edited: drafted(a) && onSite.has(a.id),
+      offSite: drafted(a) && !onSite.has(a.id),
     }
   })
 }
