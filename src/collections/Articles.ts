@@ -1262,7 +1262,7 @@ export const Articles: CollectionConfig = {
   endpoints: [checklistEndpoint],
   admin: {
     useAsTitle: 'titleAr',
-    defaultColumns: ['titleAr', 'stage', 'primaryNode', 'level', 'code', 'updatedAt'],
+    defaultColumns: ['titleAr', 'stage', 'primaryNode', 'level', 'updatedAt'],
     description: t.description,
     listSearchableFields: ['code', 'titleAr', 'titleEn', 'slug'],
     // The draft as readers will see it (P2-15): a pane beside the form, refreshed on every
@@ -1320,15 +1320,6 @@ export const Articles: CollectionConfig = {
     afterDelete: [unsyncArticle],
   },
   fields: [
-    {
-      // The gates the article passes through on its way to readers (P6-08).
-      name: 'stagePath',
-      type: 'ui',
-      admin: {
-        disableListColumn: true,
-        components: { Field: '/components/admin/articles/StagePath#StagePath' },
-      },
-    },
     {
       type: 'tabs',
       tabs: [

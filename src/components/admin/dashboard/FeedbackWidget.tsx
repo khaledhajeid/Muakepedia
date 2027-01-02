@@ -24,7 +24,7 @@ export async function FeedbackWidget({ req }: WidgetServerProps) {
       id="feedback"
       title={t.label}
       count={total}
-      footer={total ? { href: listHref, label: t.allLink } : undefined}
+      more={total ? { href: listHref, label: t.allLink } : undefined}
     >
       <p className="mk-widget__note">{t.note}</p>
       {items.length ? (

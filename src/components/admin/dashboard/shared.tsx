@@ -24,19 +24,19 @@ export const adminRoute = (req: PayloadRequest) => req.payload.config.routes.adm
 export const articleHref = (req: PayloadRequest, id: number) =>
   `${adminRoute(req)}/collections/articles/${id}`
 
-/** A dashboard widget: its heading (with an optional count), body and footer link. */
+/** A dashboard widget: its heading (with an optional count and link to the whole list), then its body. */
 export function Widget({
   id,
   title,
   count,
   children,
-  footer,
+  more,
 }: {
   id: string
   title: string
   count?: number
   children: ReactNode
-  footer?: { href: string; label: string }
+  more?: { href: string; label: string }
 }) {
   return (
     <section className="mk-widget" aria-labelledby={`mk-widget-${id}`}>
@@ -45,13 +45,13 @@ export function Widget({
           {title}
         </h2>
         {count ? <span className="mk-widget__count">{count}</span> : null}
+        {more ? (
+          <Link className="mk-widget__more" href={more.href} prefetch={false}>
+            {more.label}
+          </Link>
+        ) : null}
       </header>
       {children}
-      {footer ? (
-        <Link className="mk-widget__more" href={footer.href} prefetch={false}>
-          {footer.label}
-        </Link>
-      ) : null}
     </section>
   )
 }

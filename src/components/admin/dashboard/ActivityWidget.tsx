@@ -17,7 +17,7 @@ export async function ActivityWidget({ req }: WidgetServerProps) {
     <Widget
       id="activity"
       title={t.label}
-      footer={activity.kind === 'audit' ? { href: log, label: t.log } : undefined}
+      more={activity.kind === 'audit' ? { href: log, label: t.log } : undefined}
     >
       {!activity.items.length ? (
         <Empty>{t.none}</Empty>

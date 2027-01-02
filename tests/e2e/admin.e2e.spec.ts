@@ -120,7 +120,7 @@ test.describe('Admin Panel', () => {
     await expect(page.locator('input[name="publisher"]')).toBeVisible()
     await expect(page.locator('input[name="issue"]')).toHaveCount(0)
 
-    await page.locator('#field-type').click()
+    await page.locator('#field-type .rs__control').click()
     await page.getByRole('option', { name: 'مقالة في دورية علمية' }).click()
     await expect(page.locator('input[name="issue"]')).toBeVisible()
     await expect(page.locator('input[name="containerTitle"]')).toBeVisible()
@@ -626,7 +626,7 @@ test.describe('Admin Panel', () => {
       await login({ page: editorPage, user: editorLogin })
       await editorPage.goto('/admin')
       const today = editorPage.getByRole('region', { name: 'ما ينتظرك اليوم' })
-      await expect(today.locator('.mk-widget__count')).toHaveText('1')
+      await expect(today.getByRole('listitem')).toHaveCount(1)
       await today.getByRole('link', { name: article.titleAr }).click()
       await editorPage.waitForURL(`**/admin/collections/revision-requests/${requests[0].id}`)
       const review = editorPage.locator('.mk-review')
@@ -1080,6 +1080,8 @@ test.describe('Admin Panel', () => {
       await expect(items.nth(13)).toContainText('الموجز')
       await expect(items.nth(2)).toContainText('أقرّ به المحرر')
       await expect(items.nth(15)).toContainText('لم تُوقَّع بعد')
+      // The fields under the list are drawn once they are near the screen.
+      await items.nth(15).evaluate((el) => el.scrollIntoView({ block: 'start' }))
 
       await page.getByLabel('أُقرّ، بصفتي المحرر العلمي، باستيفاء بنود القائمة').check()
       // Autosaved as a draft; the server stamps the signature.
@@ -1265,7 +1267,7 @@ test.describe('Admin Panel', () => {
     }
     try {
       await page.goto('/admin/collections/review-reports/create')
-      await page.locator('#field-article').click()
+      await page.locator('#field-article .rs__control').click()
       await page.keyboard.type(tag)
       await page.getByRole('option', { name: new RegExp(tag) }).click()
       await page.getByText('محكّم خارجي', { exact: true }).click()
@@ -1824,10 +1826,10 @@ test.describe('Admin Panel', () => {
       // The inbox (P4-02): the Super Admin closes it with an outcome and the reply.
       await page.goto(`/admin/collections/feedback/${docs[0].id}`)
       await expect(page.getByText('الصواب مئة وعشرون درجة، كما في المصدر.')).toBeVisible()
-      await page.locator('#field-outcome').click()
+      await page.locator('#field-outcome .rs__control').click()
       await page.getByRole('option', { name: 'قُبلت', exact: true }).click()
       await page.locator('#field-reply').fill('صُحّحت الدرجة في الإصدار التالي. شكرًا لك.')
-      await page.locator('#field-status').click()
+      await page.locator('#field-status .rs__control').click()
       await page.getByRole('option', { name: 'مغلقة', exact: true }).click()
       await page.getByRole('button', { name: /^حفظ/ }).first().click()
       await expect
@@ -1916,7 +1918,7 @@ test.describe('Admin Panel', () => {
         })
         .toEqual(['inProgress', 1])
       await page.reload()
-      await page.locator('#field-status').click()
+      await page.locator('#field-status .rs__control').click()
       await page.getByRole('option', { name: 'مغلقة', exact: true }).click()
       await page.getByRole('button', { name: /^حفظ/ }).first().click()
       await expect
@@ -1944,7 +1946,7 @@ test.describe('Admin Panel', () => {
     const payload = await getPayload({ config })
     const tag = `e2e-decision-${Date.now()}`
     await page.goto('/admin/collections/editorial-decisions/create')
-    await page.locator('#field-kind').click()
+    await page.locator('#field-kind .rs__control').click()
     await page.getByRole('option', { name: 'استثناء من السياسة', exact: true }).click()
     await expect(page.locator('#field-policy__clause')).toBeVisible()
     await expect(page.locator('#field-policy__approval')).toBeVisible()

@@ -879,9 +879,9 @@ html[data-theme='dark'] .mk-callout--definition {
   }
 
   &--approved {
-    border-color: color-mix(in oklch, var(--theme-success-500) 45%, var(--theme-bg));
-    background: color-mix(in oklch, var(--theme-success-500) 12%, var(--theme-bg));
-    color: var(--theme-success-750, var(--theme-text));
+    border-color: transparent;
+    background: var(--mk-done);
+    color: var(--mk-done-ink);
   }
 
   &--rejected {
@@ -1034,9 +1034,9 @@ html[data-theme='dark'] .mk-callout--definition {
   color: var(--theme-elevation-650);
 
   &--done .mk-proposal__step-number {
-    border-color: color-mix(in oklch, var(--theme-success-500) 55%, var(--theme-bg));
-    background: color-mix(in oklch, var(--theme-success-500) 14%, var(--theme-bg));
-    color: var(--theme-success-750, var(--theme-text));
+    border-color: transparent;
+    background: var(--mk-done);
+    color: var(--mk-done-ink);
   }
 
   &--current {
@@ -1166,7 +1166,6 @@ html[data-theme='dark'] .mk-callout--definition {
 .mk-widget__head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: calc(var(--base) / 2);
 }
 
@@ -1459,9 +1458,9 @@ html[data-theme='dark'] .mk-callout--definition {
 }
 
 .mk-checklist__item[data-state='met'] .mk-checklist__status {
-  border-color: color-mix(in oklch, var(--theme-success-500) 45%, var(--theme-bg));
-  background: color-mix(in oklch, var(--theme-success-500) 12%, var(--theme-bg));
-  color: var(--theme-success-750, var(--theme-text));
+  border-color: transparent;
+  background: var(--mk-done);
+  color: var(--mk-done-ink);
 }
 
 .mk-checklist__item[data-state='unmet'] .mk-checklist__status {
@@ -1699,29 +1698,39 @@ html[data-theme='dark'] .mk-callout--definition {
 }
 
 /*
- * The Gates identity in the admin (P6-08). Three rules keep the screens calm:
- * the maroon ground is the menu's alone; a filled maroon button is the one main action of a
- * screen; any other colour states where an article stands.
+ * The Gates identity in the admin (P6-08), as the owner approved it. Three rules keep the screens
+ * calm: the maroon ground is the menu's alone; a filled maroon button is the one main action of
+ * a screen; any other colour states where an article stands.
  */
 :root {
-  --mk-display: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
+  /* Payload sets the whole admin at 13px, small for Arabic. Its own spacing (--base) stays. */
+  --base-body-size: 15;
   --mk-menu: #421429;
-  --mk-menu-ink: #f6e6ec;
-  --mk-menu-quiet: #dcb9c8;
-  --mk-blush: #f8ecf0;
-  --mk-idle: #5e5e64;
-  --mk-moving: #8a5a00;
-  --mk-open: #1f6b3c;
-  --mk-stopped: #a3222f;
-  --nav-width: 248px;
+  --mk-menu-ink: #f3dfe7;
+  --mk-menu-quiet: #d3b1bf;
+  --mk-waiting: #fff6df;
+  --mk-waiting-line: #ecd9a6;
+  --mk-panel: #f6f3f4;
+  --mk-segment: #eeeef2;
+  /* Green says done everywhere; Payload's own "success" is blue. */
+  --mk-done: #dcefe2;
+  --mk-done-ink: #17532d;
+  --style-radius-s: 6px;
+  --style-radius-m: 9px;
+  --style-radius-l: 12px;
+  --nav-width: 240px;
 }
 
 html[data-theme='dark'] {
-  --mk-blush: #2c1f27;
-  --mk-idle: #b4b4ba;
-  --mk-moving: #e9b44c;
-  --mk-open: #7fcf9b;
-  --mk-stopped: #f2959d;
+  --mk-waiting: #342c1c;
+  --mk-waiting-line: #5b4c2a;
+  --mk-panel: #29262b;
+  --mk-segment: #2f2f36;
+}
+
+html {
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 @media (max-width: 768px) {
@@ -1739,30 +1748,45 @@ html[data-theme='dark'] {
   white-space: nowrap;
 }
 
-/* Headings in the display face. */
-.template-default :is(h1, h2),
-.collection-list .list-header__title,
-.doc-header__title,
-.mk-admin-logo__name {
-  font-family: var(--mk-display);
-  font-weight: 600;
+/* Titles: the text face, bold. */
+.template-default :is(h1, h2, h3),
+.list-header__title,
+.doc-header__title {
+  font-weight: 700;
   letter-spacing: 0;
 }
 
-.doc-header__title,
-.list-header__title {
-  font-size: 1.75rem;
-  line-height: 1.45;
+.template-default .doc-header__title,
+.template-default .list-header__title,
+.template-default h1.mk-today__title {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.5;
 }
 
-/* The menu: areas on the deep maroon; the one you are in opens onto the page beside it. */
+.btn--style-primary {
+  font-weight: 600;
+}
+
+/* A field's name carries the form: as large as what is typed under it. */
+.field-label {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* What the collection is for belongs on its list, not over every article. */
+.template-default__wrap:has(.collection-edit--articles) .doc-header .custom-view-description {
+  display: none;
+}
+
+/* The menu. */
 .nav.mk-nav {
   border: 0;
   background: var(--mk-menu);
   color: var(--mk-menu-ink);
 
   .nav__scroll {
-    padding: 0.875rem 0 1.25rem;
+    padding: 1rem 0.75rem;
   }
 }
 
@@ -1793,71 +1817,80 @@ html[data-theme='dark'] {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  margin-block-end: 1.25rem;
-  padding-inline: 3.75rem 0.75rem;
-  font-family: var(--mk-display);
-  font-weight: 600;
-  line-height: 1.5;
+  margin-block-end: 1rem;
+  padding-inline-start: 3.25rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+
+  &[href] {
+    color: #fff;
+  }
+
+  img {
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+  }
+}
+
+.mk-nav__areas > li + li {
+  margin-block-start: 2px;
 }
 
 .mk-nav__area {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  min-block-size: 2.75rem;
-  margin-inline-start: 0.625rem;
-  padding-inline: 0.875rem;
-  border-start-start-radius: 0.625rem;
-  border-end-start-radius: 0.625rem;
+  gap: 0.625rem;
+  min-block-size: 2.875rem;
+  padding-inline: 0.75rem;
+  border-radius: 8px;
 
   &:hover {
     background: color-mix(in oklch, var(--mk-menu-ink) 12%, transparent);
   }
 
   &[aria-current] {
-    background: var(--theme-bg);
+    background: #fff;
     color: var(--mk-brand);
     font-weight: 600;
   }
 }
 
-html[data-theme='dark'] .mk-nav__area[aria-current] {
-  color: var(--mk-brand-border);
-}
-
 .mk-nav__icon {
   flex: none;
-  inline-size: 1.375rem;
-  block-size: 1.375rem;
+  inline-size: 20px;
+  block-size: 20px;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.mk-nav__count {
-  min-inline-size: 1.5rem;
-  margin-inline-start: auto;
-  padding-inline: 0.375rem;
-  border-radius: 0.375rem;
-  background: #f2b63c;
-  color: #2b1a00;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.5rem;
-  text-align: center;
+.mk-nav__group {
+  margin: 0;
+  padding: 1rem 0.75rem 0.25rem;
+  color: var(--mk-menu-quiet);
+  font-size: 13px;
 }
 
-.mk-nav__items {
-  padding-block: 0.25rem 0.625rem !important;
+.mk-nav__count {
+  margin-inline-start: auto;
+  padding-inline: 0.5625rem;
+  border-radius: 99px;
+  background: #f2b63c;
+  color: #2b1a00;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mk-nav__wrap .mk-nav__items {
+  padding-block: 0.25rem 0.5rem;
 
   a {
     display: block;
-    padding: 0.3125rem 0.75rem;
-    padding-inline-start: 3.625rem;
+    padding: 0.25rem 0.75rem;
+    padding-inline-start: 2.75rem;
     color: var(--mk-menu-quiet);
-    line-height: 1.6;
 
     &:hover {
       color: #fff;
@@ -1872,7 +1905,10 @@ html[data-theme='dark'] .mk-nav__area[aria-current] {
 
 .mk-nav__leave {
   margin-block-start: auto;
-  color: var(--mk-menu-quiet) !important;
+
+  .mk-nav__wrap & {
+    color: var(--mk-menu-quiet);
+  }
 }
 
 .mk-nav .nav__header {
@@ -1883,24 +1919,21 @@ html[data-theme='dark'] .mk-nav__area[aria-current] {
   margin-inline-start: 0.75rem;
 }
 
-/* Seven tabs on an article: closer together, so a laptop shows them all. */
-.tabs-field__tabs {
-  gap: 1.125rem;
-}
-
-.tabs-field__tab-button {
-  font-size: 0.9375rem;
-}
-
 /* The one main action of a screen, where it is a link. */
-.mk-action {
+.mk-action,
+.list-header a.btn[href$='/create'] {
+  --bg-color: var(--mk-brand);
+  --hover-bg: var(--mk-brand-light);
+  --color: var(--mk-brand-soft);
+  --hover-color: var(--mk-brand-soft);
   display: inline-flex;
   align-items: center;
-  min-block-size: 2.75rem;
+  min-block-size: 2.875rem;
   padding-inline: 1.25rem;
-  border-radius: var(--style-radius-m);
+  border-radius: 9px;
   background: var(--mk-brand);
   color: var(--mk-brand-soft);
+  font-size: 1rem;
   font-weight: 600;
   text-decoration: none;
 
@@ -1914,7 +1947,7 @@ html[data-theme='dark'] .mk-nav__area[aria-current] {
   }
 }
 
-html[data-theme='dark'] .mk-action {
+html[data-theme='dark'] :is(.mk-action, .list-header a.btn[href$='/create']) {
   background: var(--mk-brand-light);
 
   &:hover {
@@ -1922,51 +1955,50 @@ html[data-theme='dark'] .mk-action {
   }
 }
 
-/* What waits today: the dashboard's opening, over the seven gates. */
-.mk-today {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  overflow: hidden;
-  padding: 1.75rem 2rem 7.5rem;
-  border-radius: 0.75rem;
-  background: var(--mk-blush);
+/* On a list: the title at one end, the action at the other, as on the home page. */
+.list-header__title-and-actions {
+  align-items: center;
+  justify-content: space-between;
+  inline-size: 100%;
 }
 
+.list-header__content {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* What waits today: the title and the main action, then a list on the colour of waiting. */
 .mk-today__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
+  margin-block: 0.25rem 1.25rem;
 
   .mk-action {
     margin-inline-start: auto;
   }
 }
 
-.template-default h1.mk-today__title {
+.mk-today__list,
+.mk-today__none {
   margin: 0;
-  font-size: 1.75rem;
-  line-height: 1.5;
-}
-
-.mk-today__list {
-  margin: 0;
-  padding: 0;
+  padding: 0.5rem 1.25rem;
+  border-radius: 12px;
+  background: var(--mk-waiting);
   list-style: none;
 }
 
 .mk-today__item + .mk-today__item {
-  border-block-start: 1px solid color-mix(in oklch, var(--mk-brand) 18%, transparent);
+  border-block-start: 1px solid var(--mk-waiting-line);
 }
 
 .mk-today__item a {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) 7rem 4.5rem;
-  gap: 0.25rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.875rem;
   align-items: center;
   min-block-size: 3.25rem;
+  padding-block: 0.5rem;
   color: var(--theme-text);
   text-decoration: none;
 
@@ -1980,71 +2012,96 @@ html[data-theme='dark'] .mk-action {
 }
 
 .mk-today__name {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .mk-today__why,
 .mk-today__when {
-  color: var(--theme-elevation-650);
+  color: var(--theme-elevation-700);
 }
 
-.mk-today__do {
+.mk-today__when {
+  margin-inline-start: auto;
+}
+
+.mk-today__do,
+.mk-widget .mk-widget__more {
   color: var(--mk-brand);
+  font-size: 1rem;
   font-weight: 600;
-  text-align: end;
   text-decoration: underline;
   text-underline-offset: 0.3em;
 }
 
-html[data-theme='dark'] .mk-today__do {
+.mk-today__do {
+  min-inline-size: 4.5rem;
+  text-align: end;
+}
+
+html[data-theme='dark'] :is(.mk-today__do, .mk-widget .mk-widget__more) {
   color: var(--mk-brand-border);
 }
 
+/* Nothing waiting: the seven gates. */
 .mk-today__none {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 1.25rem 1.25rem 0;
+  background: var(--mk-panel);
+
+  > div {
+    align-self: center;
+    padding-block-end: 1.25rem;
+  }
+
   p {
     margin: 0;
-    color: var(--theme-elevation-650);
   }
 
   p:first-child {
-    color: var(--theme-text);
     font-size: 1.125rem;
+    font-weight: 700;
   }
 }
 
 .mk-today__gates {
-  position: absolute;
-  inset-block-end: -1.5rem;
-  inset-inline-end: 2rem;
-  inline-size: min(36rem, calc(100% - 4rem));
-  block-size: auto;
+  display: block;
+  inline-size: min(28rem, 100%);
+  margin-block-end: -2px;
 }
 
-@media (max-width: 768px) {
-  .mk-today {
-    padding: 1.25rem 1rem 5rem;
-  }
-
-  .mk-today__gates {
-    inset-block-end: -0.5rem;
-    inset-inline-end: 1rem;
-    inline-size: calc(100% - 2rem);
-  }
-
-  .mk-today__item a {
-    grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 0.625rem;
-  }
+/* The other widgets sit on the page itself: a title, then rows. */
+.mk-widget {
+  padding: 1.25rem 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
-/* An article's stage as a gate: shut, half open, open, or barred. */
+.mk-widget .mk-widget__title {
+  font-size: 19px;
+}
+
+.mk-widget__head .mk-widget__more {
+  margin-inline-start: auto;
+}
+
+.mk-widget__table {
+  font-size: 1rem;
+}
+
+/* An article's stage: its gate (shut, half open, open, barred) and name on the stage's colour. */
 .mk-gate {
   flex: none;
-  inline-size: 1.125rem;
-  block-size: 1.3125rem;
+  inline-size: 0.875rem;
+  block-size: 1rem;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 11;
+  stroke-width: 12;
   stroke-linejoin: round;
 }
 
@@ -2053,32 +2110,37 @@ html[data-theme='dark'] .mk-today__do {
   stroke: none;
 }
 
-.mk-gate[data-door='open'] .mk-gate__frame {
-  fill: color-mix(in oklch, currentcolor 22%, transparent);
-}
-
 .mk-gate__bar {
-  stroke: var(--theme-bg);
+  stroke: var(--mk-stage-bg, var(--theme-bg));
   stroke-width: 16;
 }
 
 .mk-stage {
+  --mk-stage-bg: #fde9b4;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--mk-moving);
+  gap: 0.4375rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 99px;
+  background: var(--mk-stage-bg);
+  color: #5f4200;
+  font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 
   &[data-stage='draft'] {
-    color: var(--mk-idle);
+    --mk-stage-bg: #e7e7ec;
+    color: #3c3c45;
   }
 
   &[data-stage='published'] {
-    color: var(--mk-open);
+    --mk-stage-bg: var(--mk-done);
+    color: var(--mk-done-ink);
   }
 
   &[data-stage='withdrawn'] {
-    color: var(--mk-stopped);
+    --mk-stage-bg: #fadcdc;
+    color: #8a1c1c;
   }
 }
 
@@ -2089,16 +2151,11 @@ html[data-theme='dark'] .mk-today__do {
 
   li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto 5.5rem;
-    gap: 0.125rem 1rem;
+    grid-template-columns: minmax(0, 1fr) auto 7rem;
+    gap: 0.25rem 1rem;
     align-items: center;
-    min-block-size: 2.875rem;
-    padding-block: 0.375rem;
+    min-block-size: 3.375rem;
     border-block-end: 1px solid var(--theme-elevation-100);
-  }
-
-  li:last-child {
-    border-block-end: 0;
   }
 
   a {
@@ -2118,89 +2175,124 @@ html[data-theme='dark'] .mk-today__do {
   text-align: end;
 }
 
-/* The way to publication, above the article's form. */
-.mk-path {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0;
-  margin: 0 0 calc(var(--base) * 1.25);
-  padding: 0;
-  list-style: none;
-}
-
-.mk-path__step {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--mk-idle);
-
-  .mk-gate {
-    inline-size: 1.5rem;
-    block-size: 1.75rem;
-    stroke-width: 9;
+/* An article's parts as a row of equal steps, the open one in the brand colour. */
+.collection-edit--articles .document-fields__fields > .tabs-field {
+  .tabs-field__tabs-wrap {
+    padding-inline: var(--gutter-h);
   }
 
-  &[data-state='behind'] {
-    color: var(--mk-open);
-  }
+  .tabs-field__tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+    inline-size: 100%;
+    border: 0;
 
-  &[data-state='here'] {
-    color: var(--theme-text);
-    font-weight: 600;
-
-    .mk-gate {
-      color: var(--mk-brand);
+    &::before,
+    &::after {
+      display: none;
     }
   }
 
-  /* The road between two gates. */
-  & + &::before {
-    content: '';
-    inline-size: clamp(0.75rem, 3vw, 2.25rem);
-    margin-inline: 0.5rem 0.25rem;
-    border-block-start: 2px solid currentcolor;
-    opacity: 0.5;
+  .tabs-field__tab-button {
+    flex: 1 1 auto;
+    justify-content: center;
+    margin: 0;
+    padding: 0.5625rem 0.5rem;
+    border-radius: 8px;
+    background: var(--mk-segment);
+    font-size: 14px;
+    line-height: 1.6;
+    opacity: 1;
+
+    &::after {
+      display: none;
+    }
+
+    &:hover {
+      background: var(--theme-elevation-150);
+    }
+  }
+
+  .tabs-field__tab-button--active {
+    background: var(--mk-brand);
+    color: #fff;
+    font-weight: 600;
+
+    &:hover {
+      background: var(--mk-brand-light);
+    }
   }
 }
 
-html[data-theme='dark'] .mk-path__step[data-state='here'] .mk-gate {
-  color: var(--mk-brand-border);
-}
-
+/* What is left before publishing: each condition not met yet with an empty ring. */
 .mk-brief {
-  padding: 1rem 1.125rem;
-  border-radius: 0.5rem;
-  background: var(--mk-blush);
-  margin-block-end: var(--base) !important;
+  margin-block-end: var(--base);
+  padding: 1.125rem 1.25rem;
+  border-radius: 12px;
+  background: var(--mk-panel);
 
   h3 {
-    margin: 0 0 0.375rem;
+    margin: 0 0 0.25rem;
     font-size: 1rem;
   }
 
   ul {
-    margin: 0 0 0.5rem;
-    padding-inline-start: 1.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    gap: 0.625rem;
+    padding-block: 0.3125rem;
+
+    &::before {
+      content: '';
+      flex: none;
+      inline-size: 14px;
+      block-size: 14px;
+      margin-block-start: 0.375rem;
+      border: 2px solid #8a1c1c;
+      border-radius: 50%;
+    }
   }
 
   p {
-    margin: 0;
+    margin: 0.625rem 0 0;
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--theme-elevation-150);
     color: var(--theme-elevation-650);
   }
 }
 
-/* On a list, its "create new" is the main action. */
-.list-header .list-create-new-doc__create-new-button,
-.list-header a.btn[href$='/create'] {
-  --bg-color: var(--mk-brand);
-  --hover-bg: var(--mk-brand-light);
-  --color: var(--mk-brand-soft);
-  --hover-color: var(--mk-brand-soft);
-  background: var(--mk-brand);
-  color: var(--mk-brand-soft);
-  font-weight: 600;
+html[data-theme='dark'] .mk-brief li::before {
+  border-color: #f2959d;
 }
 
-html[data-theme='dark'] .list-header a.btn[href$='/create'] {
-  background: var(--mk-brand-light);
+@media (max-width: 768px) {
+  .mk-today__item a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .mk-today__do {
+    grid-area: 1 / 2;
+  }
+
+  .mk-today__why {
+    grid-area: 2 / 1;
+  }
+
+  .mk-today__when {
+    grid-area: 2 / 2;
+  }
+}
+
+/*
+ * Room under the sidebar's last part, which opens downwards: at the very edge of the screen it
+ * would open onto nothing, since Payload draws fields only once they are in view.
+ */
+.collection-edit--articles .document-fields__sidebar-fields {
+  padding-block-end: 40vh;
 }

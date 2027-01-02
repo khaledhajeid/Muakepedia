@@ -23,7 +23,7 @@ export async function PendingWidget({ req }: WidgetServerProps) {
       id="pending"
       title={t.label}
       count={total}
-      footer={total ? { href: listHref, label: t.allLink } : undefined}
+      more={total ? { href: listHref, label: t.allLink } : undefined}
     >
       <p className="mk-widget__note">{t[view]}</p>
       {items.length ? (
