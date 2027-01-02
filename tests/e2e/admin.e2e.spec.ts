@@ -53,6 +53,37 @@ test.describe('Admin Panel', () => {
     await expect(page.locator('.mk-admin-icon').first()).toBeAttached()
   })
 
+  test('the authenticator code reads from left to right, its focus on the next box', async ({
+    browser,
+  }, testInfo) => {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      locale: 'ar',
+    })
+    const visitor = await context.newPage()
+    await visitor.goto('/admin/login')
+    await visitor.fill('#field-email', testUser.email)
+    await visitor.fill('#field-password', testUser.password)
+    await visitor.click('button[type="submit"]')
+    await visitor.waitForURL(/\/admin\/verify-totp/)
+    const boxes = visitor.locator('form input:not([name="token"])')
+    await expect(boxes).toHaveCount(6)
+    // Typing before the form is hydrated is lost.
+    await expect(async () => {
+      await boxes.first().fill('')
+      await boxes.first().press('1')
+      await expect(boxes.nth(1)).toBeFocused({ timeout: 1_000 })
+    }).toPass({ timeout: 15_000 })
+    await expect(boxes.first()).toHaveValue('1')
+    const lefts = await boxes.evaluateAll((all) => all.map((b) => b.getBoundingClientRect().left))
+    expect(lefts).toEqual([...lefts].sort((a, b) => a - b))
+    // payload-totp's own ring, which landed outside the boxes, stays hidden.
+    await expect(
+      visitor.locator('form:has(> input[name="token"]) > div > div').first(),
+    ).toBeHidden()
+    await context.close()
+  })
+
   test('can navigate to dashboard', async () => {
     await page.goto('/admin')
     await expect(page).toHaveURL(/\/admin$/)
